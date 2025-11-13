@@ -15,7 +15,10 @@ const Tab = createBottomTabNavigator<TabParamList>();
 
 export default function MainTabScreen({ navigation }: MainTabScreenProps) {
   return (
-    <Tab.Navigator initialRouteName="Home">
+    <Tab.Navigator
+      initialRouteName="Home"
+      screenOptions={{ tabBarStyle: { borderTopWidth: 0, borderRadius: 23 } }}
+    >
       <Tab.Screen
         name="Home"
         component={HomeScreen}
