@@ -1,20 +1,46 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import * as React from "react";
+import { NavigationContainer } from "@react-navigation/native";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { LinearGradient } from "expo-linear-gradient";
+import { cssInterop } from "nativewind";
 
-export default function App() {
+import { RootStackParamList } from "./src/navigation/types";
+import MainTabScreen from "./src/screens/MainTabScreen";
+import LoginScreen from "./src/screens/LoginScreen";
+import UploadScreen from "./src/screens/UploadScreen";
+
+import "@/global.css";
+
+cssInterop(LinearGradient, { className: "style" });
+
+const Stack = createNativeStackNavigator<RootStackParamList>();
+
+function RootStack() {
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <Stack.Navigator initialRouteName="Login">
+      <Stack.Screen
+        name="Main"
+        component={MainTabScreen}
+        options={{ animation: "fade", headerShown: false }}
+      />
+      <Stack.Screen
+        name="Login"
+        component={LoginScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="Upload"
+        component={UploadScreen}
+        options={{ presentation: "modal" }}
+      />
+    </Stack.Navigator>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+export default function App() {
+  return (
+    <NavigationContainer>
+      <RootStack />
+    </NavigationContainer>
+  );
+}
