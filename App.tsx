@@ -1,4 +1,6 @@
 import * as React from "react";
+import { Pressable } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { LinearGradient } from "expo-linear-gradient";
@@ -11,6 +13,8 @@ import UploadScreen from "./src/screens/UploadScreen";
 
 import "@/global.css";
 
+cssInterop(Pressable, { className: "style" });
+cssInterop(SafeAreaView, { className: "style" });
 cssInterop(LinearGradient, { className: "style" });
 
 const Stack = createNativeStackNavigator<RootStackParamList>();

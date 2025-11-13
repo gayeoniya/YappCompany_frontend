@@ -17,7 +17,7 @@ export default function MainTabScreen({ navigation }: MainTabScreenProps) {
   return (
     <Tab.Navigator
       initialRouteName="Home"
-      screenOptions={{ tabBarStyle: { borderTopWidth: 0, borderRadius: 23 } }}
+      // screenOptions={{ tabBarStyle: { borderTopWidth: 0, borderRadius: 23 } }}
     >
       <Tab.Screen
         name="Home"
