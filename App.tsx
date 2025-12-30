@@ -8,6 +8,8 @@ import { RootStackParamList } from "./src/navigation/types";
 import MainTabScreen from "./src/screens/MainTabScreen";
 import LoginScreen from "./src/screens/LoginScreen";
 import UploadScreen from "./src/screens/UploadScreen";
+import AddPlanetScreen from "./src/screens/AddPlanetScreen";
+import AlarmScreen from "./src/screens/AlarmScreen";
 
 import "@/global.css";
 
@@ -17,22 +19,19 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 function RootStack() {
   return (
-    <Stack.Navigator initialRouteName="Login">
-      <Stack.Screen
-        name="Main"
-        component={MainTabScreen}
-        options={{ animation: "fade", headerShown: false }}
-      />
-      <Stack.Screen
-        name="Login"
-        component={LoginScreen}
-        options={{ headerShown: false }}
-      />
+    <Stack.Navigator
+      initialRouteName="Login"
+      screenOptions={{ headerShown: false }}
+    >
+      <Stack.Screen name="Main" component={MainTabScreen} />
+      <Stack.Screen name="Login" component={LoginScreen} />
       <Stack.Screen
         name="Upload"
         component={UploadScreen}
-        options={{ presentation: "modal" }}
+        options={{ headerShown: true }}
       />
+      <Stack.Screen name="Alarm" component={AlarmScreen}/>
+      <Stack.Screen name="PlanetAddModal" component={AddPlanetScreen} options={{ presentation: "modal" }} />
     </Stack.Navigator>
   );
 }

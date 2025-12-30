@@ -3,7 +3,7 @@ import { View, Text } from "react-native";
 export default function UploadScreen() {
   return (
     <View className="flex-1 items-center justify-center bg-white">
-      <Text className="text-lg font-bold">Upload Screen</Text>
+      <Text className="text-lg font-bold">Upload Diary</Text>
     </View>
   );
 }

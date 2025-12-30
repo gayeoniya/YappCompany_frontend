@@ -4,6 +4,8 @@ export type RootStackParamList = {
   Login: undefined;
   Main: undefined;
   Upload: undefined;
+  Alarm: undefined;
+  PlanetAddModal: undefined;
 };
 
 export type TabParamList = {
