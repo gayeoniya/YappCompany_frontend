@@ -31,7 +31,11 @@ function RootStack() {
         options={{ headerShown: true }}
       />
       <Stack.Screen name="Alarm" component={AlarmScreen}/>
-      <Stack.Screen name="PlanetAddModal" component={AddPlanetScreen} options={{ presentation: "modal" }} />
+      <Stack.Screen name="PlanetAddModal" component={AddPlanetScreen} options={{ 
+        headerShown: false,
+        presentation: "transparentModal",
+        contentStyle: {backgroundColor: 'transparent'},
+        }} />
     </Stack.Navigator>
   );
 }
