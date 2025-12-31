@@ -11,7 +11,7 @@ export type RootStackParamList = {
 export type TabParamList = {
   Home: undefined;
   Calendar: undefined;
-  Upload: undefined;
+  UploadButton: undefined;
   Friend: undefined;
   MyPage: undefined;
 };
