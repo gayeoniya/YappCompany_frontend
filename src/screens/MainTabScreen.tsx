@@ -97,7 +97,7 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
                 className={clsx(
                   // 아이콘 크기 미세 조정
                   route.name === "UploadButton" ? "w-10 h-10" : "w-7 h-7",
-                  route.name === "Home" && "w-10 h-6" // Home 아이콘만 비율이 다르면 예외 처리
+                  route.name === "Home" && "w-9 h-7" // Home 아이콘만 비율이 다르면 예외 처리
                 )}
                 resizeMode="contain"
               />
@@ -109,6 +109,8 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
   );
 }
 
+const NullComponent = () => null;
+
 export default function MainTabScreen() {
   return (
     <Tab.Navigator
@@ -119,7 +121,11 @@ export default function MainTabScreen() {
     >
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Calendar" component={CalendarScreen} />
-      <Tab.Screen name="UploadButton" component={UploadScreen} />
+      <Tab.Screen
+        name="UploadButton"
+        component={NullComponent}
+        listeners={{ tabPress: (e) => e.preventDefault() }}
+      />
       <Tab.Screen name="Friend" component={FriendScreen} />
       <Tab.Screen name="MyPage" component={MyPageScreen} />
     </Tab.Navigator>
