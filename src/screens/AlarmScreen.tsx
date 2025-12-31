@@ -22,7 +22,7 @@ export default function AlarmScreen() {
     // A. 클릭 시 해당 아이템 ID 저장 (배경색이 즉시 변함)
     setClickedId(item.id);
 
-    // B. 관련 화면으로 이동 (예시: 'Profile' 또는 'Detail' 화면)
+    // B. 관련 화면으로 이동 => 친구 신청 목록 페이지 or 친구 일기 화면 ★추가 구현 필요 
     // 0.5초 정도 뒤에 이동하거나 즉시 이동하도록 설정 가능합니다.
     setTimeout(() => {
       // 실제 이동 로직 (화면 이름은 프로젝트 설정에 맞춰 수정하세요)
@@ -31,10 +31,10 @@ export default function AlarmScreen() {
       // C. 확인한 알람은 리스트에서 삭제
       const filteredData = notifications.filter(n => n.id !== item.id);
       setNotifications(filteredData);
-      setClickedId(null); // 클릭 상태 초기화
+      setClickedId(null); 
       
       console.log(`${item.name}의 알람을 확인하여 삭제했습니다.`);
-    }, 300); // 0.3초 뒤에 삭제 및 이동 시뮬레이션
+    }, 300);
   };
 
   const renderItem = ({ item }) => {
@@ -108,7 +108,7 @@ export default function AlarmScreen() {
 
 const styles = StyleSheet.create({
   headerTitle: {
-    fontSize: 24,
+    fontSize: 20,
     fontWeight: "700",
     color: "#4A5086",
     includeFontPadding: false,

@@ -10,6 +10,7 @@ import LoginScreen from "./src/screens/LoginScreen";
 import UploadScreen from "./src/screens/UploadScreen";
 import AddPlanetScreen from "./src/screens/AddPlanetScreen";
 import AlarmScreen from "./src/screens/AlarmScreen";
+import PlanetDetailScreen from "./src/screens/PlanetDetailScreen";
 
 import "@/global.css";
 
@@ -31,6 +32,7 @@ function RootStack() {
         options={{ headerShown: true }}
       />
       <Stack.Screen name="Alarm" component={AlarmScreen}/>
+      <Stack.Screen name="PlanetDetail" component={PlanetDetailScreen}/>
       <Stack.Screen name="PlanetAddModal" component={AddPlanetScreen} options={{ 
         headerShown: false,
         presentation: "transparentModal",

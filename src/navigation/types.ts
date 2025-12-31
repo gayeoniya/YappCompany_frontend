@@ -6,6 +6,7 @@ export type RootStackParamList = {
   Upload: undefined;
   Alarm: undefined;
   PlanetAddModal: undefined;
+  PlanetDetail: {planetId: number; planetName: string}
 };
 
 export type TabParamList = {

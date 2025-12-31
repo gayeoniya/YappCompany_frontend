@@ -16,37 +16,37 @@ import { useNavigation } from "@react-navigation/native";
 
 const SHADOW_IMAGE = require("@/src/assets/img/shadow.png");
 
-// 행성 이미지 데이터 
+// 행성 이미지 데이터
 const PLANET_OPTIONS = [
   {
     id: 1,
     source: require("@/src/assets/img/행성9.png"),
-    size: { w: 100, h: 100 },
+    size: { w: 107, h: 100 },
   },
   {
     id: 2,
     source: require("@/src/assets/img/planet8.png"),
-    size: { w: 110, h: 100 },
+    size: { w: 119, h: 100 },
   },
   {
     id: 3,
     source: require("@/src/assets/img/행성4.png"),
-    size: { w: 100, h: 100 },
+    size: { w: 106, h: 100 },
   },
   {
     id: 4,
     source: require("@/src/assets/img/행성1.png"),
-    size: { w: 80, h: 90 },
+    size: { w: 86, h: 90 },
   },
   {
     id: 5,
     source: require("@/src/assets/img/행성2.png"),
-    size: { w: 110, h: 90 },
+    size: { w: 125, h: 90 },
   },
 ];
 
 // 중복 검사 (테스트용)
-const ALREADY_OWNED_PLANET_IDS = [2, 4];
+const ALREADY_OWNED_PLANET_IDS = [5];
 
 export default function AddPlanetScreen() {
   const navigation = useNavigation();
@@ -127,7 +127,7 @@ export default function AddPlanetScreen() {
                   placeholderTextColor="#D1D1D1"
                   value={planetName}
                   onChangeText={setPlanetName}
-                  maxLength={12} 
+                  maxLength={12}
                 />
               </View>
 
@@ -162,7 +162,7 @@ export default function AddPlanetScreen() {
                               source={SHADOW_IMAGE}
                               style={[
                                 styles.shadowImage,
-                                { height: item.size.h + 20 },
+                                { width: 103, height: item.size.h + 15 },
                               ]}
                               resizeMode="contain"
                             />
@@ -222,7 +222,8 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "center",
-    gap: 20,
+    gap: 21,
+    paddingBottom: 15,
   },
   planetItem: {
     width: "28%",
