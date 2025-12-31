@@ -10,27 +10,69 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
   const { planetName, planetId } = route.params;
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
-      {/* 상단 헤더 */}
-      <View className="flex-row items-center px-6 py-4">
+    <SafeAreaView edges={["top"]} className="flex-1 bg-white">
+      {/* 1. 상단 헤더 */}
+      <View className="w-full flex-row justify-between items-center px-6 py-4 relative">
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <Image
-                        source={require("@/src/assets/img/go_back.png")}
-                        style={{ width: 37, height: 37 }}
-                        resizeMode="contain"
-                      />
+            source={require("@/src/assets/img/go_back.png")}
+            style={{ width: 37, height: 37 }}
+            resizeMode="contain"
+          />
         </TouchableOpacity>
-        <Text className="flex-1 text-center text-[18px] font-bold">
-          {planetName}
-        </Text>
-        <View style={{ width: 24 }} /> {/* 중앙 정렬을 위한 여백 */}
+
+        <View
+          pointerEvents="none"
+          className="absolute left-0 right-0 items-center justify-center"
+        >
+          <Text className="text-[18px] font-bold">
+            <Text className="text-[#A29AE8]">{planetName}</Text>
+            <Text className="text-[#4A5086]"> 행성</Text>
+          </Text>
+        </View>
+
+        <View className="flex-row items-center gap-x-3">
+          <TouchableOpacity
+            onPress={() => {
+              navigation.navigate("PlanetAddModal", {
+                isEdit: true,
+                planetId: planetId,
+                currentName: planetName,
+                currentImageId: 2, // 현재 행성의 실제 ID로 대체 필요
+              });
+            }}
+          >
+            <Image
+              source={require("@/src/assets/img/edit.png")}
+              style={{ width: 24, height: 24 }}
+              resizeMode="contain"
+            />
+          </TouchableOpacity>
+
+          <TouchableOpacity onPress={() => console.log("삭제 클릭")}>
+            <Image
+              source={require("@/src/assets/img/trash.png")}
+              style={{ width: 25, height: 25 }}
+              resizeMode="contain"
+            />
+          </TouchableOpacity>
+        </View>
       </View>
 
-      {/* 본문 (비어있음) */}
+      {/* 2. 중앙 행성 이미지 영역 (아직 예시 이미지 백엔드와 연결해야함)*/}
       <View className="flex-1 items-center justify-center">
-        <Text className="text-gray-400">
-          {planetName}에 저장된 기억들이 여기에 표시됩니다.
-        </Text>
+        <Image
+          source={require("@/src/assets/img/행성5.png")}
+          style={{ width: 281, height: 211 }}
+          resizeMode="contain"
+        />
+      </View>
+
+      {/* 3. 구슬 박스 */}
+      <View className="w-full bg-[#E6E8F0] px-8 pt-10" style={{ height: 450 }}>
+        <View className="flex-1 items-center justify-center">
+          <Text className="text-gray-400">여기에 상세 내용이 들어갑니다.</Text>
+        </View>
       </View>
     </SafeAreaView>
   );

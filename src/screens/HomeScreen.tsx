@@ -10,8 +10,8 @@ type Props = NativeStackScreenProps<RootStackParamList, "Main">;
 
 // 임시 데이터 구조 (나중에 서버에서 받아올 데이터)
 const DUMMY_PLANETS = [
-  { id: 1, name: "똥개 섬", image: require("@/src/assets/img/행성5.png") },
-  { id: 2, name: "농구 섬", image: require("@/src/assets/img/행성2.png") },
+  { id: 1, name: "똥개", image: require("@/src/assets/img/행성5.png") },
+  { id: 2, name: "농구", image: require("@/src/assets/img/행성2.png") },
 ];
 
 export default function HomeScreen() {
@@ -48,9 +48,9 @@ export default function HomeScreen() {
           />
         </TouchableOpacity>
         <View
-          pointerEvents="none" 
+          pointerEvents="none"
           className="absolute left-0 right-0 items-center justify-center pt-3"
-          style={{ zIndex: -1 }} 
+          style={{ zIndex: -1 }}
         >
           <Image
             source={require("@/src/assets/img/logo_color.png")}
@@ -69,8 +69,9 @@ export default function HomeScreen() {
 
       {/* 본문 - 섬 전환 영역 */}
       <View className="flex-1 items-center justify-center">
-        <Text className="text-[22px] font-bold text-[#7D7ABC] mb-10">
-          {currentPlanet.name}
+        <Text className="text-[22px] font-bold mb-10">
+          <Text className="text-[#A29AE8]">{currentPlanet.name}</Text>
+          <Text className="text-[#4A5086]"> 행성</Text>
         </Text>
 
         <View className="flex-row items-center justify-between w-full px-4">

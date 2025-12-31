@@ -5,8 +5,15 @@ export type RootStackParamList = {
   Main: undefined;
   Upload: undefined;
   Alarm: undefined;
-  PlanetAddModal: undefined;
-  PlanetDetail: {planetId: number; planetName: string}
+  PlanetDetail: { planetId: number; planetName: string };
+  PlanetAddModal:
+    | {
+        isEdit?: boolean;
+        planetId?: number;
+        currentName?: string;
+        currentImageId?: number;
+      }
+    | undefined;
 };
 
 export type TabParamList = {
