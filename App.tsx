@@ -30,7 +30,7 @@ function RootStack() {
         <Stack.Screen
           name="Upload"
           component={UploadScreen}
-          options={{ headerShown: true }}
+          options={{ headerShown: false, gestureEnabled: false }}
         />
         <Stack.Screen name="Alarm" component={AlarmScreen} />
         <Stack.Screen
