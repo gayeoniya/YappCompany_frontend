@@ -44,11 +44,8 @@ export default function MyPageScreen() {
         </TouchableOpacity>
       </View>
 
-  {/* ================= 프로필 영역 ================= */}
   <View className="bg-[#F3F4FF] px-6 pt-10 pb-10 mt-4">
-    {/* 프로필 정보 */}
     <View className="flex-row items-center -mt-2">
-      {/* 프로필 이미지 */}
       <View className="w-16 h-16 rounded-full bg-gray-300 items-center justify-center">
             <Image
               source={require("@/src/assets/img/noneprofile.png")}
@@ -57,7 +54,6 @@ export default function MyPageScreen() {
             />
       </View>
 
-      {/* 이름 + 프로필 수정 */}
       <View className="ml-4">
         <Text className="text-lg font-semibold text-[#2E2E2E]">
           김가연
