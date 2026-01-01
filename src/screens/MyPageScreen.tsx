@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { RootStackParamList } from "@/src/navigation/types";
 import { TextInput } from "react-native-gesture-handler";
 import EmotionDonutChart from "./EmotionChart";
+import { useProfile } from "../context/ProfileContext";
 
 type NavigationProp = NativeStackNavigationProp<
   RootStackParamList
@@ -13,6 +14,7 @@ type NavigationProp = NativeStackNavigationProp<
 
 export default function MyPageScreen() {
   const navigation = useNavigation<NavigationProp>();
+  const { intro } = useProfile();
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-white">
@@ -60,35 +62,29 @@ export default function MyPageScreen() {
         <Text className="text-lg font-semibold text-[#2E2E2E]">
           김가연
         </Text>
-        <TouchableOpacity activeOpacity={0.7}>
+        <TouchableOpacity
+        activeOpacity={0.7}
+        onPress={() => navigation.navigate("ChangeProfile")}>
           <Text className="text-sm text-gray-500 mt-1">
             프로필 수정 &gt;
           </Text>
         </TouchableOpacity>
       </View>
     </View>
-  {/* ================= 말풍선 자기소개 ================= */}
+
   <View className="mt-4 items-start">
     <View className="relative">
-      {/* 말풍선 이미지 */}
+
       <Image
-        source={require("@/src/assets/img/introduce.png")} // 네가 올린 말풍선 이미지
+        source={require("@/src/assets/img/introduce.png")}
         style={{ width: 350, height: 90 }}
         resizeMode="stretch"
       />
-
-      {/* 말풍선 안 TextInput */}
-      <TextInput
-        placeholder="한 줄로 나를 소개해보세요"
-        placeholderTextColor="#9CA3AF"
-        multiline
-        numberOfLines={2}
-        maxLength={50}
-        className="absolute left-6 right-6 top-5 text-sm text-gray-700"
-        style={{
-          lineHeight: 18,
-        }}
-      />
+      <Text
+      className="absolute left-6 right-6 top-8 text-{10px}"
+      style={{ color: intro ? "#374151" : "#9CA3AF" }}>
+      {intro.trim() !== "" ? intro : "프로필 수정에서 자기소개를 입력해주세요"}
+      </Text>
     </View>
   </View>
 </View>

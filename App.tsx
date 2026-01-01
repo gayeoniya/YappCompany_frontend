@@ -6,7 +6,6 @@ import { LinearGradient } from "expo-linear-gradient";
 import { cssInterop } from "nativewind";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
-
 import { RootStackParamList } from "./src/navigation/types";
 import MainTabScreen from "./src/screens/MainTabScreen";
 import LoginScreen from "./src/screens/LoginScreen";
@@ -15,8 +14,10 @@ import AddPlanetScreen from "./src/screens/AddPlanetScreen";
 import AlarmScreen from "./src/screens/AlarmScreen";
 import PlanetDetailScreen from "./src/screens/PlanetDetailScreen";
 import SettingScreen from "./src/screens/SettingScreen";
+import ChangeProfile from "./src/screens/ChangeProfile";
 
 import "@/global.css";
+import { ProfileProvider } from "./src/context/ProfileContext";
 
 cssInterop(LinearGradient, { className: "style" });
 
@@ -42,6 +43,12 @@ function RootStack() {
           component={SettingScreen}
           options={{ headerShown: false }}
         />
+        <Stack.Screen
+          name="ChangeProfile"
+          component={ChangeProfile}
+          options={{ headerShown: false }}
+        />
+
         <Stack.Screen name="PlanetDetail" component={PlanetDetailScreen} />
         <Stack.Screen
           name="PlanetAddModal"
@@ -60,9 +67,11 @@ function RootStack() {
 export default function App() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-    <NavigationContainer>
-      <RootStack />
-    </NavigationContainer>
-    </GestureHandlerRootView>
+    <ProfileProvider>
+      <NavigationContainer>
+        <RootStack />
+      </NavigationContainer>
+      </ProfileProvider>
+      </GestureHandlerRootView>
   );
 }

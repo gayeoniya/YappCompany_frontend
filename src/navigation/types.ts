@@ -16,6 +16,7 @@ export type RootStackParamList = {
     | undefined;
   
   SettingScreen: undefined;
+  ChangeProfile: undefined;
 };
 
 export type TabParamList = {
