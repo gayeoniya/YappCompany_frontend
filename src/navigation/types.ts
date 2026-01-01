@@ -14,6 +14,8 @@ export type RootStackParamList = {
         currentImageId?: number;
       }
     | undefined;
+  
+  SettingScreen: undefined;
 };
 
 export type TabParamList = {
