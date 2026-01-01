@@ -2,21 +2,28 @@ import React from "react";
 import { View, StyleSheet, ViewStyle } from "react-native";
 
 interface BubbleBoxProps {
-  children: React.ReactNode;
+  children?: React.ReactNode;
   style?: ViewStyle | ViewStyle[];
+  className?: string;
 }
 
-export default function BubbleBox({ children, style }: BubbleBoxProps) {
-  return <View style={[styles.box, style]}>{children}</View>;
+export default function BubbleBox({
+  children,
+  style,
+  className,
+}: BubbleBoxProps) {
+  return (
+    <View className={className} style={[styles.box, style]}>
+      {children}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   box: {
-    backgroundColor: "#E9E9FA", 
     borderRadius: 50,
-    marginBottom : 37,
-    width : 342,
-    height : 81,
+    width: 342,
+    height: 81,
     padding: 20,
     shadowColor: "#000",
     shadowOpacity: 0.06,

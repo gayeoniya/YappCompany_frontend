@@ -25,7 +25,7 @@ const PLANET_OPTIONS = [
   },
   {
     id: 2,
-    source: require("@/src/assets/img/planet8.png"),
+    source: require("@/src/assets/img/행성8.png"),
     size: { w: 119, h: 100 },
   },
   {
