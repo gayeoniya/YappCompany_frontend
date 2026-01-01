@@ -1,4 +1,5 @@
 import * as React from "react";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { LinearGradient } from "expo-linear-gradient";
@@ -20,25 +21,31 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 function RootStack() {
   return (
-    <Stack.Navigator
-      initialRouteName="Login"
-      screenOptions={{ headerShown: false }}
-    >
-      <Stack.Screen name="Main" component={MainTabScreen} />
-      <Stack.Screen name="Login" component={LoginScreen} />
-      <Stack.Screen
-        name="Upload"
-        component={UploadScreen}
-        options={{ headerShown: true }}
-      />
-      <Stack.Screen name="Alarm" component={AlarmScreen}/>
-      <Stack.Screen name="PlanetDetail" component={PlanetDetailScreen}/>
-      <Stack.Screen name="PlanetAddModal" component={AddPlanetScreen} options={{ 
-        headerShown: false,
-        presentation: "transparentModal",
-        contentStyle: {backgroundColor: 'transparent'},
-        }} />
-    </Stack.Navigator>
+    <SafeAreaProvider>
+      <Stack.Navigator
+        initialRouteName="Login"
+        screenOptions={{ headerShown: false }}
+      >
+        <Stack.Screen name="Main" component={MainTabScreen} />
+        <Stack.Screen name="Login" component={LoginScreen} />
+        <Stack.Screen
+          name="Upload"
+          component={UploadScreen}
+          options={{ headerShown: false, gestureEnabled: false }}
+        />
+        <Stack.Screen name="Alarm" component={AlarmScreen} />
+        <Stack.Screen name="PlanetDetail" component={PlanetDetailScreen} />
+        <Stack.Screen
+          name="PlanetAddModal"
+          component={AddPlanetScreen}
+          options={{
+            headerShown: false,
+            presentation: "transparentModal",
+            contentStyle: { backgroundColor: "transparent" },
+          }}
+        />
+      </Stack.Navigator>
+    </SafeAreaProvider>
   );
 }
 
