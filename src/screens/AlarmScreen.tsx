@@ -1,59 +1,115 @@
 import React, { useState } from "react";
-import { View, Text, TouchableOpacity, Image, FlatList, StyleSheet } from "react-native";
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  Image,
+  FlatList,
+  StyleSheet,
+  Modal,
+  Pressable,
+  ImageBackground,
+  ScrollView,
+} from "react-native";
 import { useNavigation } from "@react-navigation/native";
 
-// 테스트 데이터 
+// 테스트 데이터
 const INITIAL_ALARM_DATA = [
-  { id: 1, type: 'friend_request', name: '김가연', message: '님에게 친구 요청이 왔어요.' },
-  { id: 2, type: 'friend_request', name: '김서연', message: '님에게 친구 요청이 왔어요.' },
-  { id: 3, type: 'friend_request', name: '장호빈', message: '님에게 친구 요청이 왔어요.' },
-  { id: 4, type: 'item_received', name: '장호빈', message: '님이 구슬을 보냈어요.' },
+  {
+    id: 1,
+    type: "friend_request",
+    name: "김가연",
+    message: "님에게 친구 요청이 왔어요.",
+  },
+  {
+    id: 2,
+    type: "friend_request",
+    name: "김서연",
+    message: "님에게 친구 요청이 왔어요.",
+  },
+  {
+    id: 3,
+    type: "friend_request",
+    name: "장호빈",
+    message: "님에게 친구 요청이 왔어요.",
+  },
+  {
+    id: 4,
+    type: "item_received",
+    name: "장호빈",
+    message: "님이 구슬을 보냈어요.",
+  },
 ];
+
+type NotificationItem = (typeof INITIAL_ALARM_DATA)[number];
 
 export default function AlarmScreen() {
   const navigation = useNavigation();
-  
-  // 2. 알람 리스트 상태 관리
-  const [notifications, setNotifications] = useState(INITIAL_ALARM_DATA);
-  // 3. 클릭된 아이템의 ID를 저장 (배경색 변경용)
-  const [clickedId, setClickedId] = useState(null);
 
-  const handleAlarmClick = (item) => {
+  // 알람 리스트 상태
+  const [notifications, setNotifications] = useState(INITIAL_ALARM_DATA);
+  // 클릭된 아이템 ID (배경색 변경용)
+  const [clickedId, setClickedId] = useState<number | null>(null);
+
+  // RN Modal 상태 (일기 팝업)
+  const [diaryModalOpen, setDiaryModalOpen] = useState(false);
+  const [selectedDiary, setSelectedDiary] = useState<NotificationItem | null>(
+    null
+  );
+
+  const closeDiaryModal = () => {
+    setDiaryModalOpen(false);
+    setSelectedDiary(null);
+  };
+
+  const removeNotification = (id: number) => {
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
+  };
+
+  const handleAlarmClick = (item: NotificationItem) => {
     // A. 클릭 시 해당 아이템 ID 저장 (배경색이 즉시 변함)
     setClickedId(item.id);
 
-    // B. 관련 화면으로 이동 => 친구 신청 목록 페이지 or 친구 일기 화면 ★추가 구현 필요 
-    // 0.5초 정도 뒤에 이동하거나 즉시 이동하도록 설정 가능합니다.
-    setTimeout(() => {
-      // 실제 이동 로직 (화면 이름은 프로젝트 설정에 맞춰 수정하세요)
-      // navigation.navigate("DetailScreen", { id: item.id }); 
+    // 구슬 요청 시
+    if (item.type === "item_received") {
+      setTimeout(() => {
+        setSelectedDiary(item);
+        setDiaryModalOpen(true);
 
-      // C. 확인한 알람은 리스트에서 삭제
-      const filteredData = notifications.filter(n => n.id !== item.id);
-      setNotifications(filteredData);
-      setClickedId(null); 
-      
+        removeNotification(item.id);
+
+        setClickedId(null);
+        console.log(`${item.name}의 구슬 알람을 모달로 열고 삭제했습니다.`);
+      }, 300);
+      return;
+    }
+
+    // 친구요청은 나중에 구현
+
+    setTimeout(() => {
+      removeNotification(item.id);
+      setClickedId(null);
       console.log(`${item.name}의 알람을 확인하여 삭제했습니다.`);
     }, 300);
   };
 
-  const renderItem = ({ item }) => {
+  const renderItem = ({ item }: { item: NotificationItem }) => {
     const isClicked = clickedId === item.id;
 
     return (
-      <TouchableOpacity 
+      <TouchableOpacity
         activeOpacity={0.9}
         onPress={() => handleAlarmClick(item)}
         style={[
           styles.itemContainer,
-          { backgroundColor: isClicked ? '#E8EAF6' : '#FFFFFF' } // 클릭 시 배경색 보라색 계열로 변경
+          { backgroundColor: isClicked ? "#E8EAF6" : "#FFFFFF" },
         ]}
       >
         <View className="flex-row items-center flex-1">
           <View style={styles.profileCircle}>
-            <Image 
-              source={require("@/src/assets/img/profile.png")} 
-              style={{ width: '100%', height: '100%' }}
+            <Image
+              source={require("@/src/assets/img/profile.png")}
+              style={{ width: "100%", height: "100%" }}
               resizeMode="contain"
             />
           </View>
@@ -72,6 +128,70 @@ export default function AlarmScreen() {
 
   return (
     <View className="flex-1 bg-white pt-12">
+      {/* 일기 팝업 모달 */}
+      <Modal
+        animationType="fade"
+        transparent
+        visible={diaryModalOpen}
+        onRequestClose={closeDiaryModal}
+      >
+        <View style={styles.modalOverlayCenter}>
+          {/* 바깥 누르면 닫힘 */}
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={closeDiaryModal}
+          />
+
+          {/* 가운데 카드(배경이미지) */}
+          <ImageBackground
+            source={require("@/src/assets/img/설렘+웃낌.png")}
+            resizeMode="stretch"
+            style={styles.centerCard}
+          >
+            <View style={styles.diaryHeader}>
+              <View style={styles.dateRow}>
+                <Text style={styles.dateText}>2025. 11. 7. MON</Text>
+                <Text style={styles.timeText}>8:25 PM</Text>
+              </View>
+            </View>
+            <TouchableOpacity
+              onPress={closeDiaryModal}
+              style={styles.modalCloseBtn}
+            >
+              <Image
+                source={require("@/src/assets/img/cancel.png")}
+                style={{ width: 27, height: 27 }}
+              />
+            </TouchableOpacity>
+
+            <View style={styles.diaryBody}>
+              <ScrollView
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={styles.diaryScrollContent}
+              >
+                <Text style={styles.diaryText}>
+                  와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
+                  ㅋㅋ 와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
+                  ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
+                  ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
+                  ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
+                  ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
+                  ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
+                  ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
+                  ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
+                  ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
+                  ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
+                  ㅋㅋ
+                </Text>
+              </ScrollView>
+            </View>
+            <View style={styles.diaryFooter}>
+              <Text style={styles.fromText}>FROM. 서연이</Text>
+            </View>
+          </ImageBackground>
+        </View>
+      </Modal>
+
       {/* 상단바 */}
       <View className="w-full h-[56px] flex-row items-center justify-center px-6 mb-2">
         <TouchableOpacity
@@ -97,7 +217,6 @@ export default function AlarmScreen() {
           contentContainerStyle={{ paddingBottom: 20 }}
         />
       ) : (
-        // 알람이 다 사라졌을 때 보여줄 화면
         <View className="flex-1 items-center justify-center">
           <Text className="text-gray-400">확인할 알림이 없습니다.</Text>
         </View>
@@ -114,24 +233,109 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
   },
   itemContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: 24,
     paddingVertical: 18,
     borderBottomWidth: 1,
-    borderBottomColor: '#F5F5F5',
+    borderBottomColor: "#F5F5F5",
   },
   profileCircle: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#EAEAEA',
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: "#EAEAEA",
+    alignItems: "center",
+    justifyContent: "center",
   },
   messageText: {
     fontSize: 15,
     color: "#333333",
     lineHeight: 20,
-  }
+  },
+
+  // 모달 CSS
+  modalOverlayCenter: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.35)",
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 24,
+  },
+
+  centerCard: {
+    width: 330,
+    height: 467,
+  },
+
+  diaryHeader: {
+    position: "absolute",
+    top: 18,
+    left: 22,
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 10,
+  },
+
+  dateRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+
+  dateText: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#111",
+  },
+
+  timeText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#222",
+  },
+
+  modalCloseBtn: {
+    position: "absolute",
+    top: 15,
+    right: 22,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  /** 2) 본문(일기 내용 칸) */
+  diaryBody: {
+    position: "absolute",
+    top: 64,
+    left: 34,
+    right: 34,
+    bottom: 74,
+    padding: 10,
+  },
+
+  diaryText: {
+    fontSize: 15,
+    color: "#111",
+    lineHeight: 22,
+  },
+
+  diaryScrollContent: {
+    paddingBottom: 8, // 맨 아래 잘림 방지
+  },
+
+  /** 3) 푸터(FROM) */
+  diaryFooter: {
+    position: "absolute",
+    bottom: 25,
+    right: 22,
+  },
+
+  fromText: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: "#111",
+  },
 });

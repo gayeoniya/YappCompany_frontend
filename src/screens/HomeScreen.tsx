@@ -8,10 +8,10 @@ import { RootStackParamList } from "../navigation/types";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Main">;
 
-// 임시 데이터 구조 (나중에 서버에서 받아올 데이터)
+// 임시 데이터 구조 (나중에 서버에서 받아올 데이터) -> 백엔드 연결 후 수정 필요
 const DUMMY_PLANETS = [
   { id: 1, name: "똥개", image: require("@/src/assets/img/행성5.png") },
-  { id: 2, name: "농구", image: require("@/src/assets/img/행성2.png") },
+  { id: 2, name: "농구", image: require("@/src/assets/img/행성8.png") },
 ];
 
 export default function HomeScreen() {
@@ -69,7 +69,7 @@ export default function HomeScreen() {
 
       {/* 본문 - 섬 전환 영역 */}
       <View className="flex-1 items-center justify-center">
-        <Text className="text-[22px] font-bold mb-10">
+        <Text className="text-[22px] font-extrabold mb-4 mt-8 ">
           <Text className="text-[#A29AE8]">{currentPlanet.name}</Text>
           <Text className="text-[#4A5086]"> 행성</Text>
         </Text>
@@ -98,7 +98,14 @@ export default function HomeScreen() {
           >
             <Image
               source={currentPlanet.image}
-              style={{ width: 280, height: 280 }}
+              style={{
+                width: 300,
+                height: 300,
+                shadowColor: "#A29AE8",
+                shadowOffset: { width: 0, height: 0 },
+                shadowOpacity: 0.4,
+                shadowRadius: 15,
+              }}
               resizeMode="contain"
             />
           </TouchableOpacity>
@@ -125,7 +132,7 @@ export default function HomeScreen() {
         <Text className="font-bold text-[15px] mb-3 ml-[26px]">
           오늘의 기억 구슬들
         </Text>
-        <BubbleBox className="mt-2 self-center ml-[19px] mr-[16px]" />
+        <BubbleBox className="bg-[#E9E9FA] mt-2 self-center ml-[19px] mr-[16px]" />
       </View>
     </SafeAreaView>
   );

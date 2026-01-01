@@ -25,7 +25,7 @@ const PLANET_OPTIONS = [
   },
   {
     id: 2,
-    source: require("@/src/assets/img/planet8.png"),
+    source: require("@/src/assets/img/행성8.png"),
     size: { w: 119, h: 100 },
   },
   {
@@ -124,11 +124,11 @@ export default function AddPlanetScreen() {
       </TouchableWithoutFeedback>
 
       <View
-        className="bg-white rounded-t-[40px] px-7 pt-5 pb-10 absolute bottom-0 w-full"
+        className="bg-white rounded-t-[40px] px-7 pt-4 pb-10 absolute bottom-0 w-full"
         style={{ height: "65%" }}
       >
         <View className="items-center mb-6">
-          <View className="w-12 h-1.5 bg-[#E5E5E5] rounded-full" />
+          <View className="w-16 h-1.5 bg-[#E5E5E5] rounded-full" />
         </View>
 
         <KeyboardAvoidingView

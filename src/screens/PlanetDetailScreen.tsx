@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, Image } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../navigation/types";
 import { SafeAreaView } from "react-native-safe-area-context";
+import BubbleBox from "../components/ui/BubbleBox";
 
 type Props = NativeStackScreenProps<RootStackParamList, "PlanetDetail">;
 
@@ -69,9 +70,22 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
       </View>
 
       {/* 3. 구슬 박스 */}
-      <View className="w-full bg-[#E6E8F0] px-8 pt-10" style={{ height: 450 }}>
+      <View className="w-full bg-[#E6E8F0] pt-4" style={{ height: 450 }}>
+        <Image
+          source={require("@/src/assets/img/starball.png")}
+          resizeMode="cover"
+          style={{
+            position: "absolute",
+            width: "100%",
+            height: "100%",
+          }}
+        />
+
         <View className="flex-1 items-center justify-center">
-          <Text className="text-gray-400">여기에 상세 내용이 들어갑니다.</Text>
+          <BubbleBox className="bg-[#FBFCFF] mb-6 self-center ml-[17px] mr-[17px]" />
+          <BubbleBox className="bg-[#FBFCFF] mb-6 self-center ml-[17px] mr-[17px]" />
+          <BubbleBox className="bg-[#FBFCFF] mb-6 self-center ml-[17px] mr-[17px]" />
+          <BubbleBox className="bg-[#FBFCFF] mb-6 self-center ml-[17px] mr-[17px]" />
         </View>
       </View>
     </SafeAreaView>
