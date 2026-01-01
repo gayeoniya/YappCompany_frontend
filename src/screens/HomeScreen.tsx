@@ -42,7 +42,7 @@ export default function HomeScreen() {
       <View className="w-full flex-row justify-between items-center pt-3 px-6 mb-2">
         <TouchableOpacity onPress={() => navigation.navigate("Alarm")}>
           <Image
-            source={require("@/src/assets/img/alarm.png")}
+            source={require("@/src/assets/img/Bell.png")}
             style={{ width: 30, height: 30 }}
             resizeMode="contain"
           />
