@@ -14,6 +14,7 @@ export type RootStackParamList = {
         currentImageId?: number;
       }
     | undefined;
+  DiaryModal: { diaryId: number };
 };
 
 export type TabParamList = {

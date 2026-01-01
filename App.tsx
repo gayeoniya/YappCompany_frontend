@@ -12,6 +12,7 @@ import UploadScreen from "./src/screens/UploadScreen";
 import AddPlanetScreen from "./src/screens/AddPlanetScreen";
 import AlarmScreen from "./src/screens/AlarmScreen";
 import PlanetDetailScreen from "./src/screens/PlanetDetailScreen";
+import DiaryModalScreen from "./src/screens/DiaryModalScreen";
 
 import "@/global.css";
 

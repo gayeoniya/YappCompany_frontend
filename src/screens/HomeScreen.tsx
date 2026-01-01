@@ -8,10 +8,10 @@ import { RootStackParamList } from "../navigation/types";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Main">;
 
-// 임시 데이터 구조 (나중에 서버에서 받아올 데이터)
+// 임시 데이터 구조 (나중에 서버에서 받아올 데이터) -> 백엔드 연결 후 수정 필요
 const DUMMY_PLANETS = [
   { id: 1, name: "똥개", image: require("@/src/assets/img/행성5.png") },
-  { id: 2, name: "농구", image: require("@/src/assets/img/행성2.png") },
+  { id: 2, name: "농구", image: require("@/src/assets/img/행성8.png") },
 ];
 
 export default function HomeScreen() {
@@ -98,7 +98,14 @@ export default function HomeScreen() {
           >
             <Image
               source={currentPlanet.image}
-              style={{ width: 290, height: 290 }}
+              style={{
+                width: 300,
+                height: 300,
+                shadowColor: "#A29AE8",
+                shadowOffset: { width: 0, height: 0 },
+                shadowOpacity: 0.4,
+                shadowRadius: 15,
+              }}
               resizeMode="contain"
             />
           </TouchableOpacity>
