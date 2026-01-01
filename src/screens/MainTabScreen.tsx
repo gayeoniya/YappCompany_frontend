@@ -114,20 +114,41 @@ const NullComponent = () => null;
 export default function MainTabScreen() {
   return (
     <Tab.Navigator
-      tabBar={(props) => <CustomTabBar {...props} />}
-      screenOptions={{
-        headerShown: false,
-      }}
+      initialRouteName="Home"
+      // screenOptions={{ tabBarStyle: { borderTopWidth: 0, borderRadius: 23 } }}
     >
-      <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="Calendar" component={CalendarScreen} />
       <Tab.Screen
-        name="UploadButton"
-        component={NullComponent}
-        listeners={{ tabPress: (e) => e.preventDefault() }}
+        name="Home"
+        component={HomeScreen}
+        options={{ title: "홈" }}
       />
-      <Tab.Screen name="Friend" component={FriendScreen} />
-      <Tab.Screen name="MyPage" component={MyPageScreen} />
+      <Tab.Screen
+        name="Calendar"
+        component={CalendarScreen}
+        options={{ title: "캘린더" }}
+      />
+      <Tab.Screen
+        name="Upload"
+        options={{ title: "업로드" }}
+        listeners={{
+          tabPress: (e) => {
+            e.preventDefault();
+            navigation.navigate("Upload");
+          },
+        }}
+      >
+        {() => null}
+      </Tab.Screen>
+      <Tab.Screen
+        name="Friend"
+        component={FriendScreen}
+        options={{ title: "친구목록" }}
+      />
+      <Tab.Screen
+        name="MyPage"
+        component={MyPageScreen}
+        options={{ title: "내 정보" }}
+      />
     </Tab.Navigator>
   );
 }

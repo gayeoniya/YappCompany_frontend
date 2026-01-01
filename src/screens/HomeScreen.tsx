@@ -1,132 +1,87 @@
-import React, { useState } from "react";
-import { View, Text, Image, TouchableOpacity } from "react-native";
-import { useNavigation } from "@react-navigation/native";
-import { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { SafeAreaView } from "react-native-safe-area-context";
-import BubbleBox from "../components/ui/BubbleBox";
-import { RootStackParamList } from "../navigation/types";
-
-type Props = NativeStackScreenProps<RootStackParamList, "Main">;
-
-// 임시 데이터 구조 (나중에 서버에서 받아올 데이터)
-const DUMMY_PLANETS = [
-  { id: 1, name: "똥개", image: require("@/src/assets/img/행성5.png") },
-  { id: 2, name: "농구", image: require("@/src/assets/img/행성2.png") },
-];
+import {
+  View,
+  Text,
+  ScrollView,
+  FlatList,
+  Pressable,
+  useWindowDimensions,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 
 export default function HomeScreen() {
-  const navigation = useNavigation<Props["navigation"]>();
-
-  // 현재 보고 있는 섬의 인덱스 상태
-  const [currentIndex, setCurrentIndex] = useState(0);
-
-  // 이전 섬으로 이동
-  const prevPlanet = () => {
-    if (currentIndex > 0) {
-      setCurrentIndex(currentIndex - 1);
-    }
-  };
-
-  // 다음 섬으로 이동
-  const nextPlanet = () => {
-    if (currentIndex < DUMMY_PLANETS.length - 1) {
-      setCurrentIndex(currentIndex + 1);
-    }
-  };
-
-  const currentPlanet = DUMMY_PLANETS[currentIndex];
+  const { width } = useWindowDimensions();
+  const getItemLayout = (data: any, index: number) => ({
+    length: width, // 각 항목의 너비 = 화면 너비
+    offset: width * index, // 현재 항목의 시작 위치
+    index,
+  });
 
   return (
-    <SafeAreaView edges={["top"]} className="flex-1 bg-white">
-      {/* 상단바 */}
-      <View className="w-full flex-row justify-between items-center pt-3 px-6 mb-2">
-        <TouchableOpacity onPress={() => navigation.navigate("Alarm")}>
-          <Image
-            source={require("@/src/assets/img/Bell.png")}
-            style={{ width: 30, height: 30 }}
-            resizeMode="contain"
-          />
-        </TouchableOpacity>
-        <View
-          pointerEvents="none"
-          className="absolute left-0 right-0 items-center justify-center pt-3"
-          style={{ zIndex: -1 }}
-        >
-          <Image
-            source={require("@/src/assets/img/logo_color.png")}
-            style={{ width: 67.37, height: 35 }}
-            resizeMode="contain"
-          />
+    <ScrollView className="flex-1 bg-white">
+      {/* user info card */}
+      <Pressable
+        className="
+      flex-row m-4 p-4 items-center gap-6 rounded-3xl 
+      border border-gray-200 bg-white active:bg-gray-200
+      "
+        onPress={() => {}}
+      >
+        <View className="w-16 h-16 bg-purple-400 rounded-full items-center justify-center">
+          <Ionicons name="person" size={32} color="white" />
         </View>
-        <TouchableOpacity onPress={() => navigation.navigate("PlanetAddModal")}>
-          <Image
-            source={require("@/src/assets/img/plus_planet.png")}
-            style={{ width: 49, height: 35 }}
-            resizeMode="contain"
-          />
-        </TouchableOpacity>
-      </View>
+        <View className="flex-1">
+          <Text className="text-2xl font-bold">홍길동</Text>
+          <Text className="text-base text-gray-500">
+            모두 구슬을 나눠서 추억을 나눕시다.
+          </Text>
+        </View>
+      </Pressable>
 
-      {/* 본문 - 섬 전환 영역 */}
-      <View className="flex-1 items-center justify-center">
-        <Text className="text-[22px] font-bold mb-10">
-          <Text className="text-[#A29AE8]">{currentPlanet.name}</Text>
-          <Text className="text-[#4A5086]"> 행성</Text>
-        </Text>
+      {/* planet section */}
+      <View className="items-center h-80">
+        <FlatList
+          data={["red", "orange", "gray", "green", "blue"]}
+          keyExtractor={(index) => index}
+          horizontal
+          pagingEnabled
+          initialScrollIndex={2}
+          getItemLayout={getItemLayout}
+          showsHorizontalScrollIndicator={false}
+          renderItem={({ item }) => {
+            return (
+              <View
+                className="items-center justify-center h-80"
+                style={{ width: width }}
+              >
+                <Ionicons name={"planet"} size={270} color={item} />
+              </View>
+            );
+          }}
+        />
+        <View className="absolute left-4 top-[135px]">
+          <Ionicons name="chevron-back" size={30} color="gray" />
+        </View>
 
-        <View className="flex-row items-center justify-between w-full px-4">
-          {/* 왼쪽 화살표 */}
-          <TouchableOpacity onPress={prevPlanet} disabled={currentIndex === 0}>
-            <Image
-              source={require("@/src/assets/img/go_back.png")}
-              style={{
-                width: 37,
-                height: 37,
-                opacity: currentIndex === 0 ? 0.2 : 1,
-              }}
-            />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() =>
-              navigation.navigate("PlanetDetail", {
-                planetId: currentPlanet.id,
-                planetName: currentPlanet.name,
-              })
-            }
-          >
-            <Image
-              source={currentPlanet.image}
-              style={{ width: 280, height: 280 }}
-              resizeMode="contain"
-            />
-          </TouchableOpacity>
-
-          {/* 오른쪽 화살표 */}
-          <TouchableOpacity
-            onPress={nextPlanet}
-            disabled={currentIndex === DUMMY_PLANETS.length - 1}
-          >
-            <Image
-              source={require("@/src/assets/img/right_arrow.png")}
-              style={{
-                width: 37,
-                height: 37,
-                opacity: currentIndex === DUMMY_PLANETS.length - 1 ? 0.2 : 1,
-              }}
-            />
-          </TouchableOpacity>
+        <View className="absolute right-4 top-[135px]">
+          <Ionicons name="chevron-forward" size={30} color="gray" />
         </View>
       </View>
 
-      {/* 하단 기억 구슬 섹션 */}
-      <View className="w-full px-6 mb-[38px]">
-        <Text className="font-bold text-[15px] mb-3 ml-[26px]">
-          오늘의 기억 구슬들
-        </Text>
-        <BubbleBox className="mt-2 self-center ml-[19px] mr-[16px]" />
-      </View>
-    </SafeAreaView>
+      {/* scroll dummies */}
+      <View className="bg-orange-300 p-12 mb-4"></View>
+      <View className="bg-orange-300 p-12 mb-4"></View>
+      <View className="bg-orange-300 p-12 mb-4"></View>
+      <View className="bg-orange-300 p-12 mb-4"></View>
+      <View className="bg-orange-300 p-12 mb-4"></View>
+      <View className="bg-orange-300 p-12 mb-4"></View>
+      <View className="bg-orange-300 p-12 mb-4"></View>
+      <View className="bg-orange-300 p-12 mb-4"></View>
+      <View className="bg-orange-300 p-12 mb-4"></View>
+      <View className="bg-orange-300 p-12 mb-4"></View>
+      <View className="bg-orange-300 p-12 mb-4"></View>
+      <View className="bg-orange-300 p-12 mb-4"></View>
+      <View className="bg-orange-300 p-12 mb-4"></View>
+      <View className="bg-orange-300 p-12 mb-4"></View>
+    </ScrollView>
   );
 }
