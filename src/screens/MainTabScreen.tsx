@@ -5,7 +5,7 @@ import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import clsx from "clsx";
 
-import HomeScreen from "./HomeScreen";
+import HomeScreen from "./Home/HomeScreen";
 import CalendarScreen from "./CalendarScreen";
 import UploadScreen from "./UploadScreen";
 import FriendScreen from "./FriendScreen";

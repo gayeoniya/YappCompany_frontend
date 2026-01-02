@@ -202,7 +202,7 @@ export default function AlarmScreen() {
             source={require("@/src/assets/img/go_back.png")}
             style={{ width: 30, height: 30 }}
             resizeMode="contain"
-          />
+          /> 
         </TouchableOpacity>
 
         <Text style={styles.headerTitle}>알림</Text>

@@ -3,8 +3,8 @@ import { View, Text, Image, TouchableOpacity } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { SafeAreaView } from "react-native-safe-area-context";
-import BubbleBox from "../components/ui/BubbleBox";
-import { RootStackParamList } from "../navigation/types";
+import BubbleBox from "@/src/components/ui/BubbleBox";
+import { RootStackParamList } from "@/src/navigation/types";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Main">;
 
