@@ -10,11 +10,10 @@ import { RootStackParamList } from "./src/navigation/types";
 import MainTabScreen from "./src/screens/MainTabScreen";
 import LoginScreen from "./src/screens/LoginScreen";
 import UploadScreen from "./src/screens/UploadScreen";
-import AddPlanetScreen from "./src/screens/AddPlanetScreen";
-import AlarmScreen from "./src/screens/AlarmScreen";
-import PlanetDetailScreen from "./src/screens/PlanetDetailScreen";
-import SettingScreen from "./src/screens/SettingScreen";
-import ChangeProfile from "./src/screens/ChangeProfile";
+import AddPlanetScreen from "./src/screens/Home/AddPlanetScreen";
+import AlarmScreen from "./src/screens/Home/AlarmScreen";
+import PlanetDetailScreen from "./src/screens/Home/PlanetDetailScreen";
+import DiaryModalScreen from "./src/screens/DiaryModalScreen";
 
 import "@/global.css";
 import { ProfileProvider } from "./src/context/ProfileContext";

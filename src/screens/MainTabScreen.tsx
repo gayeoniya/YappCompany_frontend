@@ -1,15 +1,23 @@
 import React from "react";
-import { View, Image, TouchableOpacity } from "react-native";
+import { View, TouchableOpacity } from "react-native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import clsx from "clsx";
 
-import HomeScreen from "./HomeScreen";
+import HomeScreen from "./Home/HomeScreen";
 import CalendarScreen from "./CalendarScreen";
 import UploadScreen from "./UploadScreen";
 import FriendScreen from "./FriendScreen";
 import MyPageScreen from "./MyPageScreen";
+
+import {
+  MainIcon,
+  CalendarIcon,
+  UploadIcon,
+  FriendIcon,
+  MyPageIcon,
+} from "@/src/components/icons";
 
 import { RootStackParamList, TabParamList } from "../navigation/types";
 import "@/global.css";
@@ -17,52 +25,56 @@ import "@/global.css";
 type MainTabScreenProps = NativeStackScreenProps<RootStackParamList, "Main">;
 const Tab = createBottomTabNavigator<TabParamList>();
 
-// 아이콘 매핑 (코드를 깔끔하게 유지하기 위해 분리)
-const ICONS: Record<string, { active: any; inactive: any }> = {
+// 1. 아이콘 컴포넌트 매핑 (이미지 경로 대신 컴포넌트 자체를 매핑)
+const TAB_CONFIG: Record<string, { component: React.FC<any>; size: number }> = {
   Home: {
-    active: require("@/src/assets/img/main_color.png"),
-    inactive: require("@/src/assets/img/main.png"),
+    component: MainIcon,
+    size: 38,
   },
   Calendar: {
-    active: require("@/src/assets/img/calender_color.png"),
-    inactive: require("@/src/assets/img/calender.png"),
+    component: CalendarIcon,
+    size: 27,
   },
   UploadButton: {
-    active: require("@/src/assets/img/upload.png"),
-    inactive: require("@/src/assets/img/upload.png"),
+    component: UploadIcon,
+    size: 40,
   },
   Friend: {
-    active: require("@/src/assets/img/friendpage_color.png"),
-    inactive: require("@/src/assets/img/friendpage.png"),
+    component: FriendIcon,
+    size: 28,
   },
   MyPage: {
-    active: require("@/src/assets/img/mypage_color.png"),
-    inactive: require("@/src/assets/img/mypage.png"),
+    component: MyPageIcon,
+    size: 22,
   },
 };
 
-// 탭바 컴포넌트 구현
+// 2. 탭바 컴포넌트 구현
 function CustomTabBar({ state, descriptors, navigation }: any) {
-  // 아이폰 하단 노치(Safe Area) 높이를 자동으로 가져옴
   const { bottom } = useSafeAreaInsets();
+
+  // 색상 상수 정의
+  const ACTIVE_COLOR = "#5F51E8"; // 활성화 색상 (보라색 계열)
+  const INACTIVE_COLOR = "#BFBFBF"; // 비활성화 색상 (회색)
 
   return (
     <View
-      // 하단 Safe Area만큼 paddingBottom을 줘서 아이콘이 잘리는 걸 방지
       style={{ paddingBottom: bottom }}
       className="flex-row bg-white border-t-0 shadow-sm px-2 pt-2 h-auto"
     >
       {state.routes.map((route: any, index: number) => {
         const { options } = descriptors[route.key];
         const isFocused = state.index === index;
-        const iconSource = isFocused
-          ? ICONS[route.name].active
-          : ICONS[route.name].inactive;
+
+        // 3. 현재 라우트에 맞는 아이콘 컴포넌트 가져오기
+        const { component: IconComponent, size } = TAB_CONFIG[route.name];
+
+        // 4. 색상 결정 로직
+        const iconColor = isFocused ? ACTIVE_COLOR : INACTIVE_COLOR;
 
         const onPress = () => {
-          // Upload 버튼이면 탭 이동 대신 모달 띄우기 (Root Stack으로 이동)
           if (route.name === "UploadButton") {
-            navigation.navigate("Upload"); // 탭 내부가 아니라 상위 스택의 Upload로 감
+            navigation.navigate("Upload");
             return;
           }
 
@@ -82,25 +94,18 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
             key={index}
             onPress={onPress}
             activeOpacity={0.7}
-            className="flex-1 items-center justify-center" // flex-1로 5등분 자동 처리
+            className="flex-1 items-center justify-center"
           >
             <View
               className={clsx(
-                "w-20 h-16 items-center justify-center rounded-lg", // 둥근 사각형 디자인
-                isFocused && route.name !== "Upload"
-                  ? "bg-[#DEE1FB]"
+                "w-16 h-12 items-center justify-center rounded-2xl", // 배경 박스 스타일링
+                isFocused && route.name !== "UploadButton"
+                  ? "bg-[#DEE1FB]" // 활성화 시 배경색
                   : "bg-transparent"
               )}
             >
-              <Image
-                source={iconSource}
-                className={clsx(
-                  // 아이콘 크기 미세 조정
-                  route.name === "UploadButton" ? "w-10 h-10" : "w-7 h-7",
-                  route.name === "Home" && "w-9 h-7" // Home 아이콘만 비율이 다르면 예외 처리
-                )}
-                resizeMode="contain"
-              />
+              {/* 6. SVG 컴포넌트 렌더링 */}
+              <IconComponent color={iconColor} size={size} />
             </View>
           </TouchableOpacity>
         );

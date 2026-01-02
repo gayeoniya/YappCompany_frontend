@@ -17,6 +17,7 @@ export type RootStackParamList = {
   
   SettingScreen: undefined;
   ChangeProfile: undefined;
+  DiaryModal: { diaryId: number };
 };
 
 export type TabParamList = {
