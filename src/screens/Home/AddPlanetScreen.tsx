@@ -13,7 +13,7 @@ import {
   StyleSheet,
 } from "react-native";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
-import { RootStackParamList } from "../navigation/types";
+import { RootStackParamList } from "../../navigation/types";
 
 const SHADOW_IMAGE = require("@/src/assets/img/shadow.png");
 
