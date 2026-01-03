@@ -14,7 +14,7 @@ export type RootStackParamList = {
         currentImageId?: number;
       }
     | undefined;
-  
+
   SettingScreen: undefined;
   ChangeProfile: undefined;
   DiaryModal: { diaryId: number };
