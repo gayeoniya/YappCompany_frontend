@@ -5,13 +5,15 @@ import {
   TouchableOpacity,
   Image,
   FlatList,
-  StyleSheet,
   Modal,
   Pressable,
   ImageBackground,
   ScrollView,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
+import CustomHeader from "@/src/components/ui/CustomHeader";
+import { LeftArrowIcon } from "@/src/components/icons";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 // 테스트 데이터
 const INITIAL_ALARM_DATA = [
@@ -46,12 +48,9 @@ type NotificationItem = (typeof INITIAL_ALARM_DATA)[number];
 export default function AlarmScreen() {
   const navigation = useNavigation();
 
-  // 알람 리스트 상태
+  // 상태 관리
   const [notifications, setNotifications] = useState(INITIAL_ALARM_DATA);
-  // 클릭된 아이템 ID (배경색 변경용)
   const [clickedId, setClickedId] = useState<number | null>(null);
-
-  // RN Modal 상태 (일기 팝업)
   const [diaryModalOpen, setDiaryModalOpen] = useState(false);
   const [selectedDiary, setSelectedDiary] = useState<NotificationItem | null>(
     null
@@ -67,29 +66,24 @@ export default function AlarmScreen() {
   };
 
   const handleAlarmClick = (item: NotificationItem) => {
-    // A. 클릭 시 해당 아이템 ID 저장 (배경색이 즉시 변함)
+    // 클릭 효과 (배경색 변경)
     setClickedId(item.id);
 
-    // 구슬 요청 시
+    // 구슬(일기) 도착 알림인 경우
     if (item.type === "item_received") {
       setTimeout(() => {
         setSelectedDiary(item);
         setDiaryModalOpen(true);
-
         removeNotification(item.id);
-
         setClickedId(null);
-        console.log(`${item.name}의 구슬 알람을 모달로 열고 삭제했습니다.`);
       }, 300);
       return;
     }
 
-    // 친구요청은 나중에 구현
-
+    // 일반 알림인 경우
     setTimeout(() => {
       removeNotification(item.id);
       setClickedId(null);
-      console.log(`${item.name}의 알람을 확인하여 삭제했습니다.`);
     }, 300);
   };
 
@@ -100,242 +94,129 @@ export default function AlarmScreen() {
       <TouchableOpacity
         activeOpacity={0.9}
         onPress={() => handleAlarmClick(item)}
-        style={[
-          styles.itemContainer,
-          { backgroundColor: isClicked ? "#E8EAF6" : "#FFFFFF" },
-        ]}
+        // 조건부 스타일링: 클릭 시 배경색 변경
+        className={`flex-row items-center px-6 py-[18px] border-b border-[#F5F5F5] ${
+          isClicked ? "bg-[#E8EAF6]" : "bg-white"
+        }`}
       >
-        <View className="flex-row items-center flex-1">
-          <View style={styles.profileCircle}>
-            <Image
-              source={require("@/src/assets/img/profile.png")}
-              style={{ width: "100%", height: "100%" }}
-              resizeMode="contain"
-            />
-          </View>
+        {/* 프로필 이미지 영역 */}
+        <View className="w-12 h-12 rounded-full bg-[#EAEAEA] items-center justify-center overflow-hidden">
+          <Image
+            source={require("@/src/assets/img/profile.png")}
+            className="w-full h-full"
+            resizeMode="contain"
+          />
+        </View>
 
-          {/* 텍스트 내용 */}
-          <View className="ml-4 flex-1">
-            <Text style={styles.messageText}>
-              <Text style={{ fontWeight: "700" }}>{item.name} </Text>
-              {item.message}
-            </Text>
-          </View>
+        {/* 텍스트 내용 */}
+        <View className="ml-4 flex-1">
+          <Text className="text-[15px] text-[#333333] leading-5">
+            <Text className="font-bold">{item.name} </Text>
+            {item.message}
+          </Text>
         </View>
       </TouchableOpacity>
     );
   };
 
   return (
-    <View className="flex-1 bg-white pt-12">
-      {/* 일기 팝업 모달 */}
+    <SafeAreaView edges={["top"]} className="flex-1 bg-white">
+      {/* --- [모달] 일기 팝업 --- */}
       <Modal
         animationType="fade"
         transparent
         visible={diaryModalOpen}
         onRequestClose={closeDiaryModal}
       >
-        <View style={styles.modalOverlayCenter}>
-          {/* 바깥 누르면 닫힘 */}
+        <View className="flex-1 bg-black/35 justify-center items-center px-6">
+          {/* 바깥 영역 터치 시 닫기 */}
           <Pressable
-            style={StyleSheet.absoluteFill}
+            className="absolute top-0 bottom-0 left-0 right-0"
             onPress={closeDiaryModal}
           />
 
-          {/* 가운데 카드(배경이미지) */}
+          {/* 편지지 카드 (ImageBackground) */}
           <ImageBackground
             source={require("@/src/assets/img/설렘+웃낌.png")}
             resizeMode="stretch"
-            style={styles.centerCard}
+            className="w-[330px] h-[467px]"
           >
-            <View style={styles.diaryHeader}>
-              <View style={styles.dateRow}>
-                <Text style={styles.dateText}>2025. 11. 7. MON</Text>
-                <Text style={styles.timeText}>8:25 PM</Text>
+            {/* 1. 날짜 및 시간 헤더 */}
+            <View className="absolute top-[18px] left-[22px] flex-row items-baseline gap-2.5">
+              <View className="flex-row items-center gap-2.5">
+                <Text className="text-base font-semibold text-[#111]">
+                  2025. 11. 7. MON
+                </Text>
+                <Text className="text-[11px] font-semibold text-[#222]">
+                  8:25 PM
+                </Text>
               </View>
             </View>
+
+            {/* 2. 닫기 버튼 */}
             <TouchableOpacity
               onPress={closeDiaryModal}
-              style={styles.modalCloseBtn}
+              className="absolute top-[15px] right-[22px] w-7 h-7 rounded-full items-center justify-center"
             >
               <Image
                 source={require("@/src/assets/img/cancel.png")}
-                style={{ width: 27, height: 27 }}
+                className="w-[27px] h-[27px]"
               />
             </TouchableOpacity>
 
-            <View style={styles.diaryBody}>
+            {/* 3. 본문 (스크롤 가능) */}
+            <View className="absolute top-[64px] left-[34px] right-[34px] bottom-[74px] p-2.5">
               <ScrollView
                 showsVerticalScrollIndicator={false}
-                contentContainerStyle={styles.diaryScrollContent}
+                contentContainerClassName="pb-2"
               >
-                <Text style={styles.diaryText}>
+                <Text className="text-[15px] text-[#111] leading-[22px]">
                   와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
-                  ㅋㅋ 와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
-                  ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
-                  ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
-                  ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
-                  ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
-                  ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
-                  ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
-                  ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
-                  ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
-                  ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
-                  ㅋㅋ
+                  ㅋㅋ 와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이
+                  들어가네 ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이
+                  들어가네 ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이
+                  들어가네 ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이
+                  들어가네 ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이
+                  들어가네 ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이
+                  들어가네 ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이
+                  들어가네 ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이
+                  들어가네 ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이
+                  들어가네 ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이
+                  들어가네 ㅋㅋ
                 </Text>
               </ScrollView>
             </View>
-            <View style={styles.diaryFooter}>
-              <Text style={styles.fromText}>FROM. 서연이</Text>
+
+            {/* 4. 푸터 (FROM) */}
+            <View className="absolute bottom-[25px] right-[22px]">
+              <Text className="text-[15px] font-semibold text-[#111]">
+                FROM. 서연이
+              </Text>
             </View>
           </ImageBackground>
         </View>
       </Modal>
 
-      {/* 상단바 */}
-      <View className="w-full h-[56px] flex-row items-center justify-center px-6 mb-2">
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={{ position: "absolute", left: 24 }}
-        >
-          <Image
-            source={require("@/src/assets/img/go_back.png")}
-            style={{ width: 30, height: 30 }}
-            resizeMode="contain"
-          /> 
-        </TouchableOpacity>
+      {/* --- [헤더] --- */}
+      <CustomHeader
+        left={<LeftArrowIcon />}
+        onLeftPress={() => navigation.goBack()}
+        title={"알림"}
+      />
 
-        <Text style={styles.headerTitle}>알림</Text>
-      </View>
-
-      {/* 알림 리스트 영역 */}
+      {/* --- [리스트] --- */}
       {notifications.length > 0 ? (
         <FlatList
           data={notifications}
           keyExtractor={(item) => item.id.toString()}
           renderItem={renderItem}
-          contentContainerStyle={{ paddingBottom: 20 }}
+          contentContainerClassName="pb-5" // paddingBottom: 20
         />
       ) : (
         <View className="flex-1 items-center justify-center">
           <Text className="text-gray-400">확인할 알림이 없습니다.</Text>
         </View>
       )}
-    </View>
+    </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: "#4A5086",
-    includeFontPadding: false,
-  },
-  itemContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 24,
-    paddingVertical: 18,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F5F5F5",
-  },
-  profileCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: "#EAEAEA",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  messageText: {
-    fontSize: 15,
-    color: "#333333",
-    lineHeight: 20,
-  },
-
-  // 모달 CSS
-  modalOverlayCenter: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.35)",
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 24,
-  },
-
-  centerCard: {
-    width: 330,
-    height: 467,
-  },
-
-  diaryHeader: {
-    position: "absolute",
-    top: 18,
-    left: 22,
-    flexDirection: "row",
-    alignItems: "baseline",
-    gap: 10,
-  },
-
-  dateRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-
-  dateText: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#111",
-  },
-
-  timeText: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: "#222",
-  },
-
-  modalCloseBtn: {
-    position: "absolute",
-    top: 15,
-    right: 22,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  /** 2) 본문(일기 내용 칸) */
-  diaryBody: {
-    position: "absolute",
-    top: 64,
-    left: 34,
-    right: 34,
-    bottom: 74,
-    padding: 10,
-  },
-
-  diaryText: {
-    fontSize: 15,
-    color: "#111",
-    lineHeight: 22,
-  },
-
-  diaryScrollContent: {
-    paddingBottom: 8, // 맨 아래 잘림 방지
-  },
-
-  /** 3) 푸터(FROM) */
-  diaryFooter: {
-    position: "absolute",
-    bottom: 25,
-    right: 22,
-  },
-
-  fromText: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: "#111",
-  },
-});

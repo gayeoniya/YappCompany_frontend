@@ -5,6 +5,8 @@ import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { SafeAreaView } from "react-native-safe-area-context";
 import BubbleBox from "@/src/components/ui/BubbleBox";
 import { RootStackParamList } from "@/src/navigation/types";
+import CustomHeader from "@/src/components/ui/CustomHeader";
+import { BellIcon, LogoIcon, PlusPlanetIcon } from "@/src/components/icons";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Main">;
 
@@ -38,35 +40,14 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-white">
-      {/* 상단바 */}
-      <View className="w-full flex-row justify-between items-center pt-3 px-6 mb-2">
-        <TouchableOpacity onPress={() => navigation.navigate("Alarm")}>
-          <Image
-            source={require("@/src/assets/img/Bell.png")}
-            style={{ width: 30, height: 30 }}
-            resizeMode="contain"
-          />
-        </TouchableOpacity>
-        <View
-          pointerEvents="none"
-          className="absolute left-0 right-0 items-center justify-center pt-3"
-          style={{ zIndex: -1 }}
-        >
-          <Image
-            source={require("@/src/assets/img/logo_color.png")}
-            style={{ width: 67.37, height: 35 }}
-            resizeMode="contain"
-          />
-        </View>
-        <TouchableOpacity onPress={() => navigation.navigate("PlanetAddModal")}>
-          <Image
-            source={require("@/src/assets/img/plus_planet.png")}
-            style={{ width: 49, height: 35 }}
-            resizeMode="contain"
-          />
-        </TouchableOpacity>
-      </View>
-
+      {/* 헤더 - 커스텀 헤더 사용 */}
+      <CustomHeader
+        left={<BellIcon />}
+        onLeftPress={() => navigation.navigate("Alarm")}
+        title={<LogoIcon size={75} />}
+        right={<PlusPlanetIcon />}
+        onRightPress={() => navigation.navigate("PlanetAddModal")}
+      />
       {/* 본문 - 섬 전환 영역 */}
       <View className="flex-1 items-center justify-center">
         <Text className="text-[22px] font-extrabold mb-4 mt-8 ">

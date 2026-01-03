@@ -1,0 +1,214 @@
+import React, { useState, useRef } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  Image,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  Keyboard,
+  Pressable, // Pressable 사용
+  StyleSheet,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import * as ImagePicker from "expo-image-picker";
+import { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { RootStackParamList } from "@/src/navigation/types";
+import { SafeAreaView } from "react-native-safe-area-context";
+import clsx from "clsx";
+
+type Props = NativeStackScreenProps<RootStackParamList, "Upload">;
+
+export default function UploadScreen({ navigation }: Props) {
+  const [text, setText] = useState("");
+  const [image, setImage] = useState<string | null>(null);
+
+  // [1] 포커스 상태를 추적하기 위한 State
+  const [isFocused, setIsFocused] = useState(false);
+  const inputRef = useRef<TextInput>(null);
+
+  const handleGoBack = () => {
+    if (text.trim().length > 0 || image) {
+      Alert.alert(
+        "기록을 중단하고 나갈까요?",
+        "작성된 내용은 저장되지 않습니다.",
+        [
+          { text: "취소", style: "cancel" },
+          {
+            text: "그만하기",
+            style: "destructive",
+            onPress: () => navigation.goBack(),
+          },
+        ]
+      );
+    } else {
+      navigation.goBack();
+    }
+  };
+
+  const handleAddImage = () => {
+    Keyboard.dismiss();
+    Alert.alert("사진 추가", "방법을 선택해주세요.", [
+      { text: "사진 촬영", onPress: pickFromCamera },
+      { text: "앨범에서 선택", onPress: pickFromGallery },
+      { text: "취소", style: "cancel" },
+    ]);
+  };
+
+  const pickFromGallery = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== "granted")
+      return Alert.alert("권한 필요", "앨범 접근 권한이 필요합니다.");
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: true,
+      quality: 1,
+    });
+    if (!result.canceled) setImage(result.assets[0].uri);
+  };
+
+  const pickFromCamera = async () => {
+    const { status } = await ImagePicker.requestCameraPermissionsAsync();
+    if (status !== "granted")
+      return Alert.alert("권한 필요", "카메라 접근 권한이 필요합니다.");
+    const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      quality: 1,
+    });
+    if (!result.canceled) setImage(result.assets[0].uri);
+  };
+
+  return (
+    <SafeAreaView className="flex-1 bg-white">
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        className="flex-1"
+      >
+        {/* === 헤더 영역 === */}
+        <View className="flex-row items-center px-4 py-2 border-b border-gray-100 bg-white">
+          <View className="w-20 items-start">
+            <TouchableOpacity
+              onPress={handleGoBack}
+              className="flex-row items-center p-2 -ml-2"
+            >
+              <Ionicons name="chevron-back" size={24} color="#4A5086" />
+              <Text className="text-md color-[#4A5086]">돌아가기</Text>
+            </TouchableOpacity>
+          </View>
+
+          <Text className="flex-1 text-xl font-bold text-[#4A5086] text-center">
+            새 기억 추가하기
+          </Text>
+
+          <View className="w-20 items-end">
+            <TouchableOpacity
+              onPress={() => {
+                Keyboard.dismiss();
+                // 저장 로직
+              }}
+              className="p-2 -mr-2"
+            >
+              <Text className="text-lg font-bold text-[#4A5086]">완료</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* === 메인 컨텐츠 영역 === */}
+        <Pressable className="flex-1 p-6 pb-4" onPress={Keyboard.dismiss}>
+          <View className="flex-1 bg-[#e9e9f9] rounded-3xl overflow-hidden flex-col">
+            {/* 1. 이미지 미리보기 */}
+            {image && (
+              <View className="px-5 pt-5 shrink-0">
+                <View className="h-52 rounded-xl overflow-hidden shadow-sm relative">
+                  <Image
+                    source={{ uri: image }}
+                    className="w-full h-full"
+                    resizeMode="cover"
+                  />
+                  <TouchableOpacity
+                    onPress={() => setImage(null)}
+                    className="absolute top-2 right-2 bg-black/50 rounded-full p-1 z-20"
+                  >
+                    <Ionicons name="close" size={20} color="white" />
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
+
+            {/* 2. 스크롤 영역 */}
+            <ScrollView
+              className="flex-1"
+              contentContainerStyle={{
+                flexGrow: 1,
+                paddingHorizontal: 24,
+                paddingTop: image ? 4 : 12,
+                paddingBottom: 0,
+              }}
+              keyboardDismissMode="interactive"
+              keyboardShouldPersistTaps="handled" // 투명 방패 작동을 위해 handled 유지
+              showsVerticalScrollIndicator={true}
+            >
+              {/* TextInput + 투명 방패 */}
+              <View className="flex-1 relative min-h-[100px]">
+                <TextInput
+                  ref={inputRef}
+                  className="text-lg text-gray-800 leading-relaxed flex-1"
+                  placeholder="내용을 입력해주세요."
+                  placeholderTextColor="#7c82a1ff"
+                  multiline
+                  textAlignVertical="top"
+                  value={text}
+                  onChangeText={setText}
+                  maxLength={500}
+                  scrollEnabled={false}
+                  // 포커스 상태 추적
+                  onFocus={() => setIsFocused(true)}
+                  onEndEditing={() => setIsFocused(false)}
+                />
+
+                {/* 투명 방패 (스크롤 시 키보드 방지용) */}
+                {!isFocused && (
+                  <Pressable
+                    style={StyleSheet.absoluteFill}
+                    onPress={() => inputRef.current?.focus()}
+                  />
+                )}
+              </View>
+            </ScrollView>
+
+            {/* 3. 카메라 버튼 영역 */}
+            <View className="px-4 py-3 bg-[#e9e9f9]">
+              <TouchableOpacity
+                onPress={handleAddImage}
+                activeOpacity={0.8}
+                className="bg-white rounded-full shadow-sm w-12 h-12 items-center justify-center"
+              >
+                <Ionicons name="image-outline" size={24} color="#555" />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* 4. 글자 수 표시 */}
+          <View className="items-end mt-2 mr-4">
+            {/* [수정 2] 글자 수 색상 로직 적용 */}
+            <Text
+              className={clsx(
+                "text-xs",
+                text.length >= 500
+                  ? "text-red-500" // 500자: 빨강
+                  : text.length >= 350
+                  ? "text-orange-400" // 350자: 주황
+                  : "text-gray-400" // 기본: 회색
+              )}
+            >
+              {text.length}/500
+            </Text>
+          </View>
+        </Pressable>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
