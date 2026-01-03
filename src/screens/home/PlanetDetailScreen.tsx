@@ -6,10 +6,8 @@ import {
   Image,
   FlatList,
   StyleSheet,
-  Modal,
-  Pressable,
   Dimensions,
-  Platform,
+  ImageBackground,
 } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../../navigation/types";
@@ -18,7 +16,6 @@ import AlarmModal from "@/src/components/ui/AlarmModal";
 
 type Props = NativeStackScreenProps<RootStackParamList, "PlanetDetail">;
 
-// 1. 기기 크기 대응을 위한 수치 계산
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
 const PLANET_IMG_WIDTH = SCREEN_WIDTH * 0.7;
 const PLANET_IMG_HEIGHT = PLANET_IMG_WIDTH * 0.75;
@@ -48,7 +45,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-white">
-      {/* 1. 헤더 (고정 높이 대신 여백 활용) */}
+      {/* 1. 헤더 */}
       <View className="w-full flex-row justify-between items-center px-6 py-2">
         <TouchableOpacity onPress={() => navigation.goBack()} className="p-1">
           <Image
@@ -77,6 +74,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
               resizeMode="contain"
             />
           </TouchableOpacity>
+
           <TouchableOpacity onPress={() => setIsDeleteModalVisible(true)}>
             <Image
               source={require("@/src/assets/img/trash.png")}
@@ -87,7 +85,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         </View>
       </View>
 
-      {/* 2. 행성 이미지 영역 (화면 크기에 비례) */}
+      {/* 2. 행성 이미지 영역 */}
       <View className="items-center justify-center py-6">
         <Image
           source={require("@/src/assets/img/행성5.png")}
@@ -96,40 +94,40 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         />
       </View>
 
-      {/* 3. 하단 구슬 박스 영역 (남은 화면 전체 활용) */}
-      <View className="flex-1 bg-[#E6E8F0] overflow-hidden">
-        <Image
+      {/* 3. 하단 구슬 박스 영역 */}
+      <View className="flex-1 bg-[#E6E8F0]">
+        <ImageBackground
           source={require("@/src/assets/img/starball.png")}
-          resizeMode="cover"
-          style={StyleSheet.absoluteFill}
-        />
-
-        <FlatList
-          data={displayRows}
-          keyExtractor={(_, index) => `row-${index}`}
-          contentContainerStyle={styles.listContent}
-          showsVerticalScrollIndicator={false}
-          renderItem={({ item: rowItems }) => (
-            <View style={styles.whiteRowBox}>
-              {[0, 1, 2, 3, 4].map((index) => {
-                const bubble = rowItems[index];
-                return (
-                  <View key={`slot-${index}`} style={styles.bubbleSlot}>
-                    {bubble ? (
-                      <Image
-                        source={require("@/src/assets/img/슬픔.png")}
-                        style={styles.bubbleImage}
-                        resizeMode="contain"
-                      />
-                    ) : (
-                      <View style={styles.emptySlot} />
-                    )}
-                  </View>
-                );
-              })}
-            </View>
-          )}
-        />
+          resizeMode="contain" 
+          style={{ flex: 1 }} 
+        >
+          <FlatList
+            data={displayRows}
+            keyExtractor={(_, index) => `row-${index}`}
+            contentContainerStyle={styles.listContent}
+            showsVerticalScrollIndicator={false}
+            renderItem={({ item: rowItems }) => (
+              <View style={styles.whiteRowBox}>
+                {[0, 1, 2, 3, 4].map((index) => {
+                  const bubble = rowItems[index];
+                  return (
+                    <View key={`slot-${index}`} style={styles.bubbleSlot}>
+                      {bubble ? (
+                        <Image
+                          source={require("@/src/assets/img/슬픔.png")}
+                          style={styles.bubbleImage}
+                          resizeMode="contain"
+                        />
+                      ) : (
+                        <View style={styles.emptySlot} />
+                      )}
+                    </View>
+                  );
+                })}
+              </View>
+            )}
+          />
+        </ImageBackground>
       </View>
 
       {/* 4. 삭제 확인 모달 */}
@@ -152,8 +150,8 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
 
 const styles = StyleSheet.create({
   listContent: {
-    paddingHorizontal: SCREEN_WIDTH * 0.06, // 기기 너비의 6% 여백
-    paddingVertical: 20,
+    paddingHorizontal: SCREEN_WIDTH * 0.06,
+    paddingVertical: 35,
     paddingBottom: 40,
   },
   whiteRowBox: {
@@ -163,8 +161,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 16,
-    marginBottom: 16,
-    height: 80,
+    marginBottom: 20,
+    height: 81,
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.2)",
   },
@@ -181,51 +179,5 @@ const styles = StyleSheet.create({
   emptySlot: {
     width: "70%",
     height: "70%",
-  },
-  modalOverlay: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "rgba(0, 0, 0, 0.4)",
-  },
-  modalContent: {
-    width: SCREEN_WIDTH * 0.75,
-    backgroundColor: "white",
-    borderRadius: 20,
-    paddingVertical: 30,
-    paddingHorizontal: 20,
-    alignItems: "center",
-  },
-  modalMessage: {
-    textAlign: "center",
-    lineHeight: 24,
-    marginBottom: 24,
-  },
-  modalButtonContainer: {
-    flexDirection: "row",
-    width: "100%",
-    gap: 12,
-  },
-  modalButton: {
-    flex: 1,
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: "center",
-  },
-  cancelButton: {
-    backgroundColor: "#EDEDED",
-  },
-  deleteButton: {
-    backgroundColor: "#A29AE8",
-  },
-  cancelButtonText: {
-    fontSize: 14,
-    fontWeight: "bold",
-    color: "#555",
-  },
-  deleteButtonText: {
-    color: "white",
-    fontSize: 14,
-    fontWeight: "bold",
-  },
+  }
 });
