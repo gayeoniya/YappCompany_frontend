@@ -14,7 +14,7 @@ import {
 
 import HomeScreen from "./home/HomeScreen";
 import CalendarScreen from "./calendar/CalendarScreen";
-import UploadScreen from "./upload/UploadScreen";
+import UploadScreen from "./upload/UploadInputScreen";
 import FriendScreen from "./friend/FriendScreen";
 import MyPageScreen from "./mypage/MyPageScreen";
 
