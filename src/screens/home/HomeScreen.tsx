@@ -19,7 +19,7 @@ type Props = NativeStackScreenProps<RootStackParamList, "Main">;
 
 // 1. 기기 너비 가져오기
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const PLANET_SIZE = SCREEN_WIDTH * 0.75; // 화면 너비의 75%를 행성 크기로 할당
+const PLANET_SIZE = SCREEN_WIDTH * 0.75;
 
 const DUMMY_PLANETS = [
   { id: 1, name: "똥개", image: require("@/src/assets/img/행성5.png") },
@@ -54,7 +54,6 @@ export default function HomeScreen() {
 
       {/* 본문 - 섬 전환 영역 */}
       <View className="flex-1 items-center justify-center">
-        {/* 행성 이름 - 시스템 글자 크기 무시(allowFontScaling) */}
         <Text
           allowFontScaling={false}
           className="text-[24px] font-extrabold mb-6"
@@ -144,7 +143,6 @@ export default function HomeScreen() {
           오늘의 기억 구슬들
         </Text>
 
-        {/* BubbleBox 내부도 반응형인지 확인 필요 */}
         <View className="items-center">
           <BubbleBox className="bg-[#E9E9FA]" />
         </View>
