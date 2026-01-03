@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   whiteRowBox: {
-    backgroundColor: "white",
+    backgroundColor: "rgba(255, 255, 255, 0.4)",
     borderRadius: 40,
     flexDirection: "row",
     justifyContent: "space-between",
