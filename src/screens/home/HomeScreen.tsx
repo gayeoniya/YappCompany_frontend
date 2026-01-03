@@ -24,6 +24,7 @@ const PLANET_SIZE = SCREEN_WIDTH * 0.75;
 const DUMMY_PLANETS = [
   { id: 1, name: "똥개", image: require("@/src/assets/img/행성5.png") },
   { id: 2, name: "농구", image: require("@/src/assets/img/행성8.png") },
+  { id: 3, name: "축구", image: require("@/src/assets/img/행성9.png") },
 ];
 
 export default function HomeScreen() {
@@ -62,75 +63,80 @@ export default function HomeScreen() {
           <Text className="text-[#4A5086]"> 행성</Text>
         </Text>
 
-        <View className="flex-row items-center justify-between w-full px-4">
+        <View className="flex-row items-center w-full px-4">
           {/* 왼쪽 화살표 */}
-          <TouchableOpacity
-            onPress={prevPlanet}
-            disabled={currentIndex === 0}
-            className="p-2"
-          >
-            <Image
-              source={require("@/src/assets/img/go_back.png")}
-              style={{
-                width: 32,
-                height: 32,
-                opacity: currentIndex === 0 ? 0.1 : 1,
-              }}
-              resizeMode="contain"
-            />
-          </TouchableOpacity>
-
-          {/* 중앙 행성 이미지 */}
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() =>
-              navigation.navigate("PlanetDetail", {
-                planetId: currentPlanet.id,
-                planetName: currentPlanet.name,
-              })
-            }
-          >
-            <View
-              style={{
-                width: PLANET_SIZE,
-                height: PLANET_SIZE,
-                ...Platform.select({
-                  ios: {
-                    shadowColor: "#A29AE8",
-                    shadowOffset: { width: 0, height: 10 },
-                    shadowOpacity: 0.3,
-                    shadowRadius: 20,
-                  },
-                  android: {
-                    elevation: 10,
-                  },
-                }),
-              }}
+          <View style={{ width: 48, alignItems: "center" }}>
+            <TouchableOpacity
+              onPress={prevPlanet}
+              disabled={currentIndex === 0}
+              hitSlop={8}
             >
               <Image
-                source={currentPlanet.image}
-                style={{ width: "100%", height: "100%" }}
+                source={require("@/src/assets/img/go_back.png")}
+                style={{
+                  width: 32,
+                  height: 32,
+                  opacity: currentIndex === 0 ? 0.1 : 1,
+                }}
                 resizeMode="contain"
               />
-            </View>
-          </TouchableOpacity>
+            </TouchableOpacity>
+          </View>
+          {/* 중앙 행성 이미지 */}
+          <View style={{ flex: 1, alignItems: "center" }}>
+            <TouchableOpacity
+              activeOpacity={0.8}
+              onPress={() =>
+                navigation.navigate("PlanetDetail", {
+                  planetId: currentPlanet.id,
+                  planetName: currentPlanet.name,
+                })
+              }
+            >
+              <View
+                style={{
+                  width: PLANET_SIZE,
+                  height: PLANET_SIZE,
+                  ...Platform.select({
+                    ios: {
+                      shadowColor: "#A29AE8",
+                      shadowOffset: { width: 0, height: 10 },
+                      shadowOpacity: 0.3,
+                      shadowRadius: 20,
+                    },
+                    android: {
+                      elevation: 10,
+                    },
+                  }),
+                }}
+              >
+                <Image
+                  source={currentPlanet.image}
+                  style={{ width: "100%", height: "100%" }}
+                  resizeMode="contain"
+                />
+              </View>
+            </TouchableOpacity>
+          </View>
 
           {/* 오른쪽 화살표 */}
-          <TouchableOpacity
-            onPress={nextPlanet}
-            disabled={currentIndex === DUMMY_PLANETS.length - 1}
-            className="p-2"
-          >
-            <Image
-              source={require("@/src/assets/img/right_arrow.png")}
-              style={{
-                width: 32,
-                height: 32,
-                opacity: currentIndex === DUMMY_PLANETS.length - 1 ? 0.1 : 1,
-              }}
-              resizeMode="contain"
-            />
-          </TouchableOpacity>
+          <View style={{ width: 48, alignItems: "center" }}>
+            <TouchableOpacity
+              onPress={nextPlanet}
+              disabled={currentIndex === DUMMY_PLANETS.length - 1}
+              hitSlop={8}
+            >
+              <Image
+                source={require("@/src/assets/img/right_arrow.png")}
+                style={{
+                  width: 32,
+                  height: 32,
+                  opacity: currentIndex === DUMMY_PLANETS.length - 1 ? 0.1 : 1,
+                }}
+                resizeMode="contain"
+              />
+            </TouchableOpacity>
+          </View>
         </View>
       </View>
 
