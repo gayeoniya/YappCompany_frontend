@@ -9,11 +9,13 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { RootStackParamList } from "./src/navigation/types";
 import MainTabScreen from "./src/screens/MainTabScreen";
 import LoginScreen from "./src/screens/LoginScreen";
-import UploadScreen from "./src/screens/UploadScreen";
-import AddPlanetScreen from "./src/screens/Home/AddPlanetScreen";
-import AlarmScreen from "./src/screens/Home/AlarmScreen";
-import PlanetDetailScreen from "./src/screens/Home/PlanetDetailScreen";
-import DiaryModalScreen from "./src/screens/DiaryModalScreen";
+import UploadScreen from "./src/screens/upload/UploadScreen";
+import AddPlanetScreen from "./src/screens/home/AddPlanetScreen";
+import AlarmScreen from "./src/screens/home/AlarmScreen";
+import PlanetDetailScreen from "./src/screens/home/PlanetDetailScreen";
+import SettingScreen from "./src/screens/mypage/SettingScreen";
+import ChangeProfileScreen from "./src/screens/mypage/ChangeProfile";
+// import DiaryModalScreen from "./src/screens/DiaryModalScreen";
 
 import "@/global.css";
 import { ProfileProvider } from "./src/context/ProfileContext";
@@ -34,20 +36,15 @@ function RootStack() {
         <Stack.Screen
           name="Upload"
           component={UploadScreen}
-          options={{ headerShown: false, gestureEnabled: false }}
-        />
-        <Stack.Screen name="Alarm" component={AlarmScreen} />
-        <Stack.Screen
-          name="SettingScreen"
-          component={SettingScreen}
-          options={{ headerShown: false }}
-        />
-        <Stack.Screen
-          name="ChangeProfile"
-          component={ChangeProfile}
-          options={{ headerShown: false }}
+          options={{
+            headerShown: false,
+            presentation: "fullScreenModal",
+            gestureEnabled: false,
+          }}
         />
 
+        {/* 홈스크린 알림 / 행성 내용 / 행성추가 모달 */}
+        <Stack.Screen name="Alarm" component={AlarmScreen} />
         <Stack.Screen name="PlanetDetail" component={PlanetDetailScreen} />
         <Stack.Screen
           name="PlanetAddModal"
@@ -58,6 +55,18 @@ function RootStack() {
             contentStyle: { backgroundColor: "transparent" },
           }}
         />
+
+        {/* 설정 화면 필요 모달*/}
+        <Stack.Screen
+          name="SettingScreen"
+          component={SettingScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name="ChangeProfile"
+          component={ChangeProfileScreen}
+          options={{ headerShown: false }}
+        />
       </Stack.Navigator>
     </SafeAreaProvider>
   );
@@ -66,11 +75,11 @@ function RootStack() {
 export default function App() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-    <ProfileProvider>
-      <NavigationContainer>
-        <RootStack />
-      </NavigationContainer>
+      <ProfileProvider>
+        <NavigationContainer>
+          <RootStack />
+        </NavigationContainer>
       </ProfileProvider>
-      </GestureHandlerRootView>
+    </GestureHandlerRootView>
   );
 }
