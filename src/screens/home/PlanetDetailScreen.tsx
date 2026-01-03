@@ -14,13 +14,14 @@ import {
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../../navigation/types";
 import { SafeAreaView } from "react-native-safe-area-context";
+import AlarmModal from "@/src/components/ui/AlarmModal";
 
 type Props = NativeStackScreenProps<RootStackParamList, "PlanetDetail">;
 
 // 1. 기기 크기 대응을 위한 수치 계산
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
-const PLANET_IMG_WIDTH = SCREEN_WIDTH * 0.7; 
-const PLANET_IMG_HEIGHT = PLANET_IMG_WIDTH * 0.75; 
+const PLANET_IMG_WIDTH = SCREEN_WIDTH * 0.7;
+const PLANET_IMG_HEIGHT = PLANET_IMG_WIDTH * 0.75;
 
 const TEST_BUBBLES = Array.from({ length: 13 }, (_, i) => ({ id: i }));
 
@@ -40,7 +41,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
     displayRows.push([]);
   }
 
-  const handleDeleteConfirm = () => {
+  const handleDelete = () => {
     setIsDeleteModalVisible(false);
     navigation.goBack();
   };
@@ -56,7 +57,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
             resizeMode="contain"
           />
         </TouchableOpacity>
-        
+
         <View className="absolute left-0 right-0 items-center -z-10">
           <Text allowFontScaling={false} className="text-[18px] font-bold">
             <Text className="text-[#A29AE8]">{planetName}</Text>
@@ -66,7 +67,9 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
 
         <View className="flex-row items-center gap-x-4">
           <TouchableOpacity
-            onPress={() => navigation.navigate("PlanetAddModal", { isEdit: true, planetId })}
+            onPress={() =>
+              navigation.navigate("PlanetAddModal", { isEdit: true, planetId })
+            }
           >
             <Image
               source={require("@/src/assets/img/edit.png")}
@@ -129,43 +132,20 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         />
       </View>
 
-      {/* 4. 커스텀 삭제 확인 모달 */}
-      <Modal
-        animationType="fade"
-        transparent={true}
-        visible={isDeleteModalVisible}
-        onRequestClose={() => setIsDeleteModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={() => setIsDeleteModalVisible(false)} />
-          <View style={styles.modalContent}>
-            <Text allowFontScaling={false} style={styles.modalMessage}>
-              <Text style={{ color: "#A29AE8", fontSize: 18, fontVariant: ['tabular-nums'], fontWeight: "bold" }}>{planetName}</Text>
-              <Text style={{ fontSize: 18, fontWeight: "bold" }}> 행성을{"\n"}영구적으로 삭제할까요?</Text>
-              {"\n\n"}
-              <Text style={{ color: "#B2B2B2", fontSize: 13, fontWeight: "600" }}>
-                행성 속 기억들은 삭제되지 않아요.
-              </Text>
-            </Text>
-
-            <View style={styles.modalButtonContainer}>
-              <TouchableOpacity
-                style={[styles.modalButton, styles.cancelButton]}
-                onPress={() => setIsDeleteModalVisible(false)}
-              >
-                <Text allowFontScaling={false} style={styles.cancelButtonText}>취소</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.modalButton, styles.deleteButton]}
-                onPress={handleDeleteConfirm}
-              >
-                <Text allowFontScaling={false} style={styles.deleteButtonText}>삭제</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      {/* 4. 삭제 확인 모달 */}
+      <AlarmModal
+        isVisible={isDeleteModalVisible}
+        onClose={() => setIsDeleteModalVisible(false)}
+        onConfirm={handleDelete}
+        title={
+          <Text>
+            <Text style={{ color: "#A29AE8" }}>{planetName}</Text> 행성을{"\n"}
+            영구적으로 삭제할까요?
+          </Text>
+        }
+        description="행성 속 기억들은 삭제되지 않아요."
+        confirmText="삭제"
+      />
     </SafeAreaView>
   );
 }
@@ -177,7 +157,7 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   whiteRowBox: {
-    backgroundColor: "rgba(255, 255, 255, 0.45)", 
+    backgroundColor: "rgba(255, 255, 255, 0.45)",
     borderRadius: 40,
     flexDirection: "row",
     justifyContent: "space-between",
