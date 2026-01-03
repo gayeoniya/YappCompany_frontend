@@ -55,10 +55,12 @@ export default function AlarmScreen() {
   const [selectedDiary, setSelectedDiary] = useState<NotificationItem | null>(
     null
   );
+  const [isImageLoaded, setIsImageLoaded] = useState(false);
 
   const closeDiaryModal = () => {
     setDiaryModalOpen(false);
     setSelectedDiary(null);
+    setIsImageLoaded(false);
   };
 
   const removeNotification = (id: number) => {
@@ -135,65 +137,69 @@ export default function AlarmScreen() {
             onPress={closeDiaryModal}
           />
 
-          {/* 편지지 카드 (ImageBackground) */}
-          <ImageBackground
-            source={require("@/src/assets/img/설렘+웃낌.png")}
-            resizeMode="stretch"
-            className="w-[330px] h-[467px]"
-          >
-            {/* 1. 날짜 및 시간 헤더 */}
-            <View className="absolute top-[18px] left-[22px] flex-row items-baseline gap-2.5">
-              <View className="flex-row items-center gap-2.5">
-                <Text className="text-base font-semibold text-[#111]">
-                  2025. 11. 7. MON
-                </Text>
-                <Text className="text-[11px] font-semibold text-[#222]">
-                  8:25 PM
+          <View style={{ opacity: isImageLoaded ? 1 : 0 }}>
+            <ImageBackground
+              source={require("@/src/assets/img/설렘+웃낌.png")}
+              resizeMode="stretch"
+              className="w-[330px] h-[467px]"
+              onLoadEnd={() => setIsImageLoaded(true)} // 이미지 로딩 완료 시 호출
+            >
+              {/* 1. 날짜 및 시간 헤더 */}
+              <View className="absolute top-[18px] left-[22px] flex-row items-baseline gap-2.5">
+                <View className="flex-row items-center gap-2.5">
+                  <Text className="text-base font-semibold text-[#111]">
+                    2025. 11. 7. MON
+                  </Text>
+                  <Text className="text-[11px] font-semibold text-[#222]">
+                    8:25 PM
+                  </Text>
+                </View>
+              </View>
+
+              {/* 2. 닫기 버튼 */}
+              <TouchableOpacity
+                onPress={closeDiaryModal}
+                className="absolute top-[15px] right-[22px] w-7 h-7 rounded-full items-center justify-center"
+              >
+                <Image
+                  source={require("@/src/assets/img/cancel.png")}
+                  className="w-[27px] h-[27px]"
+                />
+              </TouchableOpacity>
+
+              {/* 3. 본문 (스크롤 가능) */}
+              <View className="absolute top-[64px] left-[34px] right-[34px] bottom-[74px] p-2.5">
+                <ScrollView
+                  showsVerticalScrollIndicator={false}
+                  contentContainerClassName="pb-2"
+                  removeClippedSubviews={true}
+                >
+                  <Text className="text-[15px] text-[#111] leading-[22px]">
+                    와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
+                    ㅋㅋ 와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이
+                    들어가네 ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면
+                    3점슛이 들어가네 ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만
+                    하면 3점슛이 들어가네 ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ
+                    던지기만 하면 3점슛이 들어가네 ㅋㅋ와 진짜 오늘 농구 찢었다
+                    ㅏ 던지기만 하면 3점슛이 들어가네 ㅋㅋ와 진짜 오늘 농구
+                    찢었다 ㅏ 던지기만 하면 3점슛이 들어가네 ㅋㅋ와 진짜 오늘
+                    농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네 ㅋㅋ와 진짜
+                    오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네 ㅋㅋ와
+                    진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
+                    ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이
+                    들어가네 ㅋㅋ
+                  </Text>
+                </ScrollView>
+              </View>
+
+              {/* 4. 푸터 (FROM) */}
+              <View className="absolute bottom-[25px] right-[22px]">
+                <Text className="text-[15px] font-semibold text-[#111]">
+                  FROM. 서연이
                 </Text>
               </View>
-            </View>
-
-            {/* 2. 닫기 버튼 */}
-            <TouchableOpacity
-              onPress={closeDiaryModal}
-              className="absolute top-[15px] right-[22px] w-7 h-7 rounded-full items-center justify-center"
-            >
-              <Image
-                source={require("@/src/assets/img/cancel.png")}
-                className="w-[27px] h-[27px]"
-              />
-            </TouchableOpacity>
-
-            {/* 3. 본문 (스크롤 가능) */}
-            <View className="absolute top-[64px] left-[34px] right-[34px] bottom-[74px] p-2.5">
-              <ScrollView
-                showsVerticalScrollIndicator={false}
-                contentContainerClassName="pb-2"
-              >
-                <Text className="text-[15px] text-[#111] leading-[22px]">
-                  와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
-                  ㅋㅋ 와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이
-                  들어가네 ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이
-                  들어가네 ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이
-                  들어가네 ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이
-                  들어가네 ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이
-                  들어가네 ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이
-                  들어가네 ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이
-                  들어가네 ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이
-                  들어가네 ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이
-                  들어가네 ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이
-                  들어가네 ㅋㅋ
-                </Text>
-              </ScrollView>
-            </View>
-
-            {/* 4. 푸터 (FROM) */}
-            <View className="absolute bottom-[25px] right-[22px]">
-              <Text className="text-[15px] font-semibold text-[#111]">
-                FROM. 서연이
-              </Text>
-            </View>
-          </ImageBackground>
+            </ImageBackground>
+          </View>
         </View>
       </Modal>
 
