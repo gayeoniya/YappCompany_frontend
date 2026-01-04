@@ -186,15 +186,13 @@ export default function UploadScreen() {
             </ScrollView>
 
             {/* 3. 카메라 버튼 영역 */}
-            <View className="px-4 py-3 bg-[#e9e9f9]">
-              <TouchableOpacity
-                onPress={handleAddImage}
-                activeOpacity={0.8}
-                className="bg-white rounded-full shadow-sm w-12 h-12 items-center justify-center"
-              >
-                <Ionicons name="image-outline" size={24} color="#555" />
-              </TouchableOpacity>
-            </View>
+            <Pressable
+              onPress={handleAddImage}
+              style={{ position: "absolute", left: 18, bottom: 16, zIndex: 50 }}
+              hitSlop={10}
+            >
+              <Ionicons name="image-outline" size={26} color="#4A5086" />
+            </Pressable>
           </View>
 
           {/* 4. 글자 수 표시 */}
