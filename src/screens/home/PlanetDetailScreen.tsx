@@ -8,6 +8,9 @@ import {
   StyleSheet,
   Dimensions,
   ImageBackground,
+  Modal,
+  Pressable,
+  ScrollView,
 } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../../navigation/types";
@@ -16,9 +19,12 @@ import AlarmModal from "@/src/components/ui/AlarmModal";
 
 type Props = NativeStackScreenProps<RootStackParamList, "PlanetDetail">;
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const PLANET_IMG_WIDTH = SCREEN_WIDTH * 0.7;
 const PLANET_IMG_HEIGHT = PLANET_IMG_WIDTH * 0.75;
+
+const MODAL_WIDTH = SCREEN_WIDTH * 0.85;
+const IMAGE_ASPECT_RATIO = 330 / 467;
 
 const TEST_BUBBLES = Array.from({ length: 13 }, (_, i) => ({ id: i }));
 
@@ -30,7 +36,11 @@ const chunkArray = (arr: any[], size: number) => {
 
 export default function PlanetDetailScreen({ route, navigation }: Props) {
   const { planetName, planetId } = route.params;
+  
+  // 상태 관리
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
+  const [diaryModalOpen, setDiaryModalOpen] = useState(false); 
+  const [isImageLoaded, setIsImageLoaded] = useState(false); 
 
   const actualRows = chunkArray(TEST_BUBBLES, 5);
   const displayRows = [...actualRows];
@@ -41,6 +51,11 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
   const handleDelete = () => {
     setIsDeleteModalVisible(false);
     navigation.goBack();
+  };
+
+  const closeDiaryModal = () => {
+    setDiaryModalOpen(false);
+    setIsImageLoaded(false);
   };
 
   return (
@@ -98,8 +113,8 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
       <View className="flex-1 bg-[#E6E8F0]">
         <ImageBackground
           source={require("@/src/assets/img/starball.png")}
-          resizeMode="contain" 
-          style={{ flex: 1 }} 
+          resizeMode="contain"
+          style={{ flex: 1 }}
         >
           <FlatList
             data={displayRows}
@@ -113,11 +128,16 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
                   return (
                     <View key={`slot-${index}`} style={styles.bubbleSlot}>
                       {bubble ? (
-                        <Image
-                          source={require("@/src/assets/img/슬픔.png")}
-                          style={styles.bubbleImage}
-                          resizeMode="contain"
-                        />
+                        <TouchableOpacity 
+                          onPress={() => setDiaryModalOpen(true)}
+                          activeOpacity={0.7}
+                        >
+                          <Image
+                            source={require("@/src/assets/img/슬픔.png")}
+                            style={styles.bubbleImage}
+                            resizeMode="contain"
+                          />
+                        </TouchableOpacity>
                       ) : (
                         <View style={styles.emptySlot} />
                       )}
@@ -130,7 +150,73 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         </ImageBackground>
       </View>
 
-      {/* 4. 삭제 확인 모달 */}
+      {/* 구슬 클릭 -> 일기 팝업 */}
+      <Modal
+        animationType="fade"
+        transparent
+        visible={diaryModalOpen}
+        onRequestClose={closeDiaryModal}
+      >
+        <View className="flex-1 bg-black/35 justify-center items-center px-6">
+          <Pressable className="absolute inset-0" onPress={closeDiaryModal} />
+
+          <View
+            style={{
+              opacity: isImageLoaded ? 1 : 0,
+              width: MODAL_WIDTH,
+              aspectRatio: IMAGE_ASPECT_RATIO,
+            }}
+          >
+            <ImageBackground
+              source={require("@/src/assets/img/설렘+웃낌.png")}
+              resizeMode="stretch"
+              className="w-full h-full"
+              onLoadEnd={() => setIsImageLoaded(true)}
+            >
+              {/* 날짜 및 시간 */}
+              <View className="absolute top-[4%] left-[7%] flex-row items-baseline gap-2">
+                <Text className="text-[16px] font-semibold text-[#111]">
+                  2025. 11. 7. MON
+                </Text>
+                <Text className="text-[11px] font-semibold text-[#222]">
+                  8:25 PM
+                </Text>
+              </View>
+
+              {/* 닫기 버튼 */}
+              <TouchableOpacity
+                onPress={closeDiaryModal}
+                className="absolute top-[3%] right-[5%] w-10 h-10 items-center justify-center"
+              >
+                <Image
+                  source={require("@/src/assets/img/cancel.png")}
+                  style={{ width: "60%", height: "60%" }}
+                  resizeMode="contain"
+                />
+              </TouchableOpacity>
+
+              {/* 본문 내용 */}
+              <View className="absolute top-[14%] left-[11%] right-[10%] bottom-[16%]">
+                <ScrollView showsVerticalScrollIndicator={false}>
+                  <Text className="text-[15px] text-[#111] leading-[24px]">
+                    와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
+                    ㅋㅋ...
+                  </Text>
+                </ScrollView>
+              </View>
+
+              {/* 푸터 */}
+              <View className="absolute bottom-[5%] right-[7%]">
+                <Text className="text-[15px] font-semibold text-[#111]">
+                  FROM. 서연이
+                </Text>
+              </View>
+            </ImageBackground>
+          </View>
+        </View>
+      </Modal>
+
+      {/* 삭제 확인 모달 */}
       <AlarmModal
         isVisible={isDeleteModalVisible}
         onClose={() => setIsDeleteModalVisible(false)}
@@ -173,11 +259,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   bubbleImage: {
-    width: "90%",
-    height: "90%",
+    width: 55, 
+    height: 55,
   },
   emptySlot: {
     width: "70%",
     height: "70%",
-  }
+  },
 });

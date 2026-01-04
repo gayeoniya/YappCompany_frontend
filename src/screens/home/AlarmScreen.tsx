@@ -18,14 +18,34 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 // 1. 화면 너비 및 비율 계산을 위한 설정
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const MODAL_WIDTH = SCREEN_WIDTH * 0.85; 
-const IMAGE_ASPECT_RATIO = 330 / 467;    
+const MODAL_WIDTH = SCREEN_WIDTH * 0.85;
+const IMAGE_ASPECT_RATIO = 330 / 467;
 
 const INITIAL_ALARM_DATA = [
-  { id: 1, type: "friend_request", name: "김가연", message: "님에게 친구 요청이 왔어요." },
-  { id: 2, type: "friend_request", name: "김서연", message: "님에게 친구 요청이 왔어요." },
-  { id: 3, type: "friend_request", name: "장호빈", message: "님에게 친구 요청이 왔어요." },
-  { id: 4, type: "item_received", name: "장호빈", message: "님이 구슬을 보냈어요." },
+  {
+    id: 1,
+    type: "friend_request",
+    name: "김가연",
+    message: "님에게 친구 요청이 왔어요.",
+  },
+  {
+    id: 2,
+    type: "friend_request",
+    name: "김서연",
+    message: "님에게 친구 요청이 왔어요.",
+  },
+  {
+    id: 3,
+    type: "friend_request",
+    name: "장호빈",
+    message: "님에게 친구 요청이 왔어요.",
+  },
+  {
+    id: 4,
+    type: "item_received",
+    name: "장호빈",
+    message: "님이 구슬을 보냈어요.",
+  },
 ];
 
 type NotificationItem = (typeof INITIAL_ALARM_DATA)[number];
@@ -35,7 +55,9 @@ export default function AlarmScreen() {
   const [notifications, setNotifications] = useState(INITIAL_ALARM_DATA);
   const [clickedId, setClickedId] = useState<number | null>(null);
   const [diaryModalOpen, setDiaryModalOpen] = useState(false);
-  const [selectedDiary, setSelectedDiary] = useState<NotificationItem | null>(null);
+  const [selectedDiary, setSelectedDiary] = useState<NotificationItem | null>(
+    null
+  );
   const [isImageLoaded, setIsImageLoaded] = useState(false);
 
   const closeDiaryModal = () => {
@@ -95,15 +117,22 @@ export default function AlarmScreen() {
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-white">
       {/* --- [모달] 일기 팝업 --- */}
-      <Modal animationType="fade" transparent visible={diaryModalOpen} onRequestClose={closeDiaryModal}>
+      <Modal
+        animationType="fade"
+        transparent
+        visible={diaryModalOpen}
+        onRequestClose={closeDiaryModal}
+      >
         <View className="flex-1 bg-black/35 justify-center items-center px-6">
           <Pressable className="absolute inset-0" onPress={closeDiaryModal} />
 
-          <View style={{ 
-            opacity: isImageLoaded ? 1 : 0, 
-            width: MODAL_WIDTH, 
-            aspectRatio: IMAGE_ASPECT_RATIO 
-          }}>
+          <View
+            style={{
+              opacity: isImageLoaded ? 1 : 0,
+              width: MODAL_WIDTH,
+              aspectRatio: IMAGE_ASPECT_RATIO,
+            }}
+          >
             <ImageBackground
               source={require("@/src/assets/img/설렘+웃낌.png")}
               resizeMode="stretch"
@@ -112,8 +141,12 @@ export default function AlarmScreen() {
             >
               {/* 1. 날짜 및 시간 헤더 */}
               <View className="absolute top-[4%] left-[7%] flex-row items-baseline gap-2">
-                <Text className="text-[16px] font-semibold text-[#111]">2025. 11. 7. MON</Text>
-                <Text className="text-[11px] font-semibold text-[#222]">8:25 PM</Text>
+                <Text className="text-[16px] font-semibold text-[#111]">
+                  2025. 11. 7. MON
+                </Text>
+                <Text className="text-[11px] font-semibold text-[#222]">
+                  8:25 PM
+                </Text>
               </View>
 
               {/* 2. 닫기 버튼 */}
@@ -123,23 +156,26 @@ export default function AlarmScreen() {
               >
                 <Image
                   source={require("@/src/assets/img/cancel.png")}
-                  style={{ width: '60%', height: '60%' }}
+                  style={{ width: "60%", height: "60%" }}
                   resizeMode="contain"
                 />
               </TouchableOpacity>
 
-              {/* 3. 본문 스크롤 영역*/ }
+              {/* 3. 본문 스크롤 영역*/}
               <View className="absolute top-[14%] left-[11%] right-[10%] bottom-[16%]">
                 <ScrollView showsVerticalScrollIndicator={false}>
                   <Text className="text-[15px] text-[#111] leading-[24px]">
-                    와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네 ㅋㅋ... 
+                    와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
+                    ㅋㅋ...
                   </Text>
                 </ScrollView>
               </View>
 
               {/* 4. 푸터 */}
               <View className="absolute bottom-[5%] right-[7%]">
-                <Text className="text-[15px] font-semibold text-[#111]">FROM. 서연이</Text>
+                <Text className="text-[15px] font-semibold text-[#111]">
+                  FROM. 서연이
+                </Text>
               </View>
             </ImageBackground>
           </View>
