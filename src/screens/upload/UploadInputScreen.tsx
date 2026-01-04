@@ -125,10 +125,13 @@ export default function UploadScreen() {
             {/* 1. 이미지 미리보기 */}
             {image && (
               <View className="px-5 pt-5 shrink-0">
-                <View className="h-52 rounded-xl overflow-hidden shadow-sm relative">
+                <View
+                  style={{ width: 208, height: 208 }}
+                  className="rounded-xl overflow-hidden shadow-sm relative self-center"
+                >
                   <Image
                     source={{ uri: image }}
-                    className="w-full h-full"
+                    style={{ width: "100%", height: "100%" }}
                     resizeMode="cover"
                   />
                   <TouchableOpacity
