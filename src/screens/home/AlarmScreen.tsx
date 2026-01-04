@@ -162,7 +162,7 @@ export default function AlarmScreen() {
               </TouchableOpacity>
 
               {/* 3. 본문 스크롤 영역*/}
-              <View className="absolute top-[14%] left-[11%] right-[10%] bottom-[16%]">
+              <View className="absolute top-[14%] left-[11%] right-[11%] bottom-[16%]">
                 <ScrollView showsVerticalScrollIndicator={false}>
                   <Text className="text-[15px] text-[#111] leading-[24px]">
                     와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네

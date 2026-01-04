@@ -36,11 +36,11 @@ const chunkArray = (arr: any[], size: number) => {
 
 export default function PlanetDetailScreen({ route, navigation }: Props) {
   const { planetName, planetId } = route.params;
-  
+
   // 상태 관리
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
-  const [diaryModalOpen, setDiaryModalOpen] = useState(false); 
-  const [isImageLoaded, setIsImageLoaded] = useState(false); 
+  const [diaryModalOpen, setDiaryModalOpen] = useState(false);
+  const [isImageLoaded, setIsImageLoaded] = useState(false);
 
   const actualRows = chunkArray(TEST_BUBBLES, 5);
   const displayRows = [...actualRows];
@@ -128,7 +128,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
                   return (
                     <View key={`slot-${index}`} style={styles.bubbleSlot}>
                       {bubble ? (
-                        <TouchableOpacity 
+                        <TouchableOpacity
                           onPress={() => setDiaryModalOpen(true)}
                           activeOpacity={0.7}
                         >
@@ -196,7 +196,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
               </TouchableOpacity>
 
               {/* 본문 내용 */}
-              <View className="absolute top-[14%] left-[11%] right-[10%] bottom-[16%]">
+              <View className="absolute top-[14%] left-[11%] right-[11%] bottom-[16%]">
                 <ScrollView showsVerticalScrollIndicator={false}>
                   <Text className="text-[15px] text-[#111] leading-[24px]">
                     와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
@@ -259,7 +259,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   bubbleImage: {
-    width: 55, 
+    width: 55,
     height: 55,
   },
   emptySlot: {
