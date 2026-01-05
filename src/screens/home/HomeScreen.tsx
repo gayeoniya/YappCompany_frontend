@@ -144,6 +144,7 @@ export default function HomeScreen() {
                 navigation.navigate("PlanetDetail", {
                   planetId: currentPlanet.id,
                   planetName: currentPlanet.name,
+                  planetImage: currentPlanet.image
                 })
               }
             >

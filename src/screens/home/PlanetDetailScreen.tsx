@@ -26,6 +26,10 @@ const PLANET_IMG_HEIGHT = PLANET_IMG_WIDTH * 0.75;
 const MODAL_WIDTH = SCREEN_WIDTH * 0.85;
 const IMAGE_ASPECT_RATIO = 330 / 467;
 
+// 디폴트 섬(즐겨찾기)의 ID를 정의합니다 (백엔드랑 연결할 때 정해야함)
+// 백엔드랑 아이디 정해서 -> 디폴트 섬 이름, 사진 고정시키기 추가로 하기 
+const DEFAULT_PLANET_ID = 1;
+
 const TEST_BUBBLES = Array.from({ length: 13 }, (_, i) => ({ id: i }));
 
 const chunkArray = (arr: any[], size: number) => {
@@ -35,9 +39,8 @@ const chunkArray = (arr: any[], size: number) => {
 };
 
 export default function PlanetDetailScreen({ route, navigation }: Props) {
-  const { planetName, planetId } = route.params;
+  const { planetName, planetId, planetImage } = route.params;
 
-  // 상태 관리
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
   const [diaryModalOpen, setDiaryModalOpen] = useState(false);
   const [isImageLoaded, setIsImageLoaded] = useState(false);
@@ -80,7 +83,12 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         <View className="flex-row items-center gap-x-4">
           <TouchableOpacity
             onPress={() =>
-              navigation.navigate("PlanetAddModal", { isEdit: true, planetId })
+              navigation.navigate("PlanetAddModal", {
+                isEdit: true,
+                planetId,
+                currentName: planetName,
+                currentImageId: planetId,
+              })
             }
           >
             <Image
@@ -90,26 +98,29 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
             />
           </TouchableOpacity>
 
-          <TouchableOpacity onPress={() => setIsDeleteModalVisible(true)}>
-            <Image
-              source={require("@/src/assets/img/trash.png")}
-              style={{ width: 22, height: 22 }}
-              resizeMode="contain"
-            />
-          </TouchableOpacity>
+          {/* 2. 즐겨찾기(디폴트) 섬이 아닐 때만 삭제 버튼 노출 */}
+          {planetId !== DEFAULT_PLANET_ID && (
+            <TouchableOpacity onPress={() => setIsDeleteModalVisible(true)}>
+              <Image
+                source={require("@/src/assets/img/trash.png")}
+                style={{ width: 22, height: 22 }}
+                resizeMode="contain"
+              />
+            </TouchableOpacity>
+          )}
         </View>
       </View>
 
-      {/* 2. 행성 이미지 영역 */}
+      {/* 3. 행성 이미지 영역 */}
       <View className="items-center justify-center py-6">
         <Image
-          source={require("@/src/assets/img/행성5.png")}
+          source={planetImage}
           style={{ width: PLANET_IMG_WIDTH, height: PLANET_IMG_HEIGHT }}
           resizeMode="contain"
         />
       </View>
 
-      {/* 3. 하단 구슬 박스 영역 */}
+      {/* 4. 하단 구슬 박스 영역 */}
       <View className="flex-1 bg-[#E6E8F0]">
         <ImageBackground
           source={require("@/src/assets/img/starball.png")}
@@ -150,7 +161,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         </ImageBackground>
       </View>
 
-      {/* 구슬 클릭 -> 일기 팝업 */}
+      {/* 일기 팝업 모달 */}
       <Modal
         animationType="fade"
         transparent
@@ -159,7 +170,6 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
       >
         <View className="flex-1 bg-black/35 justify-center items-center px-6">
           <Pressable className="absolute inset-0" onPress={closeDiaryModal} />
-
           <View
             style={{
               opacity: isImageLoaded ? 1 : 0,
@@ -173,7 +183,6 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
               className="w-full h-full"
               onLoadEnd={() => setIsImageLoaded(true)}
             >
-              {/* 날짜 및 시간 */}
               <View className="absolute top-[4%] left-[7%] flex-row items-baseline gap-2">
                 <Text className="text-[16px] font-semibold text-[#111]">
                   2025. 11. 7. MON
@@ -182,8 +191,6 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
                   8:25 PM
                 </Text>
               </View>
-
-              {/* 닫기 버튼 */}
               <TouchableOpacity
                 onPress={closeDiaryModal}
                 className="absolute top-[3%] right-[5%] w-10 h-10 items-center justify-center"
@@ -194,8 +201,6 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
                   resizeMode="contain"
                 />
               </TouchableOpacity>
-
-              {/* 본문 내용 */}
               <View className="absolute top-[14%] left-[11%] right-[11%] bottom-[16%]">
                 <ScrollView showsVerticalScrollIndicator={false}>
                   <Text className="text-[15px] text-[#111] leading-[24px]">
@@ -204,8 +209,6 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
                   </Text>
                 </ScrollView>
               </View>
-
-              {/* 푸터 */}
               <View className="absolute bottom-[5%] right-[7%]">
                 <Text className="text-[15px] font-semibold text-[#111]">
                   FROM. 서연이
@@ -216,7 +219,6 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         </View>
       </Modal>
 
-      {/* 삭제 확인 모달 */}
       <AlarmModal
         isVisible={isDeleteModalVisible}
         onClose={() => setIsDeleteModalVisible(false)}

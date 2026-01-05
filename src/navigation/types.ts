@@ -5,7 +5,7 @@ export type RootStackParamList = {
   Main: undefined;
   Upload: undefined;
   Alarm: undefined;
-  PlanetDetail: { planetId: number; planetName: string };
+  PlanetDetail: { planetId: number; planetName: string; planetImage: any };
   PlanetAddModal:
     | {
         isEdit?: boolean;
