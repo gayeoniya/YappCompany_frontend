@@ -1,22 +1,20 @@
 import React, { useEffect } from "react";
-import { View, Text, TouchableOpacity, BackHandler, StyleSheet   } from "react-native";
+import { View, Text, TouchableOpacity, BackHandler } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import MemoCard from "@/src/components/memo";
-import Svg, {Path} from "react-native-svg";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function UploadCompleteScreen() {
   const navigation = useNavigation();
 
   const handleClose = () => {
-    // 현재 UploadNavigator의 부모(RootStack)를 찾아서 뒤로가기 -> 모달 닫힘
     navigation.getParent()?.goBack();
   };
 
-  // 안드로이드 하드웨어 뒤로가기 버튼 처리
   useEffect(() => {
     const backAction = () => {
       handleClose();
-      return true; // 기본 동작 막음
+      return true;
     };
     const backHandler = BackHandler.addEventListener(
       "hardwareBackPress",
@@ -24,33 +22,45 @@ export default function UploadCompleteScreen() {
     );
     return () => backHandler.remove();
   }, []);
-  
+
   // 임시 데이터
   const memoryData = {
-    emotion: 0, 
-    emotionLabel: '기쁨', 
+    emotion: 0,
+    emotionLabel: "기쁨",
     content: "와 진짜 오늘 농구 찢었따ㅏ 던지기만 하면 3점슛이 들어가네 ㅋㅋ",
-    photo_url: "https://cdn.royalcanin-weshare-online.io/uD_H93oBRYZmsWpcK7dZ/v5/bp-lot-1-shiba-couleur-human", 
-    created_at: new Date().toISOString(), 
+    photo_url:
+      "https://cdn.royalcanin-weshare-online.io/uD_H93oBRYZmsWpcK7dZ/v5/bp-lot-1-shiba-couleur-human",
+    created_at: new Date().toISOString(),
   };
 
-return (
-    <View style={styles.container}>
-      {/* 1. 상단 텍스트 영역: marginTop을 크게 주어 아래로 배치 */}
-      <View style={styles.topSection}>
-        <Text style={styles.baseText}>이 찰나에서 느껴진 감정은</Text>
-        <Text style={styles.baseText}>
-          <Text style={styles.emotionText}>'{memoryData.emotionLabel}'</Text>이에요.
+  return (
+    // justify-between으로 상/중/하 요소를 균등 배치
+    <SafeAreaView
+      edges={["top", "bottom"]}
+      className="flex-1 bg-white px-6 justify-between"
+    >
+      {/* 1. 상단 텍스트 영역 (높이의 약 15~20% 차지하도록 자연스럽게 배치) */}
+      <View className="items-center pt-10">
+        <Text className="text-xl font-bold text-[#4A5086] text-center">
+          이 찰나에서 느껴진 감정은{"\n"}
+          <Text className="text-[#A29AE8]">{`'${memoryData.emotionLabel}'`}</Text>
+          이에요.
         </Text>
-        
-        <TouchableOpacity style={styles.linkButton}>
-          <Text style={styles.subText}>이 감정이 맞지 않나요?</Text>
+
+        <TouchableOpacity className="mt-3 py-2">
+          <Text className="text-sm text-[#B0B0B0] underline">
+            이 감정이 맞지 않나요?
+          </Text>
         </TouchableOpacity>
       </View>
 
-      {/* 2. 중앙 메모지 영역: flex를 활용하고 너비를 넓게 설정 */}
-      <View style={styles.cardSection}>
-        <View style={styles.cardWrapper}>
+      {/* 2. 중앙 메모지 영역 (남은 공간을 유연하게 차지하며 중앙 정렬) */}
+      <View className="flex-1 justify-center items-center w-full">
+        {/* w-full: 부모 패딩(px-6) 안에서 가득 차게 
+           aspect-[0.8]: 메모지 비율 유지 (4:5 비율)
+           shadow-lg: 입체감 추가 (선택사항)
+        */}
+        <View className="w-full">
           <MemoCard
             emotion={memoryData.emotion}
             content={memoryData.content}
@@ -61,63 +71,14 @@ return (
       </View>
 
       {/* 3. 하단 확인 버튼 */}
-      <TouchableOpacity onPress={handleClose} style={styles.confirmButton}>
-        <Text style={styles.confirmButtonText}>확인</Text>
-      </TouchableOpacity>
-    </View>
+      <View className="pb-4">
+        <TouchableOpacity
+          onPress={handleClose}
+          className="bg-[#A29AE8] w-full py-4 rounded-2xl items-center shadow-sm active:bg-[#9086e0]"
+        >
+          <Text className="text-white text-lg font-bold">확인</Text>
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 10, // 좌우 여백
-  },
-  topSection: {
-    marginTop: 70, // 텍스트를 아래로 더 내림
-    alignItems: 'center',
-  },
-  baseText: {
-    fontSize: 17,
-    fontWeight: 'bold',
-    color: '#4A5086',
-    lineHeight: 30,
-  },
-  emotionText: {
-    color: '#A29AE8', 
-  },
-  linkButton: {
-    marginTop: 10,
-  },
-  subText: {
-    fontSize: 13,
-    color: '#B0B0B0',
-    textDecorationLine: 'underline',
-  },
-  cardSection: {
-    flex: 1, 
-    width: "100%",
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  cardWrapper: {
-    width: "110%", 
-    aspectRatio: 0.8, 
-    marginLeft: 50
-  },
-  confirmButton: {
-    backgroundColor: '#A29AE8', 
-    width: '85%',
-    alignSelf: 'center',
-    paddingVertical: 18,
-    borderRadius: 15,
-    marginBottom: 40, 
-    alignItems: 'center',
-  },
-  confirmButtonText: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-});
