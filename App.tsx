@@ -15,6 +15,7 @@ import AlarmScreen from "./src/screens/home/AlarmScreen";
 import PlanetDetailScreen from "./src/screens/home/PlanetDetailScreen";
 import SettingScreen from "./src/screens/mypage/SettingScreen";
 import ChangeProfileScreen from "./src/screens/mypage/ChangeProfile";
+import FriendManageScreen from "./src/screens/friend/FriendManageScreen";
 // import DiaryModalScreen from "./src/screens/DiaryModalScreen";
 
 import "@/global.css";
@@ -67,6 +68,7 @@ function RootStack() {
           component={ChangeProfileScreen}
           options={{ headerShown: false }}
         />
+        <Stack.Screen name="FriendManageScreen" component={FriendManageScreen} />
       </Stack.Navigator>
     </SafeAreaProvider>
   );

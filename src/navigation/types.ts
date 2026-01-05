@@ -18,6 +18,7 @@ export type RootStackParamList = {
   SettingScreen: undefined;
   ChangeProfile: undefined;
   DiaryModal: { diaryId: number };
+  FriendManageScreen: undefined;
 };
 
 export type TabParamList = {
