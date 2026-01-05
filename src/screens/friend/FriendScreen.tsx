@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, Image, ScrollView, ImageBackground } from
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import type { RootStackParamList } from "../navigation/types";
+import type { RootStackParamList } from "@/src/navigation/types";
 
 const FRIEND = require("@/src/assets/img/friendIcon.png");
 const BEAD = require("@/src/assets/img/marbleAngry.png");
