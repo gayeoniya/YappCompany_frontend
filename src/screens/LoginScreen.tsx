@@ -31,7 +31,7 @@ export function PurpleGradientBackground({
 }
 
 export default function LoginScreen({ navigation }: LoginScreenProps) {
-  // 1. 카카오 로그인 핸들러
+  /* 1. 카카오 로그인 핸들러
   const handleKakaoLogin = async () => {
     try {
       const authUrl = "http://43.201.98.107:8000/auth/kakao";
@@ -39,13 +39,38 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
         authUrl,
         Linking.createURL("/")
       );
-
       if (result.type === "success") {
-        console.log("카카오 로그인 성공:", result.url);
-        navigation.replace("Register");
+        const parsedUrl = Linking.parse(result.url);
+        const status = parsedUrl.queryParams?.status;
+
+        console.log("카카오 로그인 결과 URL:", result.url);
+        console.log("받은 상태 코드:", status);
+
+        // 3. 상태 코드가 202인 경우 Register로 이동
+        if (status === "202") {
+          navigation.replace("Register");
+        } else {
+          // 200 등 일반 성공 시 메인으로 이동
+          navigation.replace("Main");
+        }
       }
     } catch (error) {
       console.error("카카오 로그인 오류:", error);
+    }
+  };*/
+
+  const handleKakaoLogin = async () => {
+    const authUrl = "http://43.201.98.107:8000/auth/kakao";
+
+    // 브라우저를 띄우기 전, 백엔드가 202를 주는지 직접 찔러봅니다.
+    const response = await fetch(authUrl);
+    console.log("상태 코드:", response.status);
+
+    if (response.status === 202) {
+      navigation.replace("Register");
+    } else {
+      // 202가 아니면 브라우저 실행
+      await WebBrowser.openAuthSessionAsync(authUrl, Linking.createURL("/"));
     }
   };
 
