@@ -31,9 +31,33 @@ export function PurpleGradientBackground({
 }
 
 export default function LoginScreen({ navigation }: LoginScreenProps) {
-  const handleGoogleLogin = async () => {
+  // 1. 카카오 로그인 핸들러
+  const handleKakaoLogin = async () => {
     try {
-      const authUrl = "http://35.185.197.114:8000/auth/google/callback";
+      const authUrl = "http://43.201.98.107:8000/auth/kakao";
+      const result = await WebBrowser.openAuthSessionAsync(
+        authUrl,
+        Linking.createURL("/")
+      );
+
+      if (result.type === "success") {
+        console.log("카카오 로그인 성공:", result.url);
+        navigation.replace("Register");
+      }
+    } catch (error) {
+      console.error("카카오 로그인 오류:", error);
+    }
+  };
+
+  //register ui 확인용으로 삭제할거임
+  const handleGoogleLogin = () => {
+    navigation.replace("Register");
+  };
+
+  /*const handleGoogleLogin = async () => {
+    try {
+      const authUrl = "http://43.201.98.107:8000/auth/google/callback";
+      //const authUrl = "http://35.185.197.114:8000/auth/google/callback";
       //const authUrl = "http://35.185.197.114:8000/auth/google";
       const result = await WebBrowser.openAuthSessionAsync(
         authUrl,
@@ -41,13 +65,14 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
       );
 
       if (result.type === "success") {
+        console.log("로그인 성공 결과:", result.url);
         // 성공 시 메인 화면으로 이동하거나 토큰 처리
         navigation.replace("Main");
       }
     } catch (error) {
       console.error("로그인 중 오류 발생:", error);
     }
-  };
+  };*/
   return (
     <PurpleGradientBackground>
       <SafeAreaView className="container flex-1 justify-between px-12 py-24">
@@ -62,7 +87,7 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
           {/* kakao */}
           <Pressable
             className="bg-yellow-300 p-4 w-full rounded-3xl m-4 border border-amber-400"
-            onPress={() => navigation.replace("Main")}
+            onPress={handleKakaoLogin}
           >
             <Text className="text-xl text-center font-semibold">
               카카오톡으로 시작하기

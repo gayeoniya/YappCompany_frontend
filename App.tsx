@@ -15,6 +15,7 @@ import AlarmScreen from "./src/screens/home/AlarmScreen";
 import PlanetDetailScreen from "./src/screens/home/PlanetDetailScreen";
 import SettingScreen from "./src/screens/mypage/SettingScreen";
 import ChangeProfileScreen from "./src/screens/mypage/ChangeProfile";
+import Register from "./src/screens/Register";
 // import DiaryModalScreen from "./src/screens/DiaryModalScreen";
 
 import "@/global.css";
@@ -42,6 +43,7 @@ function RootStack() {
             gestureEnabled: false,
           }}
         />
+        <Stack.Screen name="Register" component={Register} />
 
         {/* 홈스크린 알림 / 행성 내용 / 행성추가 모달 */}
         <Stack.Screen name="Alarm" component={AlarmScreen} />
