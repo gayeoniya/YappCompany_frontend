@@ -126,19 +126,34 @@ export default function FriendManageScreen() {
       );
     },
     [setFriends, setRequests]
-  );
+    );
 
-  const renderRow = useCallback(
-    ({ item }: { item: Friend | FriendRequest }) => {
-      if (tab === "requests") {
-        const req = item as FriendRequest;
-        return <RequestRow id={req.id} name={req.name} />;
-      }
-      const fr = item as Friend;
-      return <FriendRow name={fr.name} />;
-    },
-    [tab, FriendRow, RequestRow]
-  );
+    const onPressFriend = useCallback((id: number, name: string) => {
+        navigation.navigate("FriendDetailScreen", { friendId: id, name });
+    }, [navigation]);
+
+    const renderRow = useCallback(
+        ({ item }: { item: Friend | FriendRequest }) => {
+            if (tab === "requests") {
+            const req = item as FriendRequest;
+            return <RequestRow id={req.id} name={req.name} />;
+            }
+
+            const fr = item as Friend;
+            return (
+            <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => onPressFriend(fr.id, fr.name)}
+            >
+                <FriendRow name={fr.name} />
+            </TouchableOpacity>
+            );
+        },
+        [tab, onPressFriend, FriendRow, RequestRow]
+    );
+
+
+
 
   // ---- 레이아웃 수치 (기존 비율 유지하면서 요청 탭만 당김) ----
   const SEARCH_TOP = 196;

@@ -17,6 +17,7 @@ import SettingScreen from "./src/screens/mypage/SettingScreen";
 import ChangeProfileScreen from "./src/screens/mypage/ChangeProfile";
 import FriendManageScreen from "./src/screens/friend/FriendManageScreen";
 import FriendAddScreen from "./src/screens/friend/FriendAddScreen";
+import FriendDetailScreen from "./src/screens/friend/FreindDetailScreen";
 // import DiaryModalScreen from "./src/screens/DiaryModalScreen";
 
 import "@/global.css";
@@ -71,6 +72,7 @@ function RootStack() {
         />
         <Stack.Screen name="FriendManageScreen" component={FriendManageScreen} />
         <Stack.Screen name="FriendAddScreen" component={FriendAddScreen} />
+        <Stack.Screen name="FriendDetailScreen" component={FriendDetailScreen} />
       </Stack.Navigator>
     </SafeAreaProvider>
   );

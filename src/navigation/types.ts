@@ -20,6 +20,7 @@ export type RootStackParamList = {
   DiaryModal: { diaryId: number };
   FriendManageScreen: undefined;
   FriendAddScreen: undefined;
+  FriendDetailScreen: { friendId: number; name: string };
 };
 
 export type TabParamList = {
