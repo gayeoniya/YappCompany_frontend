@@ -31,46 +31,36 @@ export function PurpleGradientBackground({
 }
 
 export default function LoginScreen({ navigation }: LoginScreenProps) {
-  /* 1. 카카오 로그인 핸들러
   const handleKakaoLogin = async () => {
     try {
       const authUrl = "http://43.201.98.107:8000/auth/kakao";
+      const callbackUrl = "http://43.201.98.107:8000/auth/kakao/callback";
+
+      console.log("1. 브라우저 인증 시작");
+
       const result = await WebBrowser.openAuthSessionAsync(
         authUrl,
         Linking.createURL("/")
       );
+
       if (result.type === "success") {
-        const parsedUrl = Linking.parse(result.url);
-        const status = parsedUrl.queryParams?.status;
+        console.log("2. 앱 복귀 성공! 이제 콜백 상태를 확인합니다.");
 
-        console.log("카카오 로그인 결과 URL:", result.url);
-        console.log("받은 상태 코드:", status);
+        const response = await fetch(callbackUrl);
+        const statusCode = response.status;
 
-        // 3. 상태 코드가 202인 경우 Register로 이동
-        if (status === "202") {
+        console.log("3. 얻어온 최종 상태 코드:", statusCode);
+
+        if (statusCode === 202) {
+          console.log("회원가입");
           navigation.replace("Register");
         } else {
-          // 200 등 일반 성공 시 메인으로 이동
+          console.log("기존 회원");
           navigation.replace("Main");
         }
       }
     } catch (error) {
-      console.error("카카오 로그인 오류:", error);
-    }
-  };*/
-
-  const handleKakaoLogin = async () => {
-    const authUrl = "http://43.201.98.107:8000/auth/kakao";
-
-    // 브라우저를 띄우기 전, 백엔드가 202를 주는지 직접 찔러봅니다.
-    const response = await fetch(authUrl);
-    console.log("상태 코드:", response.status);
-
-    if (response.status === 202) {
-      navigation.replace("Register");
-    } else {
-      // 202가 아니면 브라우저 실행
-      await WebBrowser.openAuthSessionAsync(authUrl, Linking.createURL("/"));
+      console.error("에러 발생:", error);
     }
   };
 

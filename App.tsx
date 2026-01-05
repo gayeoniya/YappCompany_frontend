@@ -1,5 +1,5 @@
 import * as React from "react";
-import { View, ActivityIndicator } from "react-native" // 로딩 화면용
+import { View, ActivityIndicator } from "react-native"; // 로딩 화면용
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -36,10 +36,10 @@ function RootStack() {
   if (isLoading) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <ActivityIndicator size="large" color="#ffffff"  />
+        <ActivityIndicator size="large" color="#ffffff" />
       </View>
     );
-  };
+  }
 
   return (
     <SafeAreaProvider>
@@ -47,7 +47,6 @@ function RootStack() {
         initialRouteName="Login"
         screenOptions={{ headerShown: false }}
       >
-
         {userInfo ? (
           // 로그인 상태일 때 (Main 그룹)
           // userInfo가 있으면 이 화면들만 랜더링됨 -> 로그인 화면으로 뒤로가기 불가
@@ -62,7 +61,7 @@ function RootStack() {
                 gestureEnabled: false,
               }}
             />
-    
+
             {/* 홈스크린 알림 / 행성 내용 / 행성추가 모달 */}
             <Stack.Screen name="Alarm" component={AlarmScreen} />
             <Stack.Screen name="PlanetDetail" component={PlanetDetailScreen} />
@@ -75,7 +74,7 @@ function RootStack() {
                 contentStyle: { backgroundColor: "transparent" },
               }}
             />
-    
+
             {/* 설정 화면 필요 모달*/}
             <Stack.Screen
               name="SettingScreen"
@@ -87,7 +86,7 @@ function RootStack() {
               component={ChangeProfileScreen}
               options={{ headerShown: false }}
             />
-
+            <Stack.Screen name="Register" component={Register} />
           </Stack.Group>
         ) : (
           // 비로그인 상태일 때 (Auth 그룹)

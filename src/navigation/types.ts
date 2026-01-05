@@ -7,6 +7,7 @@ export type RootStackParamList = {
     email?: string;             // 선택 (이메일 미리 채우기용)
   };
   Main: undefined;
+  Register: undefined;
   Upload: undefined;
   Alarm: undefined;
   PlanetDetail: { planetId: number; planetName: string };
