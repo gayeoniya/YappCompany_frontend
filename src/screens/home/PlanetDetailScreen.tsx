@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
   Text,
+  Alert,
   TouchableOpacity,
   Image,
   FlatList,
@@ -11,7 +12,7 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { useFocusEffect } from "@react-navigation/native"; // useFocusEffect 추가
+import { useFocusEffect } from "@react-navigation/native";
 import { RootStackParamList } from "../../navigation/types";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AlarmModal from "@/src/components/ui/AlarmModal";
@@ -37,7 +38,6 @@ const chunkArray = (arr: any[], size: number) => {
 };
 
 export default function PlanetDetailScreen({ route, navigation }: Props) {
-  // 1. 초기 파라미터를 상태(State)로 관리합니다. (수정 시 화면 갱신을 위해)
   const [currentPlanetName, setCurrentPlanetName] = useState(
     route.params.planetName
   );
@@ -52,17 +52,14 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
   const [diaryModalOpen, setDiaryModalOpen] = useState(false);
   const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
 
-  // 2. 수정 모달에서 돌아왔을 때 파라미터 감지 및 UI 업데이트
   useFocusEffect(
     useCallback(() => {
       if (route.params?.shouldRefresh) {
-        // 수정된 데이터가 파라미터로 넘어왔다면 상태 업데이트
         if (route.params.planetName)
           setCurrentPlanetName(route.params.planetName);
         if (route.params.planetImage)
           setCurrentPlanetImage(route.params.planetImage);
 
-        // 새로고침 신호 초기화
         navigation.setParams({ shouldRefresh: false } as any);
       }
     }, [route.params])
@@ -71,42 +68,77 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
   const fetchDiaries = useCallback(async () => {
     try {
       setIsLoading(true);
-      // const response = await axios.get(`/api/planets/${planetId}/diaries`);
-      const mockData: DiaryData[] = Array.from({ length: 13 }, (_, i) => ({
-        id: i,
-        date: "2025. 11. 7. MON",
-        time: "8:25 PM",
-        content: `농구 ${i}번째 기록...`,
-        emotion: i % 3 === 0 ? "sad" : "happy",
-        isFavorite: false,
-      }));
+      // API 연결 부분
+      // 1. planetId가 디폴트 섬이면: 모든 일기 중 즐겨찾기가 true인 것만 가져옴
+      // 2. 그 외 planetId이면: 해당 행성에 소속된 일기만 가져옴
+
+      // 테스트용 데이터
+      const mockData: DiaryData[] = Array.from({ length: 13 }, (_, i) => {
+        // 디폴트 섬인 경우 무조건 즐겨찾기 true, 일반 섬인 경우 랜덤으로 true/false 설정
+        // (테스트 데이터라서 걍 랜덤으로 함, 즐겨찾기된 구슬은 최대 2개의 행성에 속할 수 있나?)
+        const isFav = planetId === DEFAULT_PLANET_ID ? true : i % 3 === 0;
+
+        return {
+          id: `diary-${planetId}-${i}`,
+          date: "2025. 11. 7. MON",
+          time: "8:25 PM",
+          content:
+            planetId === DEFAULT_PLANET_ID
+              ? `즐겨찾기 된 ${i}번째 소중한 기록`
+              : `${currentPlanetName} 행성의 ${i}번째 기록`,
+          emotion: i % 3 === 0 ? "sad" : "anxious",
+          isFavorite: isFav,
+        };
+      });
+
       setBubbles(mockData);
     } catch (error) {
       console.error("데이터 로딩 실패:", error);
     } finally {
       setIsLoading(false);
     }
-  }, [planetId]);
+  }, [planetId, currentPlanetName]);
 
   useEffect(() => {
     fetchDiaries();
   }, [fetchDiaries]);
 
+  // 행성에서만 일기를 삭제하는 걸로?
   const handleDeleteDiary = async (diaryId: number | string) => {
-    setBubbles((prev) => prev.filter((b) => b.id !== diaryId));
-    setDiaryModalOpen(false);
-    setSelectedDiary(null);
+    try {
+      // 백엔드 연결
+      // 일기를 삭제하는 DELETE가 아니라, 행성 ID를 null로 바꾸는 PATCH 요청을 보냅니다.
+      // await axios.patch(`/api/diaries/${diaryId}`, { planetId: null });
+
+      setBubbles((prev) => prev.filter((b) => b.id !== diaryId));
+      setDiaryModalOpen(false);
+      setSelectedDiary(null);
+
+      console.log(`${diaryId}번 일기가 이 행성에서 제외되었습니다.`);
+    } catch (error) {
+      Alert.alert("오류", "행성에서 제외하지 못했습니다.");
+    }
   };
 
   const handleToggleFavorite = async (diaryId: number | string) => {
-    setBubbles((prev) =>
-      prev.map((b) =>
-        b.id === diaryId ? { ...b, isFavorite: !b.isFavorite } : b
-      )
-    );
-    setSelectedDiary((prev) =>
-      prev ? { ...prev, isFavorite: !prev.isFavorite } : null
-    );
+    // API 연결: await axios.patch(`/api/diaries/${diaryId}/favorite`);
+
+    if (planetId === DEFAULT_PLANET_ID) {
+      // ★ 디폴트 섬(즐겨찾기 섬)일 경우: 하트를 누르면(해제되면) 화면에서 즉시 삭제
+      setBubbles((prev) => prev.filter((b) => b.id !== diaryId));
+      setDiaryModalOpen(false);
+      setSelectedDiary(null);
+    } else {
+      // 일반 행성일 경우: 하트 상태만 변경 (구슬은 그대로 유지)
+      setBubbles((prev) =>
+        prev.map((b) =>
+          b.id === diaryId ? { ...b, isFavorite: !b.isFavorite } : b
+        )
+      );
+      setSelectedDiary((prev) =>
+        prev ? { ...prev, isFavorite: !prev.isFavorite } : null
+      );
+    }
   };
 
   const handleSendDiary = (diaryId: number | string) => {
