@@ -26,7 +26,7 @@ type NotificationItem = {
   type: "friend_request" | "item_received";
   name: string;
   message: string;
-  // 아래 속성들은 type이 "item_received"일 때만 존재하므로 '?'를 붙임. 
+  // 아래 속성들은 type이 "item_received"일 때만 존재하므로 '?'를 붙임.
   content?: string;
   diaryImage?: any;
   from?: string;
@@ -88,19 +88,15 @@ export default function AlarmScreen() {
 
   const handleAlarmClick = (item: NotificationItem) => {
     setClickedId(item.id);
+
     if (item.type === "item_received") {
-      setTimeout(() => {
-        setSelectedDiary(item);
-        setDiaryModalOpen(true);
-        removeNotification(item.id);
-        setClickedId(null);
-      }, 300);
-      return;
+      setSelectedDiary(item);
+      setDiaryModalOpen(true);
+    } else {
+      setTimeout(() => removeNotification(item.id), 300);
     }
-    setTimeout(() => {
-      removeNotification(item.id);
-      setClickedId(null);
-    }, 300);
+
+    setTimeout(() => setClickedId(null), 300);
   };
 
   const renderItem = ({ item }: { item: NotificationItem }) => {
@@ -135,10 +131,15 @@ export default function AlarmScreen() {
       <DiaryPopup
         isVisible={diaryModalOpen}
         onClose={closeDiaryModal}
-        // 데이터가 존재하고, 타입이 'item_received'일 때만 데이터를 전달하도록 안전하게 처리
         data={
-          selectedDiary?.type === "item_received"
-            ? (selectedDiary as any)
+          selectedDiary && selectedDiary.type === "item_received"
+            ? {
+                date: selectedDiary.date || "",
+                time: selectedDiary.time || "",
+                content: selectedDiary.content || "",
+                from: selectedDiary.from || "",
+                diaryImage: selectedDiary.diaryImage,
+              }
             : null
         }
         isReceived={true}
