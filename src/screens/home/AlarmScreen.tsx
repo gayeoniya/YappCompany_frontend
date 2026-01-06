@@ -16,12 +16,23 @@ import CustomHeader from "@/src/components/ui/CustomHeader";
 import { LeftArrowIcon } from "@/src/components/icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-// 1. 화면 너비 및 비율 계산을 위한 설정
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const MODAL_WIDTH = SCREEN_WIDTH * 0.85;
 const IMAGE_ASPECT_RATIO = 330 / 467;
 
-const INITIAL_ALARM_DATA = [
+type NotificationItem = {
+  id: number;
+  type: "friend_request" | "item_received";
+  name: string;
+  message: string;
+  content?: string;      // 있을 수도 있고 없을 수도 있음
+  diaryImage?: any;      // 있을 수도 있고 없을 수도 있음 (null 또는 require 이미지)
+  from?: string;
+  date?: string;
+  time?: string;
+};
+
+const INITIAL_ALARM_DATA: NotificationItem[] = [
   {
     id: 1,
     type: "friend_request",
@@ -30,25 +41,29 @@ const INITIAL_ALARM_DATA = [
   },
   {
     id: 2,
-    type: "friend_request",
-    name: "김서연",
-    message: "님에게 친구 요청이 왔어요.",
+    type: "item_received",
+    name: "장호빈",
+    message: "님이 일기 구슬을 보냈어요.",
+    content: "와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네 ㅋㅋ",
+    diaryImage: null,
+    from: "호빈이",
+    date: "2025. 11. 7. MON",
+    time: "8:25 PM",
   },
   {
     id: 3,
-    type: "friend_request",
-    name: "장호빈",
-    message: "님에게 친구 요청이 왔어요.",
-  },
-  {
-    id: 4,
     type: "item_received",
-    name: "장호빈",
-    message: "님이 구슬을 보냈어요.",
+    name: "서연이",
+    message: "님이 일기 구슬을 보냈어요.",
+    content:
+      "오늘은 날씨가 너무 좋아서 산책을 다녀왔어. 너도 오늘 하루 즐겁게 보냈니? 다음에 같이 가자!",
+    diaryImage: null,
+    from: "서연이",
+    date: "2025. 11. 8. TUE",
+    time: "2:10 PM",
   },
 ];
 
-type NotificationItem = (typeof INITIAL_ALARM_DATA)[number];
 
 export default function AlarmScreen() {
   const navigation = useNavigation();
@@ -142,10 +157,10 @@ export default function AlarmScreen() {
               {/* 1. 날짜 및 시간 헤더 */}
               <View className="absolute top-[4%] left-[7%] flex-row items-baseline gap-2">
                 <Text className="text-[16px] font-semibold text-[#111]">
-                  2025. 11. 7. MON
+                  {selectedDiary?.date || "2025. 00. 0. MON"}
                 </Text>
                 <Text className="text-[11px] font-semibold text-[#222]">
-                  8:25 PM
+                  {selectedDiary?.time || "0:00 PM"}
                 </Text>
               </View>
 
@@ -161,20 +176,35 @@ export default function AlarmScreen() {
                 />
               </TouchableOpacity>
 
-              {/* 3. 본문 스크롤 영역*/}
+              {/* 3. 본문 스크롤 영역 (텍스트 + 이미지) */}
               <View className="absolute top-[18%] left-[16%] right-[16%] bottom-[16%]">
                 <ScrollView showsVerticalScrollIndicator={false}>
+                  {/* 일기 본문 텍스트 */}
                   <Text className="text-[14px] text-[#111] leading-[24px]">
-                    와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
-                    ㅋㅋ...
+                    {selectedDiary?.content}
                   </Text>
+
+                  {/* 사용자가 등록한 이미지가 있을 때만 렌더링 */}
+                  {selectedDiary?.diaryImage && (
+                    <View className="mt-4 w-full rounded-2xl overflow-hidden">
+                      <Image
+                        source={selectedDiary.diaryImage}
+                        style={{
+                          width: "100%",
+                          height: undefined,
+                          aspectRatio: 4 / 3,
+                        }}
+                        resizeMode="contain"
+                      />
+                    </View>
+                  )}
                 </ScrollView>
               </View>
 
               {/* 4. 푸터 */}
               <View className="absolute bottom-[5%] right-[7%]">
                 <Text className="text-[15px] font-semibold text-[#111]">
-                  FROM. 서연이
+                  FROM. {selectedDiary?.from || "누군가"}
                 </Text>
               </View>
             </ImageBackground>
