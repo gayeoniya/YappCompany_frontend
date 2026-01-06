@@ -57,10 +57,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   }, []);
 
   // 로그인 함수 (로그인 화면에서 호출)
-  const login = async (acessToken: string) => {
+  const login = async (accessToken: string) => {
     try {
       // 토큰 저장
-      await SecureStore.setItemAsync("accessToken", acessToken);
+      await SecureStore.setItemAsync("accessToken", accessToken);
 
       // 내 정보 가져오기
       console.log("auth/me 호출 중...");

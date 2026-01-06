@@ -48,9 +48,6 @@ export default function Register() {
     try {
       const formData = new FormData();
 
-      // 1. 텍스트 데이터 추가 (API 명세서 기준 필드명 확인)
-      // registration_token은 로그인 단계에서 받아온 토큰이 필요할 수 있습니다.
-      // 현재는 명세서에 맞춰 구성합니다.
       formData.append("registration_token", String(registrationToken || ""));
       formData.append("user_ID", userId);
       formData.append("user_name", nickname);
