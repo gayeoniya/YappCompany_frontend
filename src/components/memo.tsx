@@ -90,27 +90,6 @@ const MemoCard: React.FC<MemoCardProps> = ({
             )}
           </ScrollView>
         </View>
-
-        {/* 3. Footer (아이콘): 하단 여백 영역에 배치 
-             bottom-[8%] : 하단 17.7% 여백의 중간쯤 위치
-        */}
-        <View className="absolute bottom-[5.5%] w-full flex-row justify-center items-center gap-4 z-10">
-          <MaterialCommunityIcons
-            name="heart-outline"
-            size={24}
-            color="#4A5086"
-          />
-          <MaterialCommunityIcons
-            name="delete-outline"
-            size={24}
-            color="#4A5086"
-          />
-          <MaterialCommunityIcons
-            name="send-outline"
-            size={24}
-            color="#4A5086"
-          />
-        </View>
       </ImageBackground>
     </View>
   );
