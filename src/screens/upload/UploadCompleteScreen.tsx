@@ -20,80 +20,76 @@ import {
 type EmotionItem = {
   id: number;
   label: string;
-  // ✅ 구슬 이미지들은 준비되어 있다고 해서 임의 경로/파일명으로 지정
   source: any;
 };
 
 const EMOTIONS: EmotionItem[] = [
-  {
-    id: 0,
-    label: "기쁨",
-    source: require("@/src/assets/img/슬픔.png"),
-  },
-  {
-    id: 1,
-    label: "슬픔",
-    source: require("@/src/assets/img/슬픔.png"),
-  },
-  {
-    id: 2,
-    label: "웃김",
-    source: require("@/src/assets/img/슬픔.png"),
-  },
-  {
-    id: 3,
-    label: "화남",
-    source: require("@/src/assets/img/슬픔.png"),
-  },
-  {
-    id: 4,
-    label: "불안",
-    source: require("@/src/assets/img/슬픔.png"),
-  },
-  {
-    id: 5,
-    label: "설렘",
-    source: require("@/src/assets/img/슬픔.png"),
-  },
-  {
-    id: 6,
-    label: "놀람",
-    source: require("@/src/assets/img/슬픔.png"),
-  },
+  { id: 0, label: "기쁨", source: require("@/src/assets/img/슬픔.png") },
+  { id: 1, label: "슬픔", source: require("@/src/assets/img/슬픔.png") },
+  { id: 2, label: "웃김", source: require("@/src/assets/img/슬픔.png") },
+  { id: 3, label: "화남", source: require("@/src/assets/img/슬픔.png") },
+  { id: 4, label: "불안", source: require("@/src/assets/img/슬픔.png") },
+  { id: 5, label: "설렘", source: require("@/src/assets/img/슬픔.png") },
+  { id: 6, label: "놀람", source: require("@/src/assets/img/슬픔.png") },
 ];
+
+function idsToLabel(ids: number[]) {
+  const labels = ids
+    .map((id) => EMOTIONS.find((e) => e.id === id)?.label)
+    .filter((v): v is string => Boolean(v));
+  return labels.length ? labels.join(", ") : "미지정";
+}
 
 export default function UploadCompleteScreen() {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
 
-  // ✅ 임시 데이터 (emotion/emotionLabel만 state로 다루기 좋게 분리)
-  const [emotion, setEmotion] = useState<number>(0);
-  const [emotionLabel, setEmotionLabel] = useState<string>("기쁨");
+  /**
+   * ✅ Gemini 결과(예측 감정) → 화면 상단에 보여줄 "현재 감정"
+   * - 1개/2개 모두 가능
+   * - 이 값은 "선택" 버튼을 눌렀을 때만 변경됨
+   */
+  const [savedEmotionIds, setSavedEmotionIds] = useState<number[]>([0]); // 예: [기쁨] or [웃김, 슬픔]
 
+  // 임시 메모 데이터(실제로는 route.params로 받을 가능성이 큼)
   const memoryData = useMemo(
     () => ({
-      emotion,
-      emotionLabel,
       content: "와 진짜 오늘 농구 찢었따ㅏ 던지기만 하면 3점슛이 들어가네 ㅋㅋ",
       photo_url:
         "https://cdn.royalcanin-weshare-online.io/uD_H93oBRYZmsWpcK7dZ/v5/bp-lot-1-shiba-couleur-human",
       created_at: new Date().toISOString(),
     }),
-    [emotion, emotionLabel]
+    []
   );
 
   const handleClose = () => {
     navigation.getParent()?.goBack();
   };
 
+  /**
+   * =========================
+   * ✅ Bottom Sheet (편집용)
+   * =========================
+   */
   const [sheetVisible, setSheetVisible] = useState(false);
+
+  // ✅ 바텀시트는 "수정" 목적이므로 처음엔 아무것도 선택되지 않게
   const [selected, setSelected] = useState<number[]>([]); // 최대 2개
+
   const screenH = Dimensions.get("window").height;
   const SHEET_H = Math.min(460, Math.floor(screenH * 0.55));
-
   const translateY = useRef(new Animated.Value(SHEET_H)).current;
 
+  // ✅ 상단 텍스트는 "선택 버튼을 눌렀을 때만" 바뀌므로 savedEmotionIds만 봄
+  const emotionLabelText = useMemo(
+    () => idsToLabel(savedEmotionIds),
+    [savedEmotionIds]
+  );
+
   const openSheet = () => {
+    // ✅ 열 때는 항상 선택 초기화 (기본 선택 없음)
+    setSelected([]);
+
     setSheetVisible(true);
     translateY.setValue(SHEET_H);
     Animated.timing(translateY, {
@@ -110,6 +106,7 @@ export default function UploadCompleteScreen() {
       useNativeDriver: true,
     }).start(() => {
       setSheetVisible(false);
+      // ✅ 닫아도 savedEmotionIds는 그대로 (취소)
     });
   };
 
@@ -117,32 +114,22 @@ export default function UploadCompleteScreen() {
     setSelected((prev) => {
       const exists = prev.includes(id);
       if (exists) return prev.filter((x) => x !== id);
-
-      // 최대 2개 제한
-      if (prev.length >= 2) return prev;
-
+      if (prev.length >= 2) return prev; // 최대 2개
       return [...prev, id];
     });
   };
 
+  // ✅ "선택" 버튼을 눌렀을 때만 상단 감정 변경
   const applyEmotion = () => {
     if (selected.length === 0) return;
-
-    // ✅ 현재 화면 구조상 emotionLabel은 1개만 보여주니까 "첫번째 선택"을 대표 감정으로 사용
-    // (추후 서버/DB가 2개 감정 지원이면 selected 배열 그대로 보내면 됨)
-    const primary = selected[0];
-    const item = EMOTIONS.find((e) => e.id === primary);
-
-    if (item) {
-      setEmotion(primary);
-      setEmotionLabel(item.label);
-    }
+    setSavedEmotionIds([...selected]);
     closeSheet();
   };
 
   /**
-   * ✅ Android Back: 바텀시트가 열려있으면 먼저 닫고,
-   * 아니면 기존처럼 부모 스택 뒤로가기
+   * ✅ Android Back
+   * - 시트 열려 있으면 닫기
+   * - 아니면 화면 닫기
    */
   useEffect(() => {
     const backAction = () => {
@@ -171,11 +158,11 @@ export default function UploadCompleteScreen() {
         <View className="items-center pt-10">
           <Text className="text-2xl font-bold text-[#4A5086] text-center">
             이 찰나에서 느껴진 감정은{"\n"}
-            <Text className="text-[#A29AE8]">{`'${memoryData.emotionLabel}'`}</Text>
+            <Text className="text-[#A29AE8]">{`'${emotionLabelText}'`}</Text>
             이에요.
           </Text>
 
-          {/* ✅ 여기 누르면 바텀시트 오픈 */}
+          {/* 바텀시트 오픈 */}
           <TouchableOpacity
             className="mt-3 py-2"
             onPress={openSheet}
@@ -191,7 +178,8 @@ export default function UploadCompleteScreen() {
         <View className="flex-1 justify-center items-center w-full">
           <View className="w-full -mt-4">
             <MemoCard
-              emotion={memoryData.emotion}
+              // ✅ MemoCard가 단일 emotion만 받는다면 대표 감정(첫 번째)
+              emotion={savedEmotionIds[0] ?? 0}
               content={memoryData.content}
               photo_url={memoryData.photo_url}
               created_at={memoryData.created_at}
@@ -199,10 +187,14 @@ export default function UploadCompleteScreen() {
           </View>
         </View>
 
-        {/* 3. 하단 확인 버튼 */}
+        {/* 3. 하단 확인 버튼 (여기서 라우터 호출해서 DB 저장) */}
         <View className="pb-4">
           <TouchableOpacity
-            onPress={handleClose}
+            onPress={() => {
+              // ✅ 여기서 저장 API 호출하면 됨
+              // 예: api.post("/memory/create", { emotions: savedEmotionIds, ... })
+              handleClose();
+            }}
             className="bg-[#A29AE8] w-full py-4 rounded-2xl items-center shadow-sm active:bg-[#9086e0]"
           >
             <Text className="text-white text-lg font-bold">확인</Text>
@@ -219,7 +211,7 @@ export default function UploadCompleteScreen() {
         animationType="none"
         onRequestClose={closeSheet}
       >
-        {/* 배경(딤) */}
+        {/* 배경(딤) - 누르면 취소(close) */}
         <Pressable
           className="flex-1"
           style={{ backgroundColor: "rgba(0,0,0,0.15)" }}
@@ -237,9 +229,7 @@ export default function UploadCompleteScreen() {
           }}
         >
           <View
-            style={{
-              paddingBottom: Math.max(insets.bottom, 16),
-            }}
+            style={{ paddingBottom: Math.max(insets.bottom, 16) }}
             className="bg-white rounded-t-[28px] px-6 pt-4 shadow-2xl"
           >
             {/* 손잡이 */}
@@ -268,7 +258,9 @@ export default function UploadCompleteScreen() {
                         alignItems: "center",
                         paddingVertical: 10,
                         borderRadius: 16,
-                        backgroundColor: isOn ? "#F1EFFF" : "transparent",
+                        backgroundColor: isOn
+                          ? "rgba(37, 41, 49, 0.05)"
+                          : "transparent",
                       }}
                     >
                       <Image
@@ -292,12 +284,13 @@ export default function UploadCompleteScreen() {
                       key={e.id}
                       onPress={() => toggleSelect(e.id)}
                       style={{
-                        width: idx === 1 ? "23%" : "23%",
+                        width: "23%",
                         alignItems: "center",
                         paddingVertical: 10,
                         borderRadius: 16,
-                        backgroundColor: isOn ? "#F1EFFF" : "transparent",
-                        // 3개라서 가운데 정렬 느낌 만들기 (좌/우 여백)
+                        backgroundColor: isOn
+                          ? "rgba(37, 41, 49, 0.05)"
+                          : "transparent",
                         marginLeft: idx === 0 ? "12%" : 0,
                         marginRight: idx === 2 ? "12%" : 0,
                       }}
