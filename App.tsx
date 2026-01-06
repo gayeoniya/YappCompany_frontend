@@ -86,7 +86,6 @@ function RootStack() {
               component={ChangeProfileScreen}
               options={{ headerShown: false }}
             />
-            <Stack.Screen name="Register" component={Register} />
           </Stack.Group>
         ) : (
           // 비로그인 상태일 때 (Auth 그룹)
@@ -94,6 +93,11 @@ function RootStack() {
           <Stack.Group>
             <Stack.Screen name="Login" component={LoginScreen} />
             <Stack.Screen name="SignUp" component={SignUpScreen} />
+            <Stack.Screen
+              name="Register"
+              component={Register}
+              options={{ gestureEnabled: false }} // 회원가입 중 뒤로가기 제스처 방지 원할 시
+            />
           </Stack.Group>
         )}
       </Stack.Navigator>

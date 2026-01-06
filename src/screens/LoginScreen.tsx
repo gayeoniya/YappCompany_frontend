@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { LinearGradient } from "expo-linear-gradient";
 import { RootStackParamList } from "../navigation/types";
+import { useAuth } from "../context/AuthProvider";
 import "@/global.css";
 
 import * as WebBrowser from "expo-web-browser";
@@ -31,11 +32,11 @@ export function PurpleGradientBackground({
 }
 
 export default function LoginScreen({ navigation }: LoginScreenProps) {
+  const { login } = useAuth();
+
   const handleKakaoLogin = async () => {
     try {
       const authUrl = "http://43.201.98.107:8000/auth/kakao";
-      const callbackUrl = "http://43.201.98.107:8000/auth/kakao/callback";
-
       console.log("1. 브라우저 인증 시작");
 
       const result = await WebBrowser.openAuthSessionAsync(
@@ -44,19 +45,28 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
       );
 
       if (result.type === "success") {
-        console.log("2. 앱 복귀 성공! 이제 콜백 상태를 확인합니다.");
+        console.log("2. 앱 복귀 성공! URL 분석을 시작합니다.");
 
-        const response = await fetch(callbackUrl);
-        const statusCode = response.status;
+        const parsedUrl = Linking.parse(result.url);
+        const status = parsedUrl.queryParams?.status;
+        const regToken = parsedUrl.queryParams?.registration_token;
+        const accessToken = parsedUrl.queryParams?.access_token;
 
-        console.log("3. 얻어온 최종 상태 코드:", statusCode);
+        console.log("3. 추출된 상태 코드:", status);
 
-        if (statusCode === 202) {
-          console.log("회원가입");
-          navigation.replace("Register");
-        } else {
-          console.log("기존 회원");
-          navigation.replace("Main");
+        // 3. 상태 코드에 따른 화면 이동 (문자열로 비교)
+        if (status === "202") {
+          console.log("신규 유저: 회원가입 페이지로 이동");
+          navigation.replace("Register", { registrationToken: regToken });
+        } else if (status === "200" || accessToken) {
+          console.log("기존 유저: login 함수 호출 시도...");
+
+          try {
+            await login(accessToken as string);
+            console.log("login 함수 실행 완료 및 유저 정보 세팅됨");
+          } catch (e) {
+            console.error("login 함수 도중 에러 발생:", e);
+          }
         }
       }
     } catch (error) {
@@ -65,9 +75,9 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
   };
 
   //register ui 확인용으로 삭제할거임
-  const handleGoogleLogin = () => {
+  /*const handleGoogleLogin = () => {
     navigation.replace("Register");
-  };
+  };*/
 
   /*const handleGoogleLogin = async () => {
     try {
@@ -112,7 +122,7 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
           {/* google */}
           <Pressable
             className="bg-white p-4 w-full rounded-3xl m-4 border border-gray-400"
-            onPress={handleGoogleLogin}
+            //onPress={handleGoogleLogin}
           >
             <Text className="text-xl text-center font-semibold">
               Google 로 시작하기
