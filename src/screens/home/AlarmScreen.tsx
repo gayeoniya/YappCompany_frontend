@@ -15,6 +15,7 @@ import { useNavigation } from "@react-navigation/native";
 import CustomHeader from "@/src/components/ui/CustomHeader";
 import { LeftArrowIcon } from "@/src/components/icons";
 import { SafeAreaView } from "react-native-safe-area-context";
+import DiaryPopup from "@/src/components/ui/DiaryPopup";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const MODAL_WIDTH = SCREEN_WIDTH * 0.85;
@@ -25,8 +26,9 @@ type NotificationItem = {
   type: "friend_request" | "item_received";
   name: string;
   message: string;
-  content?: string;      // 있을 수도 있고 없을 수도 있음
-  diaryImage?: any;      // 있을 수도 있고 없을 수도 있음 (null 또는 require 이미지)
+  // 아래 속성들은 type이 "item_received"일 때만 존재하므로 '?'를 붙임. 
+  content?: string;
+  diaryImage?: any;
   from?: string;
   date?: string;
   time?: string;
@@ -63,7 +65,6 @@ const INITIAL_ALARM_DATA: NotificationItem[] = [
     time: "2:10 PM",
   },
 ];
-
 
 export default function AlarmScreen() {
   const navigation = useNavigation();
@@ -131,86 +132,17 @@ export default function AlarmScreen() {
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-white">
-      {/* --- [모달] 일기 팝업 --- */}
-      <Modal
-        animationType="fade"
-        transparent
-        visible={diaryModalOpen}
-        onRequestClose={closeDiaryModal}
-      >
-        <View className="flex-1 bg-black/35 justify-center items-center px-6">
-          <Pressable className="absolute inset-0" onPress={closeDiaryModal} />
-
-          <View
-            style={{
-              opacity: isImageLoaded ? 1 : 0,
-              width: MODAL_WIDTH,
-              aspectRatio: IMAGE_ASPECT_RATIO,
-            }}
-          >
-            <ImageBackground
-              source={require("@/src/assets/img/설렘+웃낌.png")}
-              resizeMode="stretch"
-              className="w-full h-full"
-              onLoadEnd={() => setIsImageLoaded(true)}
-            >
-              {/* 1. 날짜 및 시간 헤더 */}
-              <View className="absolute top-[4%] left-[7%] flex-row items-baseline gap-2">
-                <Text className="text-[16px] font-semibold text-[#111]">
-                  {selectedDiary?.date || "2025. 00. 0. MON"}
-                </Text>
-                <Text className="text-[11px] font-semibold text-[#222]">
-                  {selectedDiary?.time || "0:00 PM"}
-                </Text>
-              </View>
-
-              {/* 2. 닫기 버튼 */}
-              <TouchableOpacity
-                onPress={closeDiaryModal}
-                className="absolute top-[3%] right-[5%] w-10 h-10 items-center justify-center"
-              >
-                <Image
-                  source={require("@/src/assets/img/cancel.png")}
-                  style={{ width: "60%", height: "60%" }}
-                  resizeMode="contain"
-                />
-              </TouchableOpacity>
-
-              {/* 3. 본문 스크롤 영역 (텍스트 + 이미지) */}
-              <View className="absolute top-[18%] left-[16%] right-[16%] bottom-[16%]">
-                <ScrollView showsVerticalScrollIndicator={false}>
-                  {/* 일기 본문 텍스트 */}
-                  <Text className="text-[14px] text-[#111] leading-[24px]">
-                    {selectedDiary?.content}
-                  </Text>
-
-                  {/* 사용자가 등록한 이미지가 있을 때만 렌더링 */}
-                  {selectedDiary?.diaryImage && (
-                    <View className="mt-4 w-full rounded-2xl overflow-hidden">
-                      <Image
-                        source={selectedDiary.diaryImage}
-                        style={{
-                          width: "100%",
-                          height: undefined,
-                          aspectRatio: 4 / 3,
-                        }}
-                        resizeMode="contain"
-                      />
-                    </View>
-                  )}
-                </ScrollView>
-              </View>
-
-              {/* 4. 푸터 */}
-              <View className="absolute bottom-[5%] right-[7%]">
-                <Text className="text-[15px] font-semibold text-[#111]">
-                  FROM. {selectedDiary?.from || "누군가"}
-                </Text>
-              </View>
-            </ImageBackground>
-          </View>
-        </View>
-      </Modal>
+      <DiaryPopup
+        isVisible={diaryModalOpen}
+        onClose={closeDiaryModal}
+        // 데이터가 존재하고, 타입이 'item_received'일 때만 데이터를 전달하도록 안전하게 처리
+        data={
+          selectedDiary?.type === "item_received"
+            ? (selectedDiary as any)
+            : null
+        }
+        isReceived={true}
+      />
 
       <CustomHeader
         left={<LeftArrowIcon />}

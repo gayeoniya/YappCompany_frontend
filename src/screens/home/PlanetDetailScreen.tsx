@@ -8,14 +8,12 @@ import {
   StyleSheet,
   Dimensions,
   ImageBackground,
-  Modal,
-  Pressable,
-  ScrollView,
 } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../../navigation/types";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AlarmModal from "@/src/components/ui/AlarmModal";
+import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
 
 type Props = NativeStackScreenProps<RootStackParamList, "PlanetDetail">;
 
@@ -23,14 +21,16 @@ const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const PLANET_IMG_WIDTH = SCREEN_WIDTH * 0.7;
 const PLANET_IMG_HEIGHT = PLANET_IMG_WIDTH * 0.75;
 
-const MODAL_WIDTH = SCREEN_WIDTH * 0.85;
-const IMAGE_ASPECT_RATIO = 330 / 467;
-
-// 디폴트 섬(즐겨찾기)의 ID를 정의합니다 (백엔드랑 연결할 때 정해야함)
-// 백엔드랑 아이디 정해서 -> 디폴트 섬 이름, 사진 고정시키기 추가로 하기
 const DEFAULT_PLANET_ID = 1;
 
-const TEST_BUBBLES = Array.from({ length: 13 }, (_, i) => ({ id: i }));
+// 테스트용 구슬 데이터 (실제로는 백엔드에서 가져온 데이터 구조에 맞춰야 함)
+const TEST_BUBBLES = Array.from({ length: 13 }, (_, i) => ({
+  id: i,
+  date: "2025. 11. 7. MON",
+  time: "8:25 PM",
+  content: "와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네 ㅋㅋ...",
+  // diaryImage: require("@/src/assets/img/dog.png"), // 이미지가 있는 경우
+}));
 
 const chunkArray = (arr: any[], size: number) => {
   return Array.from({ length: Math.ceil(arr.length / size) }, (_, i) =>
@@ -42,8 +42,9 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
   const { planetName, planetId, planetImage } = route.params;
 
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
+
   const [diaryModalOpen, setDiaryModalOpen] = useState(false);
-  const [isImageLoaded, setIsImageLoaded] = useState(false);
+  const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
 
   const actualRows = chunkArray(TEST_BUBBLES, 5);
   const displayRows = [...actualRows];
@@ -56,9 +57,15 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
     navigation.goBack();
   };
 
+  // 3. 구슬 클릭 시 해당 구슬 데이터를 selectedDiary에 넣고 모달을 엽니다.
+  const handleBubblePress = (bubble: any) => {
+    setSelectedDiary(bubble);
+    setDiaryModalOpen(true);
+  };
+
   const closeDiaryModal = () => {
     setDiaryModalOpen(false);
-    setIsImageLoaded(false);
+    setSelectedDiary(null); // 닫을 때 데이터 초기화
   };
 
   return (
@@ -98,7 +105,6 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
             />
           </TouchableOpacity>
 
-          {/* 2. 즐겨찾기(디폴트) 섬이 아닐 때만 삭제 버튼 노출 */}
           {planetId !== DEFAULT_PLANET_ID && (
             <TouchableOpacity onPress={() => setIsDeleteModalVisible(true)}>
               <Image
@@ -111,7 +117,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         </View>
       </View>
 
-      {/* 3. 행성 이미지 영역 */}
+      {/* 2. 행성 이미지 영역 */}
       <View className="items-center justify-center py-6">
         <Image
           source={planetImage}
@@ -120,7 +126,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         />
       </View>
 
-      {/* 4. 하단 구슬 박스 영역 */}
+      {/* 3. 하단 구슬 박스 영역 */}
       <View className="flex-1 bg-[#E6E8F0]">
         <ImageBackground
           source={require("@/src/assets/img/starball.png")}
@@ -140,7 +146,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
                     <View key={`slot-${index}`} style={styles.bubbleSlot}>
                       {bubble ? (
                         <TouchableOpacity
-                          onPress={() => setDiaryModalOpen(true)}
+                          onPress={() => handleBubblePress(bubble)}
                           activeOpacity={0.7}
                         >
                           <Image
@@ -161,63 +167,12 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         </ImageBackground>
       </View>
 
-      {/* 일기 팝업 모달 */}
-      <Modal
-        animationType="fade"
-        transparent
-        visible={diaryModalOpen}
-        onRequestClose={closeDiaryModal}
-      >
-        <View className="flex-1 bg-black/35 justify-center items-center px-6">
-          <Pressable className="absolute inset-0" onPress={closeDiaryModal} />
-          <View
-            style={{
-              opacity: isImageLoaded ? 1 : 0,
-              width: MODAL_WIDTH,
-              aspectRatio: IMAGE_ASPECT_RATIO,
-            }}
-          >
-            <ImageBackground
-              source={require("@/src/assets/img/설렘+웃낌.png")}
-              resizeMode="stretch"
-              className="w-full h-full"
-              onLoadEnd={() => setIsImageLoaded(true)}
-            >
-              <View className="absolute top-[4%] left-[7%] flex-row items-baseline gap-2">
-                <Text className="text-[16px] font-semibold text-[#111]">
-                  2025. 11. 7. MON
-                </Text>
-                <Text className="text-[11px] font-semibold text-[#222]">
-                  8:25 PM
-                </Text>
-              </View>
-              <TouchableOpacity
-                onPress={closeDiaryModal}
-                className="absolute top-[3%] right-[5%] w-10 h-10 items-center justify-center"
-              >
-                <Image
-                  source={require("@/src/assets/img/cancel.png")}
-                  style={{ width: "60%", height: "60%" }}
-                  resizeMode="contain"
-                />
-              </TouchableOpacity>
-              <View className="absolute top-[18%] left-[16%] right-[16%] bottom-[16%]">
-                <ScrollView showsVerticalScrollIndicator={false}>
-                  <Text className="text-[14px] text-[#111] leading-[24px]">
-                    와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
-                    ㅋㅋ...
-                  </Text>
-                </ScrollView>
-              </View>
-              <View className="absolute bottom-[5%] right-[7%]">
-                <Text className="text-[15px] font-semibold text-[#111]">
-                  FROM. 서연이
-                </Text>
-              </View>
-            </ImageBackground>
-          </View>
-        </View>
-      </Modal>
+      <DiaryPopup
+        isVisible={diaryModalOpen}
+        onClose={closeDiaryModal}
+        data={selectedDiary}
+        isReceived={false}
+      />
 
       <AlarmModal
         isVisible={isDeleteModalVisible}
