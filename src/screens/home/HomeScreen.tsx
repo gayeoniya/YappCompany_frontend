@@ -15,8 +15,6 @@ import BubbleBox from "@/src/components/ui/BubbleBox";
 import { RootStackParamList } from "@/src/navigation/types";
 import CustomHeader from "@/src/components/ui/CustomHeader";
 import { BellIcon, LogoIcon, PlusPlanetIcon } from "@/src/components/icons";
-
-// 1. 공통 일기 팝업 컴포넌트와 타입 Import
 import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Main">;
@@ -65,7 +63,6 @@ export default function HomeScreen() {
   const navigation = useNavigation<Props["navigation"]>();
   const [currentIndex, setCurrentIndex] = useState(0);
 
-  // 2. 상태 관리 (DiaryData 타입을 사용하여 타입 안정성 확보)
   const [diaries, setDiaries] = useState(INITIAL_DIARIES);
   const [diaryModalOpen, setDiaryModalOpen] = useState(false);
   const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
@@ -79,7 +76,6 @@ export default function HomeScreen() {
       setCurrentIndex(currentIndex + 1);
   };
 
-  // 3. 구슬 클릭 시 호출 함수
   const handleBubblePress = (diary: any) => {
     setSelectedDiary(diary);
     setDiaryModalOpen(true);
