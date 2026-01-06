@@ -41,14 +41,14 @@ export default function UploadCompleteScreen() {
     >
       {/* 1. 상단 텍스트 영역 (높이의 약 15~20% 차지하도록 자연스럽게 배치) */}
       <View className="items-center pt-10">
-        <Text className="text-xl font-bold text-[#4A5086] text-center">
+        <Text className="text-2xl font-bold text-[#4A5086] text-center">
           이 찰나에서 느껴진 감정은{"\n"}
           <Text className="text-[#A29AE8]">{`'${memoryData.emotionLabel}'`}</Text>
           이에요.
         </Text>
 
         <TouchableOpacity className="mt-3 py-2">
-          <Text className="text-sm text-[#B0B0B0] underline">
+          <Text className="text-2sm text-[#989898] underline">
             이 감정이 맞지 않나요?
           </Text>
         </TouchableOpacity>
@@ -60,7 +60,7 @@ export default function UploadCompleteScreen() {
            aspect-[0.8]: 메모지 비율 유지 (4:5 비율)
            shadow-lg: 입체감 추가 (선택사항)
         */}
-        <View className="w-full">
+        <View className="w-full -mt-4">
           <MemoCard
             emotion={memoryData.emotion}
             content={memoryData.content}
