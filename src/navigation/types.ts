@@ -2,10 +2,15 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 
 export type RootStackParamList = {
   Login: undefined;
-  Main: undefined;
+  Main: { shouldRefresh?: boolean };
   Upload: undefined;
   Alarm: undefined;
-  PlanetDetail: { planetId: number; planetName: string; planetImage: any };
+  PlanetDetail: {
+    planetId: number;
+    planetName: string;
+    planetImage: any;
+    shouldRefresh?: boolean;
+  };
   PlanetAddModal:
     | {
         isEdit?: boolean;
@@ -17,7 +22,6 @@ export type RootStackParamList = {
 
   SettingScreen: undefined;
   ChangeProfile: undefined;
-  DiaryModal: { diaryId: number };
 };
 
 export type TabParamList = {

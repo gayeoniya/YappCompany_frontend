@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import {
   View,
   Text,
@@ -7,7 +7,7 @@ import {
   Dimensions,
   ScrollView,
 } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useRoute, useFocusEffect } from "@react-navigation/native"; // useFocusEffect, useRoute 추가
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { SafeAreaView } from "react-native-safe-area-context";
 import BubbleBox from "@/src/components/ui/BubbleBox";
@@ -21,13 +21,13 @@ type Props = NativeStackScreenProps<RootStackParamList, "Main">;
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const PLANET_SIZE = SCREEN_WIDTH * 0.75;
 
-// 감정별 이미지 매핑
 const EMOTION_IMAGES = {
   sad: require("@/src/assets/img/슬픔.png"),
   anxious: require("@/src/assets/img/불안.png"),
 };
 
-const DUMMY_PLANETS = [
+// 테스트용
+const INITIAL_PLANETS = [
   { id: 1, name: "똥개", image: require("@/src/assets/img/행성5.png") },
   { id: 2, name: "농구", image: require("@/src/assets/img/행성8.png") },
   { id: 3, name: "축구", image: require("@/src/assets/img/행성9.png") },
@@ -43,6 +43,7 @@ const INITIAL_DIARIES: DiaryData[] = [
     emotion: "sad",
     isFavorite: false,
   },
+
   {
     id: 102,
     date: "2025. 11. 8. TUE",
@@ -51,6 +52,7 @@ const INITIAL_DIARIES: DiaryData[] = [
     emotion: "sad",
     isFavorite: true,
   },
+
   {
     id: 103,
     date: "2025. 11. 9. WED",
@@ -63,21 +65,53 @@ const INITIAL_DIARIES: DiaryData[] = [
 
 export default function HomeScreen() {
   const navigation = useNavigation<Props["navigation"]>();
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const route = useRoute<Props["route"]>(); 
 
-  const [diaries, setDiaries] = useState(INITIAL_DIARIES);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [planets, setPlanets] = useState(INITIAL_PLANETS); 
+  const [diaries, setDiaries] = useState<DiaryData[]>(INITIAL_DIARIES);
   const [diaryModalOpen, setDiaryModalOpen] = useState(false);
   const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
 
+  // 백엔드 연결 부분 
+  const fetchHomeData = useCallback(async () => {
+    try {
+      console.log("서버에서 최신 행성 및 일기 목록을 가져옵니다...");
+      // [API 연결 지점]
+      // const planetRes = await axios.get("/api/planets");
+      // setPlanets(planetRes.data);
+      // const diaryRes = await axios.get("/api/diaries/today");
+      // setDiaries(diaryRes.data);
+    } catch (error) {
+      console.error("데이터 갱신 실패", error);
+    }
+  }, []);
+
+  // 2. 화면이 포커스될 때마다 실행 (추가/수정 후 돌아왔을 때)
+  useFocusEffect(
+    useCallback(() => {
+      // PlanetAddModal에서 navigate("Main", { shouldRefresh: true })를 보냈을 경우
+      if (route.params?.shouldRefresh) {
+        fetchHomeData();
+        
+        // 처리 후 파라미터 초기화
+        navigation.setParams({ shouldRefresh: false } as any);
+      }
+    }, [route.params?.shouldRefresh, fetchHomeData])
+  );
+
+  // 일기 초기 로드
+  useEffect(() => {
+    fetchHomeData();
+  }, [fetchHomeData]);
+
   const handleDeleteDiary = (diaryId: number | string) => {
-    // API 연결 시: await axios.delete(...)
     setDiaries((prev) => prev.filter((d) => d.id !== diaryId));
     setDiaryModalOpen(false);
     setSelectedDiary(null);
   };
 
   const handleToggleFavorite = (diaryId: number | string) => {
-    // API 연결 시: await axios.patch(...)
     setDiaries((prev) =>
       prev.map((d) =>
         d.id === diaryId ? { ...d, isFavorite: !d.isFavorite } : d
@@ -90,7 +124,6 @@ export default function HomeScreen() {
 
   const handleSendDiary = (diaryId: number | string) => {
     console.log(`${diaryId}번 구슬 보내기`);
-    // 친구 선택 모달/화면 연결
   };
 
   const prevPlanet = () => {
@@ -98,7 +131,7 @@ export default function HomeScreen() {
   };
 
   const nextPlanet = () => {
-    if (currentIndex < DUMMY_PLANETS.length - 1)
+    if (currentIndex < planets.length - 1)
       setCurrentIndex(currentIndex + 1);
   };
 
@@ -107,7 +140,7 @@ export default function HomeScreen() {
     setDiaryModalOpen(true);
   };
 
-  const currentPlanet = DUMMY_PLANETS[currentIndex];
+  const currentPlanet = planets[currentIndex] || planets[0];
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-white">
@@ -121,11 +154,8 @@ export default function HomeScreen() {
 
       {/* 행성 영역 */}
       <View className="flex-1 items-center justify-center">
-        <Text
-          allowFontScaling={false}
-          className="text-[24px] font-extrabold mb-6"
-        >
-          <Text className="text-[#A29AE8]">{currentPlanet.name}</Text>
+        <Text allowFontScaling={false} className="text-[24px] font-extrabold mb-6">
+          <Text className="text-[#A29AE8]">{currentPlanet?.name}</Text>
           <Text className="text-[#4A5086]"> 행성</Text>
         </Text>
 
@@ -162,14 +192,14 @@ export default function HomeScreen() {
 
           <TouchableOpacity
             onPress={nextPlanet}
-            disabled={currentIndex === DUMMY_PLANETS.length - 1}
+            disabled={currentIndex === planets.length - 1}
           >
             <Image
               source={require("@/src/assets/img/right_arrow.png")}
               style={{
                 width: 32,
                 height: 32,
-                opacity: currentIndex === DUMMY_PLANETS.length - 1 ? 0.1 : 1,
+                opacity: currentIndex === planets.length - 1 ? 0.1 : 1,
               }}
             />
           </TouchableOpacity>
@@ -178,10 +208,7 @@ export default function HomeScreen() {
 
       {/* 구슬 섹션 */}
       <View className="w-full px-6 pb-10">
-        <Text
-          allowFontScaling={false}
-          className="font-bold text-[16px] mb-4 ml-2 text-[#333]"
-        >
+        <Text allowFontScaling={false} className="font-bold text-[16px] mb-4 ml-2 text-[#333]">
           오늘의 기억 구슬들
         </Text>
 
@@ -197,20 +224,24 @@ export default function HomeScreen() {
                 paddingVertical: 10,
               }}
             >
-              {diaries.map((item) => (
-                <TouchableOpacity
-                  key={item.id}
-                  onPress={() => handleBubblePress(item)}
-                  activeOpacity={0.7}
-                  style={{ marginRight: 12 }}
-                >
-                  <Image
-                    source={(EMOTION_IMAGES as any)[item.emotion || "sad"]}
-                    style={{ width: 55, height: 55 }}
-                    resizeMode="contain"
-                  />
-                </TouchableOpacity>
-              ))}
+              {diaries.length > 0 ? (
+                diaries.map((item) => (
+                  <TouchableOpacity
+                    key={item.id}
+                    onPress={() => handleBubblePress(item)}
+                    activeOpacity={0.7}
+                    style={{ marginRight: 12 }}
+                  >
+                    <Image
+                      source={(EMOTION_IMAGES as any)[item.emotion || "sad"]}
+                      style={{ width: 55, height: 55 }}
+                      resizeMode="contain"
+                    />
+                  </TouchableOpacity>
+                ))
+              ) : (
+                <Text className="text-gray-400 ml-2">오늘의 구슬이 없습니다.</Text>
+              )}
             </ScrollView>
           </BubbleBox>
         </View>

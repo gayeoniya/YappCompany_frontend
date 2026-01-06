@@ -11,6 +11,7 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { useFocusEffect } from "@react-navigation/native"; // useFocusEffect 추가
 import { RootStackParamList } from "../../navigation/types";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AlarmModal from "@/src/components/ui/AlarmModal";
@@ -24,7 +25,6 @@ const PLANET_IMG_HEIGHT = PLANET_IMG_WIDTH * 0.75;
 
 const DEFAULT_PLANET_ID = 1;
 
-// 감정별 이미지 매핑
 const EMOTION_IMAGES: { [key: string]: any } = {
   sad: require("@/src/assets/img/슬픔.png"),
   anxious: require("@/src/assets/img/불안.png"),
@@ -37,7 +37,14 @@ const chunkArray = (arr: any[], size: number) => {
 };
 
 export default function PlanetDetailScreen({ route, navigation }: Props) {
-  const { planetName, planetId, planetImage } = route.params;
+  // 1. 초기 파라미터를 상태(State)로 관리합니다. (수정 시 화면 갱신을 위해)
+  const [currentPlanetName, setCurrentPlanetName] = useState(
+    route.params.planetName
+  );
+  const [currentPlanetImage, setCurrentPlanetImage] = useState(
+    route.params.planetImage
+  );
+  const { planetId } = route.params;
 
   const [bubbles, setBubbles] = useState<DiaryData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -45,20 +52,31 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
   const [diaryModalOpen, setDiaryModalOpen] = useState(false);
   const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
 
-  // 1. 백엔드 연결
+  // 2. 수정 모달에서 돌아왔을 때 파라미터 감지 및 UI 업데이트
+  useFocusEffect(
+    useCallback(() => {
+      if (route.params?.shouldRefresh) {
+        // 수정된 데이터가 파라미터로 넘어왔다면 상태 업데이트
+        if (route.params.planetName)
+          setCurrentPlanetName(route.params.planetName);
+        if (route.params.planetImage)
+          setCurrentPlanetImage(route.params.planetImage);
+
+        // 새로고침 신호 초기화
+        navigation.setParams({ shouldRefresh: false } as any);
+      }
+    }, [route.params])
+  );
+
   const fetchDiaries = useCallback(async () => {
     try {
       setIsLoading(true);
-      // 실제 API 호출 예시:
       // const response = await axios.get(`/api/planets/${planetId}/diaries`);
-      // setBubbles(response.data);
-
-      // 테스트용 임시 데이터
       const mockData: DiaryData[] = Array.from({ length: 13 }, (_, i) => ({
         id: i,
         date: "2025. 11. 7. MON",
         time: "8:25 PM",
-        content: `농구 ${i}번째 기록... 던지기만 하면 3점슛이 들어가네 ㅋㅋ`,
+        content: `농구 ${i}번째 기록...`,
         emotion: i % 3 === 0 ? "sad" : "happy",
         isFavorite: false,
       }));
@@ -74,36 +92,29 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
     fetchDiaries();
   }, [fetchDiaries]);
 
-  // 구슬 삭제
   const handleDeleteDiary = async (diaryId: number | string) => {
-    // 백엔드 삭제 API 호출 로직 들어갈 자리
     setBubbles((prev) => prev.filter((b) => b.id !== diaryId));
     setDiaryModalOpen(false);
     setSelectedDiary(null);
   };
-  // 즐겨찾기
+
   const handleToggleFavorite = async (diaryId: number | string) => {
-    // 백엔드 즐겨찾기 API 호출 로직 들어갈 자리
     setBubbles((prev) =>
       prev.map((b) =>
         b.id === diaryId ? { ...b, isFavorite: !b.isFavorite } : b
       )
     );
-    // 현재 열린 모달 데이터도 실시간 업데이트
     setSelectedDiary((prev) =>
       prev ? { ...prev, isFavorite: !prev.isFavorite } : null
     );
   };
-  // 보낼 친구 선택
+
   const handleSendDiary = (diaryId: number | string) => {
     console.log(`${diaryId}번 일기를 친구에게 보내기`);
-    // 친구 선택 화면 등으로 이동 로직
   };
 
-  // 행성 삭제
   const handleDeletePlanet = async () => {
     try {
-      // await axios.delete(`/api/planets/${planetId}`);
       setIsDeleteModalVisible(false);
       navigation.goBack();
     } catch (error) {
@@ -124,7 +135,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-white">
-      {/* 1. 헤더 영역 */}
+      {/* 헤더 영역 - currentPlanetName 사용 */}
       <View className="w-full flex-row justify-between items-center px-6 py-2">
         <TouchableOpacity onPress={() => navigation.goBack()} className="p-1">
           <Image
@@ -136,7 +147,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
 
         <View className="absolute left-0 right-0 items-center -z-10">
           <Text allowFontScaling={false} className="text-[18px] font-bold">
-            <Text className="text-[#A29AE8]">{planetName}</Text>
+            <Text className="text-[#A29AE8]">{currentPlanetName}</Text>
             <Text className="text-[#4A5086]"> 행성</Text>
           </Text>
         </View>
@@ -147,8 +158,8 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
               navigation.navigate("PlanetAddModal", {
                 isEdit: true,
                 planetId,
-                currentName: planetName,
-                currentImageId: planetId,
+                currentName: currentPlanetName,
+                currentImageId: planetId, // 실제로는 DB의 imageId 필드를 보내야 함
               })
             }
           >
@@ -171,16 +182,16 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         </View>
       </View>
 
-      {/* 2. 행성 이미지 영역 */}
+      {/* 행성 이미지 영역 - currentPlanetImage 사용 */}
       <View className="items-center justify-center py-6">
         <Image
-          source={planetImage}
+          source={currentPlanetImage}
           style={{ width: PLANET_IMG_WIDTH, height: PLANET_IMG_HEIGHT }}
           resizeMode="contain"
         />
       </View>
 
-      {/* 3. 하단 구슬 박스 영역 */}
+      {/* 하단 구슬 박스 영역 */}
       <View className="flex-1 bg-[#E6E8F0]">
         <ImageBackground
           source={require("@/src/assets/img/starball.png")}
@@ -248,7 +259,8 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         onConfirm={handleDeletePlanet}
         title={
           <Text>
-            <Text style={{ color: "#A29AE8" }}>{planetName}</Text> 행성을{"\n"}
+            <Text style={{ color: "#A29AE8" }}>{currentPlanetName}</Text> 행성을
+            {"\n"}
             영구적으로 삭제할까요?
           </Text>
         }
