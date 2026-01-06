@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   StyleSheet,
   Dimensions,
   ImageBackground,
+  ActivityIndicator,
 } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../../navigation/types";
@@ -23,14 +24,11 @@ const PLANET_IMG_HEIGHT = PLANET_IMG_WIDTH * 0.75;
 
 const DEFAULT_PLANET_ID = 1;
 
-// 테스트용 구슬 데이터 (실제로는 백엔드에서 가져온 데이터 구조에 맞춰야 함)
-const TEST_BUBBLES = Array.from({ length: 13 }, (_, i) => ({
-  id: i,
-  date: "2025. 11. 7. MON",
-  time: "8:25 PM",
-  content: "와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네 ㅋㅋ...",
-  // diaryImage: require("@/src/assets/img/dog.png"), // 이미지가 있는 경우
-}));
+// 감정별 이미지 매핑
+const EMOTION_IMAGES: { [key: string]: any } = {
+  sad: require("@/src/assets/img/슬픔.png"),
+  anxious: require("@/src/assets/img/불안.png"),
+};
 
 const chunkArray = (arr: any[], size: number) => {
   return Array.from({ length: Math.ceil(arr.length / size) }, (_, i) =>
@@ -41,36 +39,92 @@ const chunkArray = (arr: any[], size: number) => {
 export default function PlanetDetailScreen({ route, navigation }: Props) {
   const { planetName, planetId, planetImage } = route.params;
 
+  const [bubbles, setBubbles] = useState<DiaryData[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
-
   const [diaryModalOpen, setDiaryModalOpen] = useState(false);
   const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
 
-  const actualRows = chunkArray(TEST_BUBBLES, 5);
+  // 1. 백엔드 연결
+  const fetchDiaries = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      // 실제 API 호출 예시:
+      // const response = await axios.get(`/api/planets/${planetId}/diaries`);
+      // setBubbles(response.data);
+
+      // 테스트용 임시 데이터
+      const mockData: DiaryData[] = Array.from({ length: 13 }, (_, i) => ({
+        id: i,
+        date: "2025. 11. 7. MON",
+        time: "8:25 PM",
+        content: `농구 ${i}번째 기록... 던지기만 하면 3점슛이 들어가네 ㅋㅋ`,
+        emotion: i % 3 === 0 ? "sad" : "happy",
+        isFavorite: false,
+      }));
+      setBubbles(mockData);
+    } catch (error) {
+      console.error("데이터 로딩 실패:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [planetId]);
+
+  useEffect(() => {
+    fetchDiaries();
+  }, [fetchDiaries]);
+
+  // 구슬 삭제
+  const handleDeleteDiary = async (diaryId: number | string) => {
+    // 백엔드 삭제 API 호출 로직 들어갈 자리
+    setBubbles((prev) => prev.filter((b) => b.id !== diaryId));
+    setDiaryModalOpen(false);
+    setSelectedDiary(null);
+  };
+  // 즐겨찾기
+  const handleToggleFavorite = async (diaryId: number | string) => {
+    // 백엔드 즐겨찾기 API 호출 로직 들어갈 자리
+    setBubbles((prev) =>
+      prev.map((b) =>
+        b.id === diaryId ? { ...b, isFavorite: !b.isFavorite } : b
+      )
+    );
+    // 현재 열린 모달 데이터도 실시간 업데이트
+    setSelectedDiary((prev) =>
+      prev ? { ...prev, isFavorite: !prev.isFavorite } : null
+    );
+  };
+  // 보낼 친구 선택
+  const handleSendDiary = (diaryId: number | string) => {
+    console.log(`${diaryId}번 일기를 친구에게 보내기`);
+    // 친구 선택 화면 등으로 이동 로직
+  };
+
+  // 행성 삭제
+  const handleDeletePlanet = async () => {
+    try {
+      // await axios.delete(`/api/planets/${planetId}`);
+      setIsDeleteModalVisible(false);
+      navigation.goBack();
+    } catch (error) {
+      console.error("행성 삭제 실패:", error);
+    }
+  };
+
+  const handleBubblePress = (bubble: DiaryData) => {
+    setSelectedDiary(bubble);
+    setDiaryModalOpen(true);
+  };
+
+  const actualRows = chunkArray(bubbles, 5);
   const displayRows = [...actualRows];
   while (displayRows.length < 4) {
     displayRows.push([]);
   }
 
-  const handleDelete = () => {
-    setIsDeleteModalVisible(false);
-    navigation.goBack();
-  };
-
-  // 3. 구슬 클릭 시 해당 구슬 데이터를 selectedDiary에 넣고 모달을 엽니다.
-  const handleBubblePress = (bubble: any) => {
-    setSelectedDiary(bubble);
-    setDiaryModalOpen(true);
-  };
-
-  const closeDiaryModal = () => {
-    setDiaryModalOpen(false);
-    setSelectedDiary(null); // 닫을 때 데이터 초기화
-  };
-
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-white">
-      {/* 1. 헤더 */}
+      {/* 1. 헤더 영역 */}
       <View className="w-full flex-row justify-between items-center px-6 py-2">
         <TouchableOpacity onPress={() => navigation.goBack()} className="p-1">
           <Image
@@ -133,51 +187,65 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
           resizeMode="contain"
           style={{ flex: 1 }}
         >
-          <FlatList
-            data={displayRows}
-            keyExtractor={(_, index) => `row-${index}`}
-            contentContainerStyle={styles.listContent}
-            showsVerticalScrollIndicator={false}
-            renderItem={({ item: rowItems }) => (
-              <View style={styles.whiteRowBox}>
-                {[0, 1, 2, 3, 4].map((index) => {
-                  const bubble = rowItems[index];
-                  return (
-                    <View key={`slot-${index}`} style={styles.bubbleSlot}>
-                      {bubble ? (
-                        <TouchableOpacity
-                          onPress={() => handleBubblePress(bubble)}
-                          activeOpacity={0.7}
-                        >
-                          <Image
-                            source={require("@/src/assets/img/슬픔.png")}
-                            style={styles.bubbleImage}
-                            resizeMode="contain"
-                          />
-                        </TouchableOpacity>
-                      ) : (
-                        <View style={styles.emptySlot} />
-                      )}
-                    </View>
-                  );
-                })}
-              </View>
-            )}
-          />
+          {isLoading ? (
+            <ActivityIndicator
+              size="large"
+              color="#A29AE8"
+              style={{ marginTop: 50 }}
+            />
+          ) : (
+            <FlatList
+              data={displayRows}
+              keyExtractor={(_, index) => `row-${index}`}
+              contentContainerStyle={styles.listContent}
+              showsVerticalScrollIndicator={false}
+              renderItem={({ item: rowItems }) => (
+                <View style={styles.whiteRowBox}>
+                  {[0, 1, 2, 3, 4].map((index) => {
+                    const bubble = rowItems[index];
+                    return (
+                      <View key={`slot-${index}`} style={styles.bubbleSlot}>
+                        {bubble ? (
+                          <TouchableOpacity
+                            onPress={() => handleBubblePress(bubble)}
+                            activeOpacity={0.7}
+                          >
+                            <Image
+                              source={
+                                EMOTION_IMAGES[bubble.emotion] ||
+                                EMOTION_IMAGES["sad"]
+                              }
+                              style={styles.bubbleImage}
+                              resizeMode="contain"
+                            />
+                          </TouchableOpacity>
+                        ) : (
+                          <View style={styles.emptySlot} />
+                        )}
+                      </View>
+                    );
+                  })}
+                </View>
+              )}
+            />
+          )}
         </ImageBackground>
       </View>
 
       <DiaryPopup
         isVisible={diaryModalOpen}
-        onClose={closeDiaryModal}
+        onClose={() => setDiaryModalOpen(false)}
         data={selectedDiary}
         isReceived={false}
+        onDelete={handleDeleteDiary}
+        onFavorite={handleToggleFavorite}
+        onSend={handleSendDiary}
       />
 
       <AlarmModal
         isVisible={isDeleteModalVisible}
         onClose={() => setIsDeleteModalVisible(false)}
-        onConfirm={handleDelete}
+        onConfirm={handleDeletePlanet}
         title={
           <Text>
             <Text style={{ color: "#A29AE8" }}>{planetName}</Text> 행성을{"\n"}

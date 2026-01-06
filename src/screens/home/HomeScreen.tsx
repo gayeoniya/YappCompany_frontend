@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   Image,
   Dimensions,
-  ImageBackground,
   ScrollView,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
@@ -34,28 +33,31 @@ const DUMMY_PLANETS = [
   { id: 3, name: "축구", image: require("@/src/assets/img/행성9.png") },
 ];
 
-const INITIAL_DIARIES = [
+const INITIAL_DIARIES: DiaryData[] = [
   {
     id: 101,
-    emotion: "sad",
     date: "2025. 11. 7. MON",
     time: "8:25 PM",
     content:
       "와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네 ㅋㅋ...",
+    emotion: "sad",
+    isFavorite: false,
   },
   {
     id: 102,
-    emotion: "sad",
     date: "2025. 11. 8. TUE",
     time: "9:00 PM",
     content: "두 번째 슬픈 구슬의 내용입니다.",
+    emotion: "sad",
+    isFavorite: true,
   },
   {
     id: 103,
-    emotion: "anxious",
     date: "2025. 11. 9. WED",
     time: "10:30 PM",
     content: "시험 기간이라 너무 불안해요...",
+    emotion: "anxious",
+    isFavorite: false,
   },
 ];
 
@@ -67,6 +69,30 @@ export default function HomeScreen() {
   const [diaryModalOpen, setDiaryModalOpen] = useState(false);
   const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
 
+  const handleDeleteDiary = (diaryId: number | string) => {
+    // API 연결 시: await axios.delete(...)
+    setDiaries((prev) => prev.filter((d) => d.id !== diaryId));
+    setDiaryModalOpen(false);
+    setSelectedDiary(null);
+  };
+
+  const handleToggleFavorite = (diaryId: number | string) => {
+    // API 연결 시: await axios.patch(...)
+    setDiaries((prev) =>
+      prev.map((d) =>
+        d.id === diaryId ? { ...d, isFavorite: !d.isFavorite } : d
+      )
+    );
+    setSelectedDiary((prev) =>
+      prev ? { ...prev, isFavorite: !prev.isFavorite } : null
+    );
+  };
+
+  const handleSendDiary = (diaryId: number | string) => {
+    console.log(`${diaryId}번 구슬 보내기`);
+    // 친구 선택 모달/화면 연결
+  };
+
   const prevPlanet = () => {
     if (currentIndex > 0) setCurrentIndex(currentIndex - 1);
   };
@@ -76,14 +102,9 @@ export default function HomeScreen() {
       setCurrentIndex(currentIndex + 1);
   };
 
-  const handleBubblePress = (diary: any) => {
+  const handleBubblePress = (diary: DiaryData) => {
     setSelectedDiary(diary);
     setDiaryModalOpen(true);
-  };
-
-  const closeDiaryModal = () => {
-    setDiaryModalOpen(false);
-    setSelectedDiary(null);
   };
 
   const currentPlanet = DUMMY_PLANETS[currentIndex];
@@ -184,7 +205,7 @@ export default function HomeScreen() {
                   style={{ marginRight: 12 }}
                 >
                   <Image
-                    source={(EMOTION_IMAGES as any)[item.emotion]}
+                    source={(EMOTION_IMAGES as any)[item.emotion || "sad"]}
                     style={{ width: 55, height: 55 }}
                     resizeMode="contain"
                   />
@@ -197,9 +218,12 @@ export default function HomeScreen() {
 
       <DiaryPopup
         isVisible={diaryModalOpen}
-        onClose={closeDiaryModal}
+        onClose={() => setDiaryModalOpen(false)}
         data={selectedDiary}
         isReceived={false}
+        onDelete={handleDeleteDiary}
+        onFavorite={handleToggleFavorite}
+        onSend={handleSendDiary}
       />
     </SafeAreaView>
   );

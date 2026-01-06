@@ -5,36 +5,19 @@ import {
   TouchableOpacity,
   Image,
   FlatList,
-  Modal,
-  Pressable,
-  ImageBackground,
-  ScrollView,
   Dimensions,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import CustomHeader from "@/src/components/ui/CustomHeader";
 import { LeftArrowIcon } from "@/src/components/icons";
 import { SafeAreaView } from "react-native-safe-area-context";
-import DiaryPopup from "@/src/components/ui/DiaryPopup";
+import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
 
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const MODAL_WIDTH = SCREEN_WIDTH * 0.85;
-const IMAGE_ASPECT_RATIO = 330 / 467;
+type AlarmItem =
+  | { type: "friend_request"; name: string; message: string; id: number } // 친구 요청일 때
+  | (DiaryData & { type: "item_received"; name: string; message: string }); // 일기 수신일 때
 
-type NotificationItem = {
-  id: number;
-  type: "friend_request" | "item_received";
-  name: string;
-  message: string;
-  // 아래 속성들은 type이 "item_received"일 때만 존재하므로 '?'를 붙임.
-  content?: string;
-  diaryImage?: any;
-  from?: string;
-  date?: string;
-  time?: string;
-};
-
-const INITIAL_ALARM_DATA: NotificationItem[] = [
+const INITIAL_ALARM_DATA: AlarmItem[] = [
   {
     id: 1,
     type: "friend_request",
@@ -47,10 +30,10 @@ const INITIAL_ALARM_DATA: NotificationItem[] = [
     name: "장호빈",
     message: "님이 일기 구슬을 보냈어요.",
     content: "와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네 ㅋㅋ",
-    diaryImage: null,
     from: "호빈이",
     date: "2025. 11. 7. MON",
     time: "8:25 PM",
+    emotion: "happy",
   },
   {
     id: 3,
@@ -59,47 +42,46 @@ const INITIAL_ALARM_DATA: NotificationItem[] = [
     message: "님이 일기 구슬을 보냈어요.",
     content:
       "오늘은 날씨가 너무 좋아서 산책을 다녀왔어. 너도 오늘 하루 즐겁게 보냈니? 다음에 같이 가자!",
-    diaryImage: null,
     from: "서연이",
     date: "2025. 11. 8. TUE",
     time: "2:10 PM",
+    emotion: "sad",
   },
 ];
 
 export default function AlarmScreen() {
   const navigation = useNavigation();
   const [notifications, setNotifications] = useState(INITIAL_ALARM_DATA);
-  const [clickedId, setClickedId] = useState<number | null>(null);
+  const [clickedId, setClickedId] = useState<number | string | null>(null);
   const [diaryModalOpen, setDiaryModalOpen] = useState(false);
-  const [selectedDiary, setSelectedDiary] = useState<NotificationItem | null>(
-    null
-  );
-  const [isImageLoaded, setIsImageLoaded] = useState(false);
+  const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
 
   const closeDiaryModal = () => {
     setDiaryModalOpen(false);
     setSelectedDiary(null);
-    setIsImageLoaded(false);
   };
 
-  const removeNotification = (id: number) => {
+  const removeNotification = (id: number | string) => {
     setNotifications((prev) => prev.filter((n) => n.id !== id));
   };
 
-  const handleAlarmClick = (item: NotificationItem) => {
+  const handleAlarmClick = (item: AlarmItem) => {
     setClickedId(item.id);
 
     if (item.type === "item_received") {
       setSelectedDiary(item);
       setDiaryModalOpen(true);
+
+      setTimeout(() => removeNotification(item.id), 100);
     } else {
-      setTimeout(() => removeNotification(item.id), 300);
+      // 친구 요청 화면으로 이동해야함
+      setTimeout(() => removeNotification(item.id), 100);
     }
 
-    setTimeout(() => setClickedId(null), 300);
+    setTimeout(() => setClickedId(null), 100);
   };
 
-  const renderItem = ({ item }: { item: NotificationItem }) => {
+  const renderItem = ({ item }: { item: AlarmItem }) => {
     const isClicked = clickedId === item.id;
     return (
       <TouchableOpacity
@@ -131,17 +113,7 @@ export default function AlarmScreen() {
       <DiaryPopup
         isVisible={diaryModalOpen}
         onClose={closeDiaryModal}
-        data={
-          selectedDiary && selectedDiary.type === "item_received"
-            ? {
-                date: selectedDiary.date || "",
-                time: selectedDiary.time || "",
-                content: selectedDiary.content || "",
-                from: selectedDiary.from || "",
-                diaryImage: selectedDiary.diaryImage,
-              }
-            : null
-        }
+        data={selectedDiary}
         isReceived={true}
       />
 
@@ -156,7 +128,7 @@ export default function AlarmScreen() {
           data={notifications}
           keyExtractor={(item) => item.id.toString()}
           renderItem={renderItem}
-          contentContainerClassName="pb-5"
+          contentContainerStyle={{ paddingBottom: 20 }}
         />
       ) : (
         <View className="flex-1 items-center justify-center">

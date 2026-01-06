@@ -16,26 +16,35 @@ const MODAL_WIDTH = SCREEN_WIDTH * 0.85;
 const IMAGE_ASPECT_RATIO = 330 / 467;
 
 export interface DiaryData {
+  id: number | string;
   date: string;
   time: string;
   content: string;
-  from?: string; 
-  diaryImage?: any; 
+  emotion?: string;
+  from?: string;
+  diaryImage?: any;
+  isFavorite?: boolean;
 }
 
-interface DiaryModalProps {
+interface DiaryPopupProps {
   isVisible: boolean;
   onClose: () => void;
   data: DiaryData | null;
-  isReceived?: boolean; 
+  isReceived?: boolean; // 받은 일기인지 여부
+  onDelete?: (id: number | string) => void;
+  onFavorite?: (id: number | string) => void;
+  onSend?: (id: number | string) => void;
 }
 
-export default function DiaryModal({
+export default function DiaryPopup({
   isVisible,
   onClose,
   data,
   isReceived = false,
-}: DiaryModalProps) {
+  onDelete,
+  onFavorite,
+  onSend,
+}: DiaryPopupProps) {
   const [isBgLoaded, setIsBgLoaded] = useState(false);
 
   if (!data) return null;
@@ -90,7 +99,7 @@ export default function DiaryModal({
               />
             </TouchableOpacity>
 
-            {/* 3. 본문 영역 (텍스트 + 이미지) */}
+            {/* 3. 본문 영역 */}
             <View className="absolute top-[18%] left-[16%] right-[16%] bottom-[16%]">
               <ScrollView showsVerticalScrollIndicator={false}>
                 <Text className="text-[14px] text-[#111] leading-[24px]">
@@ -113,14 +122,48 @@ export default function DiaryModal({
               </ScrollView>
             </View>
 
-            {/* 4. 푸터: 받은 일기일 때만 FROM 표시 */}
-            {isReceived && data.from && (
-              <View className="absolute bottom-[5%] right-[7%]">
-                <Text className="text-[15px] font-semibold text-[#111]">
-                  FROM. {data.from}
-                </Text>
-              </View>
-            )}
+            {/* 4. 푸터 영역 (조건부 렌더링) */}
+            <View className="absolute bottom-[5%] left-[7%] right-[7%] items-center">
+              {isReceived ? (
+                /* 친구 일기일 경우: 기존 우측 하단 FROM 표시 */
+                <View className="w-full items-end">
+                  <Text className="text-[15px] font-semibold text-[#111]">
+                    FROM. {data.from}
+                  </Text>
+                </View>
+              ) : (
+                /* 내 일기일 경우: 중앙 정렬된 아이콘 버튼 그룹 */
+                <View className="flex-row items-center justify-center gap-x-8">
+                  <TouchableOpacity onPress={() => onFavorite?.(data.id)}>
+                    <Image
+                      source={
+                        data.isFavorite
+                          ? require("@/src/assets/img/heart_fill.png")
+                          : require("@/src/assets/img/heart_empty.png")
+                      }
+                      style={{ width: 24, height: 24 }}
+                      resizeMode="contain"
+                    />
+                  </TouchableOpacity>
+
+                  <TouchableOpacity onPress={() => onDelete?.(data.id)}>
+                    <Image
+                      source={require("@/src/assets/img/diary_trash.png")}
+                      style={{ width: 24, height: 24 }}
+                      resizeMode="contain"
+                    />
+                  </TouchableOpacity>
+
+                  <TouchableOpacity onPress={() => onSend?.(data.id)}>
+                    <Image
+                      source={require("@/src/assets/img/send.png")}
+                      style={{ width: 24, height: 24 }}
+                      resizeMode="contain"
+                    />
+                  </TouchableOpacity>
+                </View>
+              )}
+            </View>
           </ImageBackground>
         </View>
       </View>
