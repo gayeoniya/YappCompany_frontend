@@ -7,23 +7,37 @@ import {
   Image,
   Alert,
   ActivityIndicator,
+  KeyboardAvoidingView,
+  ScrollView,
+  TouchableWithoutFeedback,
+  Keyboard,
+  Platform,
+  Pressable,
 } from "react-native";
+import AntDesign from '@expo/vector-icons/AntDesign';
 import * as ImagePicker from "expo-image-picker";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "../navigation/types";
+import api from "../api/api";
+import { useAuth } from "../context/AuthProvider";
+import { processFontWeight } from "react-native-reanimated/lib/typescript/css/native";
 
 export default function Register() {
-  const navigation =
-    useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+
+  const { login } = useAuth();
 
   const route = useRoute<RouteProp<RootStackParamList, "Register">>();
   const registrationToken = route.params?.registrationToken;
 
+  const initialEmail = route.params?.email || "";
+  const initialProfileImg = route.params?.profileImg || null;
+
   const [nickname, setNickname] = useState("");
   const [userId, setUserId] = useState("");
   const [intro, setIntro] = useState("");
-  const [profileImage, setProfileImage] = useState<string | null>(null);
+  const [profileImage, setProfileImage] = useState<string | null>(initialProfileImg);
 
   const [loading, setLoading] = useState(false);
 
@@ -54,7 +68,7 @@ export default function Register() {
       formData.append("intro", intro);
 
       // 2. 이미지 데이터 추가 (있는 경우만)
-      if (profileImage) {
+      if (profileImage && profileImage !== initialProfileImg) {
         const filename = profileImage.split("/").pop();
         const match = /\.(\w+)$/.exec(filename || "");
         const type = match ? `image/${match[1]}` : `image/jpeg`;
@@ -68,116 +82,120 @@ export default function Register() {
       }
 
       // 3. API 호출
-      const response = await fetch("http://43.201.98.107:8000/auth/register", {
-        method: "POST",
-        body: formData,
+      const response = await api.post("/auth/register", formData, {
         headers: {
           Accept: "application/json",
         },
+        // transformRequest를 추가해서 Axios가 FormData를 건드리지 않게 합니다.
+        transformRequest: (data, headers) => {
+            return data;
+        },
       });
 
-      if (response.status === 200) {
-        console.log("성공", "회원가입이 완료되었습니다.");
-        navigation.replace("Main"); // 성공 시 메인으로 이동
-      } else {
-        const errorData = await response.json();
-        console.log("서버 응답 에러 전체:", JSON.stringify(errorData, null, 2));
-        const errorMessage =
-          typeof errorData.detail === "string"
-            ? errorData.detail
-            : errorData.detail?.[0]?.msg || "회원가입 중 오류가 발생했습니다.";
-
-        Alert.alert("실패", errorMessage);
-      }
-    } catch (error) {
+      console.log("성공", "회원가입이 완료되었습니다.");
+      await login(response.data.access_token);
+    } catch (error: any) {
       console.error("Register Error:", error);
-      console.log("오류", "서버와 통신할 수 없습니다.");
+
+      // Axios 에러 메시지 추출
+      const errorData = error.response?.data;
+      const errorMessage =
+        typeof errorData?.detail === "string"
+          ? errorData.detail
+          : errorData?.detail?.[0]?.msg || "회원가입 중 오류가 발생했습니다.";
+
+      Alert.alert("실패", errorMessage);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <View className="flex-1 bg-white px-6 pt-12">
-      {/* 뒤로가기 */}
-      <TouchableOpacity
-        onPress={() => navigation.navigate("Login")}
-        className="w-10 h-10 justify-center"
-      >
-        <Image
-          source={require("@/src/assets/img/go_back.png")}
-          className="w-6 h-6"
-          resizeMode="contain"
-        />
-      </TouchableOpacity>
+    // 키보드 화면 가림 방지
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} className="flex-1 bg-white">
+        {/* 빈 배경 터치 시 키보드 내림 */}
+        <Pressable 
+          className="flex-1 px-6 pt-12 pb-10"
+          onPress={Keyboard.dismiss}>
+          <View className="flex-1 bg-white">
+            {/* 뒤로가기 */}
+            <TouchableOpacity onPress={() => navigation.navigate("Login")} className="w-10 h-10 justify-center">
+              <Image source={require("@/src/assets/img/go_back.png")} className="w-6 h-6" resizeMode="contain" />
+            </TouchableOpacity>
 
-      {/* 로고 */}
-      <View className="items-center mt-6 mb-10">
-        <Image
-          source={require("@/src/assets/img/logo_puple.png")}
-          className="w-32 h-10"
-          resizeMode="contain"
-        />
-      </View>
+            {/* 로고 */}
+            <View className="items-center mt-6 mb-10">
+              <Image source={require("@/src/assets/img/logo_puple.png")} className="w-32 h-10" resizeMode="contain" />
+            </View>
+            {/* 스크롤 및 터치 유지 설정 */}
+            <ScrollView
+              contentContainerStyle={{ flexGrow: 1 }}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={true}
+            >
+            {/* 프로필 이미지 */}
+            {/*<Text className="text-[16px] font-semibold mb-2 text-center">프로필 사진</Text>*/}
+            <TouchableOpacity
+              onPress={pickImage}
+              className=" rounded-xl h-28 items-center justify-center mb-8"
+            >
+              {profileImage ? (
+                <Image source={{ uri: profileImage }} className="border-2 border-[#5B5F9D] w-24 h-24 rounded-full" />
+              ) : (
+                <View
+                className="border-2 border-[#5B5F9D] w-24 h-24 rounded-full bg-gray-100 justify-center items-center"
+                >
+                <AntDesign name="camera" size={24} color="gray" />
+                </View>
+              )}
+            </TouchableOpacity>
+            {/* 닉네임 */}
+            <Text className="text-[16px] font-semibold mb-2">닉네임을 설정해주세요</Text>
+            <View
+              className="border-2 border-[#5B5F9D] rounded-xl px-4 py-3 mb-6">
+              <Text
+              className="py-1"
+              >닉네임</Text>
+              <TextInput
+                value={nickname}
+                onChangeText={setNickname}
+                placeholder="닉네임을 입력해주세요"
+                />
+            </View>
 
-      {/* 닉네임 */}
-      <Text className="text-[16px] font-semibold mb-2">
-        닉네임을 설정해주세요
-      </Text>
-      <TextInput
-        value={nickname}
-        onChangeText={setNickname}
-        placeholder="닉네임을 입력해주세요"
-        className="border-2 border-[#5B5F9D] rounded-xl px-4 py-3 mb-6"
-      />
+            {/* ID */}
+            <Text className="text-[16px] font-semibold mb-2">ID를 설정해주세요</Text>
+            <TextInput
+              value={userId}
+              onChangeText={setUserId}
+              placeholder="ID를 입력해주세요"
+              className="border-2 border-[#C8C9E8] rounded-xl px-4 py-3 mb-6"
+            />
 
-      {/* ID */}
-      <Text className="text-[16px] font-semibold mb-2">ID를 설정해주세요</Text>
-      <TextInput
-        value={userId}
-        onChangeText={setUserId}
-        placeholder="ID를 입력해주세요"
-        className="border-2 border-[#C8C9E8] rounded-xl px-4 py-3 mb-6"
-      />
+            {/* 자기소개 */}
+            <Text className="text-[16px] font-semibold mb-2">자기소개</Text>
+            <TextInput
+              value={intro}
+              onChangeText={setIntro}
+              placeholder="자기소개를 입력해주세요"
+              multiline
+              numberOfLines={4}
+              textAlignVertical="top"
+              className="border-2 border-[#C8C9E8] rounded-xl px-4 py-3 mb-6 h-28"
+            />
 
-      {/* 자기소개 */}
-      <Text className="text-[16px] font-semibold mb-2">자기소개</Text>
-      <TextInput
-        value={intro}
-        onChangeText={setIntro}
-        placeholder="자기소개를 입력해주세요"
-        multiline
-        numberOfLines={4}
-        textAlignVertical="top"
-        className="border-2 border-[#C8C9E8] rounded-xl px-4 py-3 mb-6 h-28"
-      />
 
-      {/* 프로필 이미지 */}
-      <Text className="text-[16px] font-semibold mb-2">프로필 사진</Text>
-      <TouchableOpacity
-        onPress={pickImage}
-        className="border-2 border-dashed border-[#C8C9E8] rounded-xl h-28 items-center justify-center mb-8"
-      >
-        {profileImage ? (
-          <Image
-            source={{ uri: profileImage }}
-            className="w-24 h-24 rounded-full"
-          />
-        ) : (
-          <Text className="text-gray-400">사진을 선택해주세요</Text>
-        )}
-      </TouchableOpacity>
-
-      {/* 완료 버튼 */}
-      <TouchableOpacity
-        disabled={isDisabled}
-        onPress={handleRegister}
-        className={`h-14 rounded-xl items-center justify-center ${
-          isDisabled ? "bg-gray-300" : "bg-[#5B5F9D]"
-        }`}
-      >
-        <Text className="text-white text-[16px] font-semibold">완료</Text>
-      </TouchableOpacity>
-    </View>
+            {/* 완료 버튼 */}
+            <TouchableOpacity
+              disabled={isDisabled}
+              onPress={handleRegister}
+              className={`h-14 rounded-xl items-center justify-center ${isDisabled ? "bg-gray-300" : "bg-[#5B5F9D]"}`}
+            >
+              <Text className="text-white text-[16px] font-semibold">완료</Text>
+            </TouchableOpacity>
+          </ScrollView>
+          </View>
+        </Pressable>
+    </KeyboardAvoidingView>
   );
 }

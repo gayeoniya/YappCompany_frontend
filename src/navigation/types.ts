@@ -5,9 +5,14 @@ export type RootStackParamList = {
   SignUp: {
     registration_token: string; // 필수 (아까 202 응답받은 토큰)
     email?: string; // 선택 (이메일 미리 채우기용)
+    profileImg?: string;
   };
   Main: undefined;
-  Register: { registrationToken: string | string[] | undefined };
+  Register: { 
+    registrationToken: string | string[] | undefined,
+    email?: string;
+    profileImg?: string;
+  };
   Upload: undefined;
   Alarm: undefined;
   PlanetDetail: { planetId: number; planetName: string };

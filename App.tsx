@@ -10,7 +10,6 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { RootStackParamList } from "./src/navigation/types";
 import MainTabScreen from "./src/screens/MainTabScreen";
 import LoginScreen from "./src/screens/LoginScreen";
-import SignUpScreen from "./src/screens/SignUpScreen";
 import UploadScreen from "./src/screens/upload/UploadScreen";
 import AddPlanetScreen from "./src/screens/home/AddPlanetScreen";
 import AlarmScreen from "./src/screens/home/AlarmScreen";
@@ -23,6 +22,7 @@ import Register from "./src/screens/Register";
 import "@/global.css";
 import { ProfileProvider } from "./src/context/ProfileContext";
 import { AuthProvider, useAuth } from "./src/context/AuthProvider";
+import HomeScreen from "./src/screens/home/HomeScreen";
 //import { ActivityIndicator } from "react-native/types_generated/index";
 
 cssInterop(LinearGradient, { className: "style" });
@@ -92,7 +92,6 @@ function RootStack() {
           // userInfo가 없으면 이 화면들만 보임
           <Stack.Group>
             <Stack.Screen name="Login" component={LoginScreen} />
-            <Stack.Screen name="SignUp" component={SignUpScreen} />
             <Stack.Screen
               name="Register"
               component={Register}
