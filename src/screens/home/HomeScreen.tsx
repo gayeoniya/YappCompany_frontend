@@ -144,7 +144,7 @@ export default function HomeScreen() {
                 navigation.navigate("PlanetDetail", {
                   planetId: currentPlanet.id,
                   planetName: currentPlanet.name,
-                  planetImage: currentPlanet.image
+                  planetImage: currentPlanet.image,
                 })
               }
             >
@@ -255,9 +255,9 @@ export default function HomeScreen() {
                   />
                 </TouchableOpacity>
 
-                <View className="absolute top-[14%] left-[11%] right-[11%] bottom-[16%]">
+                <View className="absolute top-[18%] left-[16%] right-[16%] bottom-[16%]">
                   <ScrollView showsVerticalScrollIndicator={false}>
-                    <Text className="text-[15px] text-[#111] leading-[24px]">
+                    <Text className="text-[14px] text-[#111] leading-[24px]">
                       {selectedDiary.content}
                     </Text>
                   </ScrollView>

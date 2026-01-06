@@ -27,7 +27,7 @@ const MODAL_WIDTH = SCREEN_WIDTH * 0.85;
 const IMAGE_ASPECT_RATIO = 330 / 467;
 
 // 디폴트 섬(즐겨찾기)의 ID를 정의합니다 (백엔드랑 연결할 때 정해야함)
-// 백엔드랑 아이디 정해서 -> 디폴트 섬 이름, 사진 고정시키기 추가로 하기 
+// 백엔드랑 아이디 정해서 -> 디폴트 섬 이름, 사진 고정시키기 추가로 하기
 const DEFAULT_PLANET_ID = 1;
 
 const TEST_BUBBLES = Array.from({ length: 13 }, (_, i) => ({ id: i }));
@@ -201,9 +201,9 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
                   resizeMode="contain"
                 />
               </TouchableOpacity>
-              <View className="absolute top-[14%] left-[11%] right-[11%] bottom-[16%]">
+              <View className="absolute top-[18%] left-[16%] right-[16%] bottom-[16%]">
                 <ScrollView showsVerticalScrollIndicator={false}>
-                  <Text className="text-[15px] text-[#111] leading-[24px]">
+                  <Text className="text-[14px] text-[#111] leading-[24px]">
                     와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
                     ㅋㅋ...
                   </Text>
