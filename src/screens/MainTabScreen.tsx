@@ -5,11 +5,18 @@ import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import clsx from "clsx";
 
-import HomeScreen from "./HomeScreen";
-import CalendarScreen from "./CalendarScreen";
-import UploadScreen from "./UploadScreen";
-import FriendScreen from "./FriendScreen";
-import MyPageScreen from "./MyPageScreen";
+import {
+  LogoIcon,
+  BellIcon,
+  PlusPlanetIcon,
+  SettingIcon,
+} from "@/src/components/icons";
+
+import HomeScreen from "./home/HomeScreen";
+import CalendarScreen from "./calendar/CalendarScreen";
+import UploadScreen from "./upload/UploadScreen";
+import FriendScreen from "./friend/FriendScreen";
+import MyPageScreen from "./mypage/MyPageScreen";
 
 import {
   MainIcon,
