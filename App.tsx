@@ -47,16 +47,6 @@ function RootStack() {
         initialRouteName="Login"
         screenOptions={{ headerShown: false }}
       >
-        <Stack.Screen name="Main" component={MainTabScreen} />
-        <Stack.Screen
-          name="Upload"
-          component={UploadNavigator}
-          options={{
-            headerShown: false,
-            presentation: "fullScreenModal",
-            gestureEnabled: false,
-          }}
-        />
         {userInfo ? (
           // 로그인 상태일 때 (Main 그룹)
           // userInfo가 있으면 이 화면들만 랜더링됨 -> 로그인 화면으로 뒤로가기 불가
