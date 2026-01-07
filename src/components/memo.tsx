@@ -37,8 +37,34 @@ const MemoCard: React.FC<MemoCardProps> = ({
 
   const getMemoImage = (id: number) => {
     const memoImages: { [key: number]: any } = {
-      0: require("../assets/memo/happy.png"),
-      // ... (이미지 매핑 동일)
+      0: require("../assets/memo/기쁨.png"),
+      1: require("../assets/memo/슬픔.png"),
+      2: require("../assets/memo/웃김.png"),
+      3: require("../assets/memo/화남.png"),
+      4: require("../assets/memo/불안.png"),
+      5: require("../assets/memo/설렘.png"),
+      6: require("../assets/memo/놀람.png"),
+      7: require("../assets/memo/기쁨슬픔.png"),
+      8: require("../assets/memo/기쁨웃김.png"),
+      9: require("../assets/memo/기쁨화남.png"),
+      10: require("../assets/memo/기쁨불안.png"),
+      11: require("../assets/memo/기쁨설렘.png"),
+      12: require("../assets/memo/기쁨놀람.png"),
+      13: require("../assets/memo/슬픔웃김.png"),
+      14: require("../assets/memo/슬픔화남.png"),
+      15: require("../assets/memo/슬픔불안.png"),
+      16: require("../assets/memo/슬픔설렘.png"),
+      17: require("../assets/memo/슬픔놀람.png"),
+      18: require("../assets/memo/웃김화남.png"),
+      19: require("../assets/memo/웃김불안.png"),
+      20: require("../assets/memo/웃김설렘.png"),
+      21: require("../assets/memo/웃김놀람.png"),
+      22: require("../assets/memo/화남불안.png"),
+      23: require("../assets/memo/화남설렘.png"),
+      24: require("../assets/memo/화남놀람.png"),
+      25: require("../assets/memo/불안설렘.png"),
+      26: require("../assets/memo/불안놀람.png"),
+      27: require("../assets/memo/설렘놀람.png"),      
     };
     return memoImages[id] || memoImages[0];
   };
