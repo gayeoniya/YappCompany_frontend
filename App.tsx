@@ -48,7 +48,6 @@ function RootStack() {
         screenOptions={{ headerShown: false }}
       >
         <Stack.Screen name="Main" component={MainTabScreen} />
-        <Stack.Screen name="Login" component={LoginScreen} />
         <Stack.Screen
           name="Upload"
           component={UploadNavigator}
