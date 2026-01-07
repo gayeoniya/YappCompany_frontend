@@ -29,6 +29,7 @@ export type RootStackParamList = {
         planetId?: number;
         currentName?: string;
         currentImageId?: number;
+        disableNameEdit?: boolean;
       }
     | undefined;
 

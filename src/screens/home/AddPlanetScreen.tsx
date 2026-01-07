@@ -18,11 +18,13 @@ import {
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { RootStackParamList } from "../../navigation/types";
 import { PLANET_OPTIONS, getPlanetDesign } from "@/src/constants/planet";
+import api from "@/src/api/api";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const scale = (size: number) => (SCREEN_WIDTH / 390) * size;
 
 const SHADOW_IMAGE = require("@/src/assets/img/shadow.png");
+const apiUrl = process.env.EXPO_PUBLIC_API_URL;
 
 export default function AddPlanetScreen() {
   const navigation = useNavigation<any>();
@@ -42,10 +44,11 @@ export default function AddPlanetScreen() {
     const fetchOwnedPlanets = async () => {
       try {
         setIsFetching(true);
-        // [API] const response = await axios.get("/api/planets/owned-ids");
-        setOwnedPlanetIds([5]); // 테스트 데이터
+        const response = await api.get("/planet/getMyPlanets");
+        const ownedImage = response.data.map((planet: any) => planet.image);
+        setOwnedPlanetIds(ownedImage);
       } catch (error) {
-        console.error("사용 현황 로드 실패", error);
+        console.error("사용 현황 행성 로드 실패", error);
       } finally {
         setIsFetching(false);
       }
@@ -63,16 +66,23 @@ export default function AddPlanetScreen() {
     setIsLoading(true);
     try {
       if (isEdit) {
-        // [API] await axios.patch(`/api/planets/${route.params.planetId}`, { name: planetName, typeId: selectedPlanetId });
-        navigation.navigate("PlanetDetail", {
-          planetId: route.params?.planetId,
-          planetName: planetName,
-          planetImage: getPlanetDesign(selectedPlanetId).source, // ID로 소스 찾기
-          shouldRefresh: true,
+        const planetId = route.params?.planetId;
+
+        if (!planetId) {
+          Alert.alert("오류", "행성 ID를 찾을 수 없습니다.");
+          return;
+        }
+        await api.patch(`/planet/updatePlanet/${planetId}`, {
+          name: planetName,
+          image: selectedPlanetId,
         });
+        navigation.goBack();
       } else {
-        // [API] await axios.post("/api/planets", { name: planetName, typeId: selectedPlanetId });
-        navigation.navigate("Main", { shouldRefresh: true });
+        await api.post("/planet/create", {
+          name: planetName,
+          image: selectedPlanetId,
+        });
+        navigation.goBack();
       }
     } catch (error) {
       Alert.alert("오류", "저장에 실패했습니다.");
@@ -98,66 +108,76 @@ export default function AddPlanetScreen() {
             <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
               <View>
                 <Text style={styles.sectionTitle}>
-                  {isEdit ? "이름 수정" : "이름 설정"}
+                  {isEdit
+                    ? "행성 이름을 수정해주세요"
+                    : "행성 이름을 설정해주세요"}
                 </Text>
                 <TextInput
                   style={styles.input}
-                  placeholder="행성 이름 입력"
+                  placeholder="취미"
+                  placeholderTextColor="#B2B2B2"
                   value={planetName}
                   onChangeText={setPlanetName}
                   maxLength={12}
                 />
 
-                <Text style={styles.sectionTitle}>이미지 선택</Text>
+                <Text style={styles.sectionTitle}>
+                  원하는 행성 이미지를 선택해주세요
+                </Text>
                 <View style={styles.planetPickerContainer}>
                   {isFetching ? (
                     <ActivityIndicator color="#A29AE8" />
                   ) : (
                     <View style={styles.planetGrid}>
-                      {PLANET_OPTIONS.map((item) => {
-                        const isOwnedByOthers =
-                          ownedPlanetIds.includes(item.id) &&
-                          !(isEdit && item.id === route.params?.currentImageId);
-                        const isSelected = selectedPlanetId === item.id;
-                        const itemH = scale(80);
+                      {PLANET_OPTIONS
+                        // 1. id가 1인 항목을 필터링하여 제외합니다.
+                        .filter((item) => item.id !== 1)
+                        .map((item) => {
+                          const isOwnedByOthers =
+                            ownedPlanetIds.includes(item.id) &&
+                            !(
+                              isEdit && item.id === route.params?.currentImageId
+                            );
+                          const isSelected = selectedPlanetId === item.id;
+                          const itemH = scale(80);
 
-                        return (
-                          <TouchableOpacity
-                            key={item.id}
-                            onPress={() => setSelectedPlanetId(item.id)}
-                            disabled={isOwnedByOthers}
-                            style={[
-                              styles.planetItem,
-                              { opacity: isOwnedByOthers ? 0.3 : 1 },
-                            ]}
-                          >
-                            {isSelected && (
+                          return (
+                            <TouchableOpacity
+                              key={item.id}
+                              onPress={() => setSelectedPlanetId(item.id)}
+                              disabled={isOwnedByOthers}
+                              style={[
+                                styles.planetItem,
+                                { opacity: isOwnedByOthers ? 0.3 : 1 },
+                              ]}
+                            >
+                              {isSelected && (
+                                <Image
+                                  source={SHADOW_IMAGE}
+                                  style={[
+                                    styles.shadowImage,
+                                    {
+                                      width: scale(90),
+                                      height: itemH + scale(20),
+                                    },
+                                  ]}
+                                  resizeMode="contain"
+                                />
+                              )}
                               <Image
-                                source={SHADOW_IMAGE}
-                                style={[
-                                  styles.shadowImage,
-                                  {
-                                    width: scale(90),
-                                    height: itemH + scale(20),
-                                  },
-                                ]}
+                                source={item.source}
+                                style={{
+                                  height: itemH,
+                                  aspectRatio: item.aspectRatio,
+                                }}
                                 resizeMode="contain"
                               />
-                            )}
-                            <Image
-                              source={item.source}
-                              style={{
-                                height: itemH,
-                                aspectRatio: item.aspectRatio,
-                              }}
-                              resizeMode="contain"
-                            />
-                            {isOwnedByOthers && (
-                              <Text style={styles.ownedText}>보유 중</Text>
-                            )}
-                          </TouchableOpacity>
-                        );
-                      })}
+                              {isOwnedByOthers && (
+                                <Text style={styles.ownedText}>보유 중</Text>
+                              )}
+                            </TouchableOpacity>
+                          );
+                        })}
                     </View>
                   )}
                 </View>
@@ -204,7 +224,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     bottom: 0,
     width: "100%",
-    height: "75%",
+    height: "70%",
     paddingHorizontal: scale(28),
     paddingTop: scale(16),
     paddingBottom: scale(40),

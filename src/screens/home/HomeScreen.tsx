@@ -48,11 +48,12 @@ type PlanetUI = {
   isCore?: boolean;
 };
 
-const CORE_PLANET_ID = -1;
+const CORE_PLANET_ID = 1;
+const CORE_NAME = "즐겨찾기"; 
 
 const CORE_PLANET: PlanetUI = {
   id: CORE_PLANET_ID,
-  name: "즐겨찾기",
+  name: CORE_NAME,
   typeId: 1,
   design: getPlanetDesign(1),
   isCore: true,
@@ -79,20 +80,21 @@ export default function HomeScreen() {
       const list = Array.isArray(res.data) ? res.data : (res.data?.planets ?? []);
 
       const mappedPlanets: PlanetUI[] = list.map((p: any) => {
-        const id = p.planet_id ?? p.id;
-        const name = p.nickname ?? p.name ?? "행성";
-        const typeId = p.type_id ?? p.typeId ?? 1;
+        const isCore = p.id === CORE_PLANET_ID;
 
         return {
-          id,
-          name,
-          typeId,
-          design: getPlanetDesign(typeId),
-          isCore: false,
+          id: p.id,
+          name: isCore ? CORE_NAME : (p.nickname || "행성"),
+          typeId: p.typeId || 1,
+          design: getPlanetDesign(p.typeId || 1),
+          isCore,
         };
       });
 
-      const nextPlanets = [CORE_PLANET, ...mappedPlanets];
+      const hasCoreFromServer = mappedPlanets.some((p) => p.id === CORE_PLANET_ID);
+      const nextPlanets = hasCoreFromServer
+        ? mappedPlanets
+        : [CORE_PLANET, ...mappedPlanets];
 
       setPlanets(nextPlanets);
       setCurrentIndex((prev) => Math.min(prev, nextPlanets.length - 1));
@@ -191,7 +193,7 @@ export default function HomeScreen() {
                       planetId: currentPlanet.id,
                       typeId: currentPlanet.typeId ?? 1,
                       planetName: currentPlanet.name,
-                      isCore: !!currentPlanet.isCore,
+                      isCore: currentPlanet.id === CORE_PLANET_ID,
                       planetImage: currentPlanet.design.source,
                     })
                   }
