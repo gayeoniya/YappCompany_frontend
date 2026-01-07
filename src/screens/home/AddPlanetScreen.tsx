@@ -98,17 +98,22 @@ export default function AddPlanetScreen() {
             <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
               <View>
                 <Text style={styles.sectionTitle}>
-                  {isEdit ? "이름 수정" : "이름 설정"}
+                  {isEdit
+                    ? "행성 이름을 수정해주세요"
+                    : "행성 이름을 설정해주세요"}
                 </Text>
                 <TextInput
                   style={styles.input}
-                  placeholder="행성 이름 입력"
+                  placeholder="취미"
+                  placeholderTextColor="#B2B2B2"
                   value={planetName}
                   onChangeText={setPlanetName}
                   maxLength={12}
                 />
 
-                <Text style={styles.sectionTitle}>이미지 선택</Text>
+                <Text style={styles.sectionTitle}>
+                  원하는 행성 이미지를 선택해주세요
+                </Text>
                 <View style={styles.planetPickerContainer}>
                   {isFetching ? (
                     <ActivityIndicator color="#A29AE8" />
@@ -204,7 +209,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     bottom: 0,
     width: "100%",
-    height: "75%",
+    height: "70%",
     paddingHorizontal: scale(28),
     paddingTop: scale(16),
     paddingBottom: scale(40),
