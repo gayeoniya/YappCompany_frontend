@@ -20,6 +20,8 @@ import AlarmModal from "@/src/components/ui/AlarmModal";
 import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
 import { getPlanetDesign } from "@/src/constants/planet";
 
+import api from "@/src/api/api";
+
 type Props = NativeStackScreenProps<RootStackParamList, "PlanetDetail">;
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
@@ -40,9 +42,10 @@ const chunkArray = (arr: any[], size: number) => {
 
 export default function PlanetDetailScreen({ route, navigation }: Props) {
   const {
-    planetId = DEFAULT_PLANET_ID,
+    planetId,
     typeId = 1,
-    planetName = "즐겨찾기",
+    planetName = "담곰이",
+    isCore = false,
   } = route.params;
 
   const [currentPlanetName, setCurrentPlanetName] = useState(planetName);
@@ -70,41 +73,73 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
     }, [route.params])
   );
 
+  const toDiaryData = (m: any): DiaryData => {
+    const raw = m.created_at ?? m.createdAt ?? null;
+    const d = raw ? new Date(raw) : null;
+
+    const date = d
+      ? `${d.getFullYear()}. ${String(d.getMonth() + 1).padStart(2, "0")}. ${String(
+          d.getDate()
+        ).padStart(2, "0")}.`
+      : "";
+
+    const time = d
+      ? `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(
+          2,
+          "0"
+        )}`
+      : "";
+
+    return {
+      id: m.id,
+      date,
+      time,
+      content: m.content ?? "",
+      emotion: String(m.emotion ?? "1"),
+      isFavorite: !!m.is_core,
+    };
+  };
+
   /**
    * 3. 일기 목록 가져오기 (백엔드 연결 시뮬레이션)
    */
   const fetchDiaries = useCallback(async () => {
     try {
       setIsLoading(true);
-      // [API 실제 연결 시] const res = await axios.get(`/api/planets/${planetId}/diaries`);
 
-      const mockData: DiaryData[] = Array.from({ length: 13 }, (_, i) => {
-        const isFav = planetId === DEFAULT_PLANET_ID ? true : i % 3 === 0;
-        return {
-          id: `diary-${planetId}-${i}`,
-          date: "2025. 11. 7. MON",
-          time: "8:25 PM",
-          content:
-            planetId === DEFAULT_PLANET_ID
-              ? `즐겨찾기 된 ${i}번째 소중한 기록`
-              : `${currentPlanetName} 행성의 ${i}번째 기록`,
-          emotion: i % 3 === 0 ? "sad" : "anxious",
-          isFavorite: isFav,
-        };
-      });
-      setBubbles(mockData);
+      if (isCore) {
+        const res = await api.get("/memory/getCoreMemory");
+
+        // res.data가 배열이거나 {data: []} 형태일 수도 있으니 방어
+        const list = Array.isArray(res.data) ? res.data : (res.data?.data ?? []);
+        setBubbles(list.map(toDiaryData));
+        return;
+      }
+
+      // 일반 행성: 행성 상세에서 메모리 리스트 가져오기
+      const res = await api.get(`/planet/getEachPlanet/${planetId}`);
+
+      // 여기도 서버 응답 구조 방어
+      const memories =
+        res.data?.memories ??
+        res.data?.memory_list ??
+        res.data?.memoryList ??
+        res.data?.data?.memories ??
+        [];
+
+      setBubbles((Array.isArray(memories) ? memories : []).map(toDiaryData));
     } catch (error) {
       console.error("데이터 로딩 실패:", error);
+      setBubbles([]);
     } finally {
       setIsLoading(false);
     }
-  }, [planetId, currentPlanetName]);
+  }, [isCore, planetId]);
 
   useEffect(() => {
     fetchDiaries();
   }, [fetchDiaries]);
 
-  // 행성에서 구슬만 제거
   const handleLongPressBubble = (bubble: DiaryData) => {
     setBubbleToDelete(bubble);
     setIsBubbleDeleteVisible(true);
@@ -136,21 +171,28 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
 
   // 즐겨찾기(하트) 토글 로직
   const handleToggleFavorite = async (diaryId: number | string) => {
-    // [API 연결 시] await axios.patch(`/api/diaries/${diaryId}/favorite`);
-    if (planetId === DEFAULT_PLANET_ID) {
-      // 즐겨찾기 섬에서는 하트 해제 시 리스트에서 즉시 제거
-      setBubbles((prev) => prev.filter((b) => b.id !== diaryId));
-      setDiaryModalOpen(false);
-      setSelectedDiary(null);
-    } else {
-      setBubbles((prev) =>
-        prev.map((b) =>
-          b.id === diaryId ? { ...b, isFavorite: !b.isFavorite } : b
-        )
-      );
-      setSelectedDiary((prev) =>
-        prev ? { ...prev, isFavorite: !prev.isFavorite } : null
-      );
+    try {
+      await api.patch(`/memory/setCoreMemory/${diaryId}`); // ✅ 토글
+
+      if (isCore) {
+        // 코어 행성에서는 해제 시 리스트에서 즉시 제거
+        setBubbles((prev) => prev.filter((b) => b.id !== diaryId));
+        setDiaryModalOpen(false);
+        setSelectedDiary(null);
+      } else {
+        // 일반 행성에서는 UI만 토글(또는 코어 반영 위해 refetch 해도 됨)
+        setBubbles((prev) =>
+          prev.map((b) =>
+            b.id === diaryId ? { ...b, isFavorite: !b.isFavorite } : b
+          )
+        );
+        setSelectedDiary((prev) =>
+          prev ? { ...prev, isFavorite: !prev.isFavorite } : null
+        );
+      }
+    } catch (e) {
+      console.error(e);
+      Alert.alert("오류", "즐겨찾기 설정에 실패했습니다.");
     }
   };
 

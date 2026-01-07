@@ -19,6 +19,7 @@ export type RootStackParamList = {
     planetId: number;
     typeId: number;
     planetName: string;
+    isCore: boolean;
     planetImage: any;
     shouldRefresh?: boolean;
   };

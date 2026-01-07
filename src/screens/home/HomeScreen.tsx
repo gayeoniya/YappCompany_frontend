@@ -22,6 +22,8 @@ import { BellIcon, LogoIcon, PlusPlanetIcon } from "@/src/components/icons";
 import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
 import { getPlanetDesign } from "@/src/constants/planet";
 
+import api from "@/src/api/api";
+
 type Props = NativeStackScreenProps<RootStackParamList, "Main">;
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
@@ -32,18 +34,30 @@ const EMOTION_IMAGES = {
   anxious: require("@/src/assets/img/불안.png"),
 };
 
-interface PlanetResponse {
+type PlanetUI = {
   id: number;
-  nickname: string;
+  name: string;
   typeId: number;
-}
+  design: any;
+  isCore?: boolean;
+};
+
+const CORE_PLANET_ID = -1;
+
+const CORE_PLANET: PlanetUI = {
+  id: CORE_PLANET_ID,
+  name: "즐겨찾기",
+  typeId: 1,
+  design: getPlanetDesign(1),
+  isCore: true,
+};
 
 export default function HomeScreen() {
   const navigation = useNavigation<Props["navigation"]>();
   const route = useRoute<Props["route"]>();
 
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [planets, setPlanets] = useState<any[]>([]);
+  const [planets, setPlanets] = useState<PlanetUI[]>([CORE_PLANET]);
   const [diaries, setDiaries] = useState<DiaryData[]>([]);
   const [diaryModalOpen, setDiaryModalOpen] = useState(false);
   const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
@@ -54,29 +68,32 @@ export default function HomeScreen() {
    */
   const fetchHomeData = useCallback(async () => {
     try {
-      // [API] const res = await axios.get("/api/planets");
+      const res = await api.get("/planet/getMyPlanets");
 
-      // 3. resData에 타입을 명시해줍니다.
-      const resData: PlanetResponse[] = [];
+      const list = Array.isArray(res.data) ? res.data : res.data?.planets ?? [];
 
-      if (resData.length === 0) {
-        setPlanets([
-          {
-            id: 1,
-            name: "즐겨찾기",
-            design: getPlanetDesign(1),
-          },
-        ]);
-      } else {
-        const mappedPlanets = resData.map((p: PlanetResponse) => ({
-          id: p.id,
-          name: p.nickname || "즐겨찾기", // 초기값 설정
-          design: getPlanetDesign(p.typeId || 1), // 초기 이미지 ID 설정
-        }));
-        setPlanets(mappedPlanets);
-      }
+      const mappedPlanets: PlanetUI[] = list.map((p: any) => {
+        const id = p.planet_id ?? p.id;
+        const name = p.nickname ?? p.name ?? "행성";
+        const typeId = p.type_id ?? p.typeId ?? p.image ?? 1;
+
+        return {
+          id,
+          name,
+          typeId,
+          design: getPlanetDesign(typeId),
+          isCore: false,
+        };
+      });
+
+      const nextPlanets = [CORE_PLANET, ...mappedPlanets];
+
+      setPlanets(nextPlanets);
+      setCurrentIndex((prev) => Math.min(prev, nextPlanets.length - 1));
     } catch (error) {
       console.error(error);
+      setPlanets([CORE_PLANET]);
+      setCurrentIndex(0);
     }
   }, []);
 
@@ -166,8 +183,9 @@ export default function HomeScreen() {
                   onPress={() =>
                     navigation.navigate("PlanetDetail", {
                       planetId: currentPlanet.id,
-                      typeId: currentPlanet.typeId,
+                      typeId: currentPlanet.typeId ?? 1,
                       planetName: currentPlanet.name,
+                      isCore: !!currentPlanet.isCore,
                       planetImage: currentPlanet.design.source,
                     })
                   }

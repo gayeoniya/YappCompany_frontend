@@ -129,50 +129,55 @@ export default function AddPlanetScreen() {
                     <ActivityIndicator color="#A29AE8" />
                   ) : (
                     <View style={styles.planetGrid}>
-                      {PLANET_OPTIONS.map((item) => {
-                        const isOwnedByOthers =
-                          ownedPlanetIds.includes(item.id) &&
-                          !(isEdit && item.id === route.params?.currentImageId);
-                        const isSelected = selectedPlanetId === item.id;
-                        const itemH = scale(80);
+                      {PLANET_OPTIONS
+                        // 1. id가 1인 항목을 필터링하여 제외합니다.
+                        .filter((item) => item.id !== 1)
+                        .map((item) => {
+                          const isOwnedByOthers =
+                            ownedPlanetIds.includes(item.id) &&
+                            !(
+                              isEdit && item.id === route.params?.currentImageId
+                            );
+                          const isSelected = selectedPlanetId === item.id;
+                          const itemH = scale(80);
 
-                        return (
-                          <TouchableOpacity
-                            key={item.id}
-                            onPress={() => setSelectedPlanetId(item.id)}
-                            disabled={isOwnedByOthers}
-                            style={[
-                              styles.planetItem,
-                              { opacity: isOwnedByOthers ? 0.3 : 1 },
-                            ]}
-                          >
-                            {isSelected && (
+                          return (
+                            <TouchableOpacity
+                              key={item.id}
+                              onPress={() => setSelectedPlanetId(item.id)}
+                              disabled={isOwnedByOthers}
+                              style={[
+                                styles.planetItem,
+                                { opacity: isOwnedByOthers ? 0.3 : 1 },
+                              ]}
+                            >
+                              {isSelected && (
+                                <Image
+                                  source={SHADOW_IMAGE}
+                                  style={[
+                                    styles.shadowImage,
+                                    {
+                                      width: scale(90),
+                                      height: itemH + scale(20),
+                                    },
+                                  ]}
+                                  resizeMode="contain"
+                                />
+                              )}
                               <Image
-                                source={SHADOW_IMAGE}
-                                style={[
-                                  styles.shadowImage,
-                                  {
-                                    width: scale(90),
-                                    height: itemH + scale(20),
-                                  },
-                                ]}
+                                source={item.source}
+                                style={{
+                                  height: itemH,
+                                  aspectRatio: item.aspectRatio,
+                                }}
                                 resizeMode="contain"
                               />
-                            )}
-                            <Image
-                              source={item.source}
-                              style={{
-                                height: itemH,
-                                aspectRatio: item.aspectRatio,
-                              }}
-                              resizeMode="contain"
-                            />
-                            {isOwnedByOthers && (
-                              <Text style={styles.ownedText}>보유 중</Text>
-                            )}
-                          </TouchableOpacity>
-                        );
-                      })}
+                              {isOwnedByOthers && (
+                                <Text style={styles.ownedText}>보유 중</Text>
+                              )}
+                            </TouchableOpacity>
+                          );
+                        })}
                     </View>
                   )}
                 </View>
