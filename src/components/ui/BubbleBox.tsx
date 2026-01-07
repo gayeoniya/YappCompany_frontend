@@ -1,5 +1,7 @@
 import React from "react";
-import { View, StyleSheet, ViewStyle } from "react-native";
+import { View, StyleSheet, ViewStyle, Dimensions } from "react-native";
+
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
 interface BubbleBoxProps {
   children?: React.ReactNode;
@@ -22,12 +24,13 @@ export default function BubbleBox({
 const styles = StyleSheet.create({
   box: {
     borderRadius: 50,
-    width: 342,
+    width: "100%",
     height: 81,
     padding: 20,
     shadowColor: "#000",
     shadowOpacity: 0.06,
     shadowRadius: 10,
     elevation: 2,
+    justifyContent: "center",
   },
 });

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { View, ActivityIndicator } from "react-native"; // 로딩 화면용
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -15,16 +16,31 @@ import AlarmScreen from "./src/screens/home/AlarmScreen";
 import PlanetDetailScreen from "./src/screens/home/PlanetDetailScreen";
 import SettingScreen from "./src/screens/mypage/SettingScreen";
 import ChangeProfileScreen from "./src/screens/mypage/ChangeProfile";
+import Register from "./src/screens/Register";
 // import DiaryModalScreen from "./src/screens/DiaryModalScreen";
 
 import "@/global.css";
 import { ProfileProvider } from "./src/context/ProfileContext";
+import { AuthProvider, useAuth } from "./src/context/AuthProvider";
+import HomeScreen from "./src/screens/home/HomeScreen";
+//import { ActivityIndicator } from "react-native/types_generated/index";
 
 cssInterop(LinearGradient, { className: "style" });
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 function RootStack() {
+  const { userInfo, isLoading } = useAuth(); // 로그인 상태 감시
+
+  // 로딩 중이면 스플래시/로딩 화면 보여주기
+  if (isLoading) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <ActivityIndicator size="large" color="#ffffff" />
+      </View>
+    );
+  }
+
   return (
     <SafeAreaProvider>
       <Stack.Navigator
@@ -42,31 +58,58 @@ function RootStack() {
             gestureEnabled: false,
           }}
         />
+        {userInfo ? (
+          // 로그인 상태일 때 (Main 그룹)
+          // userInfo가 있으면 이 화면들만 랜더링됨 -> 로그인 화면으로 뒤로가기 불가
+          <Stack.Group>
+            <Stack.Screen name="Main" component={MainTabScreen} />
+            <Stack.Screen
+              name="Upload"
+              component={UploadScreen}
+              options={{
+                headerShown: false,
+                presentation: "fullScreenModal",
+                gestureEnabled: false,
+              }}
+            />
 
-        {/* 홈스크린 알림 / 행성 내용 / 행성추가 모달 */}
-        <Stack.Screen name="Alarm" component={AlarmScreen} />
-        <Stack.Screen name="PlanetDetail" component={PlanetDetailScreen} />
-        <Stack.Screen
-          name="PlanetAddModal"
-          component={AddPlanetScreen}
-          options={{
-            headerShown: false,
-            presentation: "transparentModal",
-            contentStyle: { backgroundColor: "transparent" },
-          }}
-        />
+            {/* 홈스크린 알림 / 행성 내용 / 행성추가 모달 */}
+            <Stack.Screen name="Alarm" component={AlarmScreen} />
+            <Stack.Screen name="PlanetDetail" component={PlanetDetailScreen} />
+            <Stack.Screen
+              name="PlanetAddModal"
+              component={AddPlanetScreen}
+              options={{
+                headerShown: false,
+                presentation: "transparentModal",
+                contentStyle: { backgroundColor: "transparent" },
+              }}
+            />
 
-        {/* 설정 화면 필요 모달*/}
-        <Stack.Screen
-          name="SettingScreen"
-          component={SettingScreen}
-          options={{ headerShown: false }}
-        />
-        <Stack.Screen
-          name="ChangeProfile"
-          component={ChangeProfileScreen}
-          options={{ headerShown: false }}
-        />
+            {/* 설정 화면 필요 모달*/}
+            <Stack.Screen
+              name="SettingScreen"
+              component={SettingScreen}
+              options={{ headerShown: false }}
+            />
+            <Stack.Screen
+              name="ChangeProfile"
+              component={ChangeProfileScreen}
+              options={{ headerShown: false }}
+            />
+          </Stack.Group>
+        ) : (
+          // 비로그인 상태일 때 (Auth 그룹)
+          // userInfo가 없으면 이 화면들만 보임
+          <Stack.Group>
+            <Stack.Screen name="Login" component={LoginScreen} />
+            <Stack.Screen
+              name="Register"
+              component={Register}
+              options={{ gestureEnabled: false }} // 회원가입 중 뒤로가기 제스처 방지 원할 시
+            />
+          </Stack.Group>
+        )}
       </Stack.Navigator>
     </SafeAreaProvider>
   );
@@ -75,11 +118,13 @@ function RootStack() {
 export default function App() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <ProfileProvider>
-        <NavigationContainer>
-          <RootStack />
-        </NavigationContainer>
-      </ProfileProvider>
+      <AuthProvider>
+        <ProfileProvider>
+          <NavigationContainer>
+            <RootStack />
+          </NavigationContainer>
+        </ProfileProvider>
+      </AuthProvider>
     </GestureHandlerRootView>
   );
 }
