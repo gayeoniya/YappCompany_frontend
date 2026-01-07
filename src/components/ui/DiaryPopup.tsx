@@ -140,7 +140,7 @@ export default function DiaryPopup({
                         // 디폴트 섬(planetId === 1)에서 보고 있다면 항상 채워진 하트 혹은
                         // 현재 데이터의 isFavorite 상태에 따라 결정
                         data.isFavorite
-                          ? require("@/src/assets/img/heart_fill.png")
+                          ? require("@/src/assets/img/heart_filled.png")
                           : require("@/src/assets/img/heart_empty.png")
                       }
                       style={{ width: 24, height: 24 }}
