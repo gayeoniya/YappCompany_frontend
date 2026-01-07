@@ -23,31 +23,31 @@ const scale = (size: number) => (SCREEN_WIDTH / 390) * size;
 
 const SHADOW_IMAGE = require("@/src/assets/img/shadow.png");
 
-// 행성 옵션
+// 행성 옵션(list) - id 로 이미지 백엔드 연결
 const PLANET_OPTIONS = [
   {
     id: 1,
-    source: require("@/src/assets/img/planet_img/행성1.png"),
+    source: require("@/src/assets/img/planet_img/planet_1.png"),
     size: { w: scale(107), h: scale(100) },
   },
   {
     id: 2,
-    source: require("@/src/assets/img/planet_img/행성2.png"),
+    source: require("@/src/assets/img/planet_img/planet_2.png"),
     size: { w: scale(119), h: scale(100) },
   },
   {
     id: 3,
-    source: require("@/src/assets/img/planet_img/행성3.png"),
+    source: require("@/src/assets/img/planet_img/planet_3.png"),
     size: { w: scale(106), h: scale(100) },
   },
   {
     id: 4,
-    source: require("@/src/assets/img/planet_img/행성4.png"),
+    source: require("@/src/assets/img/planet_img/planet_4.png"),
     size: { w: scale(86), h: scale(90) },
   },
   {
     id: 5,
-    source: require("@/src/assets/img/planet_img/행성5.png"),
+    source: require("@/src/assets/img/planet_img/planet_5.png"),
     size: { w: scale(125), h: scale(90) },
   },
 ];

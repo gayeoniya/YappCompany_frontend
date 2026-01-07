@@ -40,12 +40,12 @@ const INITIAL_PLANETS = [
   {
     id: 2,
     name: "농구",
-    image: require("@/src/assets/img/planet_img/행성2.png"),
+    image: require("@/src/assets/img/planet_img/planet_2.png"),
   },
   {
     id: 3,
     name: "축구",
-    image: require("@/src/assets/img/planet_img/행성1.png"),
+    image: require("@/src/assets/img/planet_img/planet_1.png"),
   },
 ];
 
@@ -93,7 +93,7 @@ export default function HomeScreen() {
   const fetchHomeData = useCallback(async () => {
     try {
       console.log("서버에서 최신 행성 및 일기 목록을 가져옵니다...");
-      // [API 연결 지점]
+      // [API 연결 지점] : 서버에서 행성 데이터 가져오기 
       // const planetRes = await axios.get("/api/planets");
       // setPlanets(planetRes.data);
       // const diaryRes = await axios.get("/api/diaries/today");
