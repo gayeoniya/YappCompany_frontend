@@ -11,6 +11,7 @@ import { RootStackParamList } from "./src/navigation/types";
 import MainTabScreen from "./src/screens/MainTabScreen";
 import LoginScreen from "./src/screens/LoginScreen";
 import UploadNavigator from "./src/screens/upload";
+import UploadScreen from "./src/screens/upload/UploadInputScreen";
 import AddPlanetScreen from "./src/screens/home/AddPlanetScreen";
 import AlarmScreen from "./src/screens/home/AlarmScreen";
 import PlanetDetailScreen from "./src/screens/home/PlanetDetailScreen";
