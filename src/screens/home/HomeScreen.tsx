@@ -49,7 +49,7 @@ type PlanetUI = {
 };
 
 const CORE_PLANET_ID = -1;
-const CORE_NAME = "즐겨찾기"; 
+const CORE_NAME = "즐겨찾기";
 
 const CORE_PLANET: PlanetUI = {
   id: CORE_PLANET_ID,
@@ -77,7 +77,7 @@ export default function HomeScreen() {
     try {
       const res = await api.get("/planet/getMyPlanets");
 
-      const list = Array.isArray(res.data) ? res.data : (res.data?.planets ?? []);
+      const list = Array.isArray(res.data) ? res.data : res.data?.planets ?? [];
 
       const mappedPlanets: PlanetUI[] = list.map((p: any) => {
         const isCore = p.id === CORE_PLANET_ID;
