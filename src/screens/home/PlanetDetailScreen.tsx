@@ -103,21 +103,12 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
     fetchDiaries();
   }, [fetchDiaries]);
 
-  // 행성에서만 일기를 삭제하는 걸로?
+  // 일기 자체 삭제 
   const handleDeleteDiary = async (diaryId: number | string) => {
-    try {
-      // 백엔드 연결
-      // 일기를 삭제하는 DELETE가 아니라, 행성 ID를 null로 바꾸는 PATCH 요청을 보냅니다.
-      // await axios.patch(`/api/diaries/${diaryId}`, { planetId: null });
-
-      setBubbles((prev) => prev.filter((b) => b.id !== diaryId));
-      setDiaryModalOpen(false);
-      setSelectedDiary(null);
-
-      console.log(`${diaryId}번 일기가 이 행성에서 제외되었습니다.`);
-    } catch (error) {
-      Alert.alert("오류", "행성에서 제외하지 못했습니다.");
-    }
+    // API 연결: await axios.delete(`/api/diaries/${diaryId}`);
+    setBubbles((prev) => prev.filter((b) => b.id !== diaryId));
+    setDiaryModalOpen(false);
+    setSelectedDiary(null);
   };
 
   const handleToggleFavorite = async (diaryId: number | string) => {
