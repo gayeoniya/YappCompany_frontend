@@ -7,7 +7,11 @@ import {
   Dimensions,
   ScrollView,
 } from "react-native";
-import { useNavigation, useRoute, useFocusEffect } from "@react-navigation/native"; // useFocusEffect, useRoute 추가
+import {
+  useNavigation,
+  useRoute,
+  useFocusEffect,
+} from "@react-navigation/native"; // useFocusEffect, useRoute 추가
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { SafeAreaView } from "react-native-safe-area-context";
 import BubbleBox from "@/src/components/ui/BubbleBox";
@@ -28,9 +32,21 @@ const EMOTION_IMAGES = {
 
 // 테스트용
 const INITIAL_PLANETS = [
-  { id: 1, name: "똥개", image: require("@/src/assets/img/행성5.png") },
-  { id: 2, name: "농구", image: require("@/src/assets/img/행성8.png") },
-  { id: 3, name: "축구", image: require("@/src/assets/img/행성9.png") },
+  {
+    id: 1,
+    name: "똥개",
+    image: require("@/src/assets/img/planet_img/default_planet.png"),
+  },
+  {
+    id: 2,
+    name: "농구",
+    image: require("@/src/assets/img/planet_img/행성2.png"),
+  },
+  {
+    id: 3,
+    name: "축구",
+    image: require("@/src/assets/img/planet_img/행성1.png"),
+  },
 ];
 
 const INITIAL_DIARIES: DiaryData[] = [
@@ -65,15 +81,15 @@ const INITIAL_DIARIES: DiaryData[] = [
 
 export default function HomeScreen() {
   const navigation = useNavigation<Props["navigation"]>();
-  const route = useRoute<Props["route"]>(); 
+  const route = useRoute<Props["route"]>();
 
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [planets, setPlanets] = useState(INITIAL_PLANETS); 
+  const [planets, setPlanets] = useState(INITIAL_PLANETS);
   const [diaries, setDiaries] = useState<DiaryData[]>(INITIAL_DIARIES);
   const [diaryModalOpen, setDiaryModalOpen] = useState(false);
   const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
 
-  // 백엔드 연결 부분 
+  // 백엔드 연결 부분
   const fetchHomeData = useCallback(async () => {
     try {
       console.log("서버에서 최신 행성 및 일기 목록을 가져옵니다...");
@@ -93,7 +109,7 @@ export default function HomeScreen() {
       // PlanetAddModal에서 navigate("Main", { shouldRefresh: true })를 보냈을 경우
       if (route.params?.shouldRefresh) {
         fetchHomeData();
-        
+
         // 처리 후 파라미터 초기화
         navigation.setParams({ shouldRefresh: false } as any);
       }
@@ -123,7 +139,7 @@ export default function HomeScreen() {
   };
 
   const handleSendDiary = (diaryId: number | string) => {
-    // 모달 화면 이동 처리 추가해야함 
+    // 모달 화면 이동 처리 추가해야함
     console.log(`${diaryId}번 구슬 보내기`);
   };
 
@@ -132,8 +148,7 @@ export default function HomeScreen() {
   };
 
   const nextPlanet = () => {
-    if (currentIndex < planets.length - 1)
-      setCurrentIndex(currentIndex + 1);
+    if (currentIndex < planets.length - 1) setCurrentIndex(currentIndex + 1);
   };
 
   const handleBubblePress = (diary: DiaryData) => {
@@ -155,7 +170,10 @@ export default function HomeScreen() {
 
       {/* 행성 영역 */}
       <View className="flex-1 items-center justify-center">
-        <Text allowFontScaling={false} className="text-[24px] font-extrabold mb-6">
+        <Text
+          allowFontScaling={false}
+          className="text-[24px] font-extrabold mb-6"
+        >
           <Text className="text-[#A29AE8]">{currentPlanet?.name}</Text>
           <Text className="text-[#4A5086]"> 행성</Text>
         </Text>
@@ -209,7 +227,10 @@ export default function HomeScreen() {
 
       {/* 구슬 섹션 */}
       <View className="w-full px-6 pb-10">
-        <Text allowFontScaling={false} className="font-bold text-[16px] mb-4 ml-2 text-[#333]">
+        <Text
+          allowFontScaling={false}
+          className="font-bold text-[16px] mb-4 ml-2 text-[#333]"
+        >
           오늘의 기억 구슬들
         </Text>
 
@@ -241,7 +262,9 @@ export default function HomeScreen() {
                   </TouchableOpacity>
                 ))
               ) : (
-                <Text className="text-gray-400 ml-2">오늘의 구슬이 없습니다.</Text>
+                <Text className="text-gray-400 ml-2">
+                  오늘의 구슬이 없습니다.
+                </Text>
               )}
             </ScrollView>
           </BubbleBox>

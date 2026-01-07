@@ -27,27 +27,27 @@ const SHADOW_IMAGE = require("@/src/assets/img/shadow.png");
 const PLANET_OPTIONS = [
   {
     id: 1,
-    source: require("@/src/assets/img/행성9.png"),
+    source: require("@/src/assets/img/planet_img/행성1.png"),
     size: { w: scale(107), h: scale(100) },
   },
   {
     id: 2,
-    source: require("@/src/assets/img/행성8.png"),
+    source: require("@/src/assets/img/planet_img/행성2.png"),
     size: { w: scale(119), h: scale(100) },
   },
   {
     id: 3,
-    source: require("@/src/assets/img/행성4.png"),
+    source: require("@/src/assets/img/planet_img/행성3.png"),
     size: { w: scale(106), h: scale(100) },
   },
   {
     id: 4,
-    source: require("@/src/assets/img/행성1.png"),
+    source: require("@/src/assets/img/planet_img/행성4.png"),
     size: { w: scale(86), h: scale(90) },
   },
   {
     id: 5,
-    source: require("@/src/assets/img/행성2.png"),
+    source: require("@/src/assets/img/planet_img/행성5.png"),
     size: { w: scale(125), h: scale(90) },
   },
 ];
