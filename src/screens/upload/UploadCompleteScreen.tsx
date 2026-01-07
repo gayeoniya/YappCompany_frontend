@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import {
   View,
   Text,
@@ -9,13 +9,20 @@ import {
   Animated,
   Dimensions,
   Image,
+  Alert,
+  ActivityIndicator,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
+import { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { UploadStackParamList, UploadNavigationProp } from "./uploadTypes"; //
 import MemoCard from "@/src/components/memo";
 import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
+import api from "@/src/api/api"; //
+
+type Props = NativeStackScreenProps<UploadStackParamList, "Complete">;
 
 type EmotionItem = {
   id: number;
@@ -31,222 +38,191 @@ const EMOTIONS: EmotionItem[] = [
   { id: 4, label: "불안", source: require("@/src/assets/img/슬픔.png") },
   { id: 5, label: "설렘", source: require("@/src/assets/img/슬픔.png") },
   { id: 6, label: "놀람", source: require("@/src/assets/img/슬픔.png") },
+  { id: 7, label: "기쁨, 슬픔", source: require("@/src/assets/img/슬픔.png") },
+  { id: 8, label: "기쁨, 웃김", source: require("@/src/assets/img/슬픔.png") },
+  { id: 9, label: "기쁨, 화남", source: require("@/src/assets/img/슬픔.png") },
+  { id: 10, label: "기쁨, 불안", source: require("@/src/assets/img/슬픔.png") },
+  { id: 11, label: "기쁨, 설렘", source: require("@/src/assets/img/슬픔.png") },
+  { id: 12, label: "기쁨, 놀람", source: require("@/src/assets/img/슬픔.png") },
+  { id: 13, label: "슬픔, 웃김", source: require("@/src/assets/img/슬픔.png") },
+  { id: 14, label: "슬픔, 화남", source: require("@/src/assets/img/슬픔.png") },
+  { id: 15, label: "슬픔, 불안", source: require("@/src/assets/img/슬픔.png") },
+  { id: 16, label: "슬픔, 설렘", source: require("@/src/assets/img/슬픔.png") },
+  { id: 17, label: "슬픔, 놀람", source: require("@/src/assets/img/슬픔.png") },
+  { id: 18, label: "웃김, 화남", source: require("@/src/assets/img/슬픔.png") },
+  { id: 19, label: "웃김, 불안", source: require("@/src/assets/img/슬픔.png") },
+  { id: 20, label: "웃김, 설렘", source: require("@/src/assets/img/슬픔.png") },
+  { id: 21, label: "웃김, 놀람", source: require("@/src/assets/img/슬픔.png") },
+  { id: 22, label: "화남, 불안", source: require("@/src/assets/img/슬픔.png") },
+  { id: 23, label: "화남, 설렘", source: require("@/src/assets/img/슬픔.png") },
+  { id: 24, label: "화남, 놀람", source: require("@/src/assets/img/슬픔.png") },
+  { id: 25, label: "불안, 설렘", source: require("@/src/assets/img/슬픔.png") },
+  { id: 26, label: "불안, 놀람", source: require("@/src/assets/img/슬픔.png") },
+  { id: 27, label: "설렘, 놀람", source: require("@/src/assets/img/슬픔.png") },
+
 ];
 
+/**
+ * 2. 복합 감정 매핑 함수 (0~27)
+ * 선택된 기본 감정들을 조합하여 최종 정수 코드를 반환합니다.
+ */
+const getFinalEmotionCode = (ids: number[]): number => {
+  if (ids.length === 0) return 0;
+  if (ids.length === 1) return ids[0];
+
+  // 순서와 상관없이 매핑하기 위해 정렬 (예: [1, 0] -> "0,1")
+  const sorted = [...ids].sort((a, b) => a - b);
+  const key = sorted.join(",");
+
+  const mapping: { [key: string]: number } = {
+    "0,1": 7, "0,2": 8, "0,3": 9, "0,4": 10, "0,5": 11, "0,6": 12,
+    "1,2": 13, "1,3": 14, "1,4": 15, "1,5": 16, "1,6": 17,
+    "2,3": 18, "2,4": 19, "2,5": 20, "2,6": 21,
+    "3,4": 22, "3,5": 23, "3,6": 24,
+    "4,5": 25, "4,6": 26,
+    "5,6": 27,
+  };
+
+  return mapping[key] ?? ids[0];
+};
+
+/**
+ * 3. 라벨 변환 함수
+ * 사용자가 어떤 순서로 선택하든 항상 기쁨->슬픔 순서(ID 순서)로 표시합니다.
+ */
 function idsToLabel(ids: number[]) {
-  const labels = ids
+  // 선택된 ID들을 오름차순으로 정렬하여 텍스트 순서를 고정함
+  const sortedIds = [...ids].sort((a, b) => a - b);
+  const labels = sortedIds
     .map((id) => EMOTIONS.find((e) => e.id === id)?.label)
     .filter((v): v is string => Boolean(v));
   return labels.length ? labels.join(", ") : "미지정";
 }
 
-export default function UploadCompleteScreen() {
-  const navigation = useNavigation();
+export default function UploadCompleteScreen({ route }: Props) {
+  const navigation = useNavigation<UploadNavigationProp>();
   const insets = useSafeAreaInsets();
+  const { text, image, emotion_code } = route.params;
 
-  /**
-   * ✅ Gemini 결과(예측 감정) → 화면 상단에 보여줄 "현재 감정"
-   * - 1개/2개 모두 가능
-   * - 이 값은 "선택" 버튼을 눌렀을 때만 변경됨
-   */
-  const [savedEmotionIds, setSavedEmotionIds] = useState<number[]>([0]); // 예: [기쁨] or [웃김, 슬픔]
-
-  // 임시 메모 데이터(실제로는 route.params로 받을 가능성이 큼)
-  const memoryData = useMemo(
-    () => ({
-      content: "와 진짜 오늘 농구 찢었따ㅏ 던지기만 하면 3점슛이 들어가네 ㅋㅋ",
-      photo_url:
-        "https://cdn.royalcanin-weshare-online.io/uD_H93oBRYZmsWpcK7dZ/v5/bp-lot-1-shiba-couleur-human",
-      created_at: new Date().toISOString(),
-    }),
-    []
-  );
-
-  const handleClose = () => {
-    navigation.getParent()?.goBack();
-  };
-
-  /**
-   * =========================
-   * ✅ Bottom Sheet (편집용)
-   * =========================
-   */
+  // 상태 관리: 기본 감정 ID(0~6) 배열을 저장함
+  const [savedEmotionIds, setSavedEmotionIds] = useState<number[]>([emotion_code]);
+  const [selected, setSelected] = useState<number[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [sheetVisible, setSheetVisible] = useState(false);
 
-  // ✅ 바텀시트는 "수정" 목적이므로 처음엔 아무것도 선택되지 않게
-  const [selected, setSelected] = useState<number[]>([]); // 최대 2개
-
+  // 애니메이션 관련
   const screenH = Dimensions.get("window").height;
   const SHEET_H = Math.min(460, Math.floor(screenH * 0.55));
   const translateY = useRef(new Animated.Value(SHEET_H)).current;
 
-  // ✅ 상단 텍스트는 "선택 버튼을 눌렀을 때만" 바뀌므로 savedEmotionIds만 봄
-  const emotionLabelText = useMemo(
-    () => idsToLabel(savedEmotionIds),
-    [savedEmotionIds]
-  );
+  // ✅ UI 및 서버 전송에 쓰일 최종 매핑 코드 (0~27) 계산
+  const finalEmotionCode = useMemo(() => getFinalEmotionCode(savedEmotionIds), [savedEmotionIds]);
+
+  // 상단에 표시될 감정 텍스트 (정렬된 순서)
+  const emotionLabelText = useMemo(() => idsToLabel(savedEmotionIds), [savedEmotionIds]);
 
   const openSheet = () => {
-    // ✅ 열 때는 항상 선택 초기화 (기본 선택 없음)
-    setSelected([]);
-
+    setSelected([]); // 열 때는 항상 초기화
     setSheetVisible(true);
-    translateY.setValue(SHEET_H);
-    Animated.timing(translateY, {
-      toValue: 0,
-      duration: 220,
-      useNativeDriver: true,
-    }).start();
+    Animated.timing(translateY, { toValue: 0, duration: 220, useNativeDriver: true }).start();
   };
 
   const closeSheet = () => {
-    Animated.timing(translateY, {
-      toValue: SHEET_H,
-      duration: 200,
-      useNativeDriver: true,
-    }).start(() => {
-      setSheetVisible(false);
-      // ✅ 닫아도 savedEmotionIds는 그대로 (취소)
-    });
+    Animated.timing(translateY, { toValue: SHEET_H, duration: 200, useNativeDriver: true }).start(() => setSheetVisible(false));
   };
 
-  const toggleSelect = (id: number) => {
+  const toggleSelect = useCallback((id: number) => {
     setSelected((prev) => {
-      const exists = prev.includes(id);
-      if (exists) return prev.filter((x) => x !== id);
-      if (prev.length >= 2) return prev; // 최대 2개
+      if (prev.includes(id)) return prev.filter((item) => item !== id);
+      if (prev.length >= 2) return prev;
       return [...prev, id];
     });
-  };
+  }, []);
 
-  // ✅ "선택" 버튼을 눌렀을 때만 상단 감정 변경
   const applyEmotion = () => {
     if (selected.length === 0) return;
     setSavedEmotionIds([...selected]);
     closeSheet();
   };
 
-  /**
-   * ✅ Android Back
-   * - 시트 열려 있으면 닫기
-   * - 아니면 화면 닫기
-   */
+  const handleSaveMemory = async () => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      const formData = new FormData();
+      // ✅ 최종 매핑된 정수 코드를 서버로 전송
+      formData.append("emotion", finalEmotionCode.toString());
+      formData.append("content", text);
+      if (image) {
+        formData.append("photo", { uri: image, name: "memory.jpg", type: "image/jpeg" } as any);
+      }
+      const response = await api.post("/memory/create", formData, { headers: { "Content-Type": "multipart/form-data" } });
+      if (response.status === 200 || response.status === 201) {
+        Alert.alert("성공", "기억이 저장되었습니다.");
+        navigation.getParent()?.goBack();
+      }
+    } catch (error) {
+      Alert.alert("오류", "저장에 실패했습니다.");
+    } finally { setIsSubmitting(false); }
+  };
+
   useEffect(() => {
     const backAction = () => {
-      if (sheetVisible) {
-        closeSheet();
-        return true;
-      }
-      handleClose();
+      if (sheetVisible) { closeSheet(); return true; }
+      navigation.getParent()?.goBack();
       return true;
     };
-    const backHandler = BackHandler.addEventListener(
-      "hardwareBackPress",
-      backAction
-    );
+    const backHandler = BackHandler.addEventListener("hardwareBackPress", backAction);
     return () => backHandler.remove();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sheetVisible]);
 
   return (
     <>
-      <SafeAreaView
-        edges={["top", "bottom"]}
-        className="flex-1 bg-white px-6 justify-between"
-      >
-        {/* 1. 상단 텍스트 */}
+      <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-white px-6 justify-between">
         <View className="items-center pt-10">
           <Text className="text-2xl font-bold text-[#4A5086] text-center">
             이 찰나에서 느껴진 감정은{"\n"}
             <Text className="text-[#A29AE8]">{`'${emotionLabelText}'`}</Text>
             이에요.
           </Text>
-
-          {/* 바텀시트 오픈 */}
-          <TouchableOpacity
-            className="mt-3 py-2"
-            onPress={openSheet}
-            activeOpacity={0.7}
-          >
-            <Text className="text-2sm text-[#9A9A9A] underline">
-              이 감정이 맞지 않나요?
-            </Text>
+          <TouchableOpacity className="mt-3 py-2" onPress={openSheet} activeOpacity={0.7}>
+            <Text className="text-2sm text-[#9A9A9A] underline">이 감정이 맞지 않나요?</Text>
           </TouchableOpacity>
         </View>
 
-        {/* 2. 메모 카드 */}
+        {/* ✅ 메모 카드: 단일 ID가 아닌 최종 매핑 코드(0~27)를 전달하여 색상을 변경함 */}
         <View className="flex-1 justify-center items-center w-full">
           <View className="w-full -mt-4">
             <MemoCard
-              // ✅ MemoCard가 단일 emotion만 받는다면 대표 감정(첫 번째)
-              emotion={savedEmotionIds[0] ?? 0}
-              content={memoryData.content}
-              photo_url={memoryData.photo_url}
-              created_at={memoryData.created_at}
+              emotion={finalEmotionCode} 
+              content={text}
+              photo_url={image ?? undefined}
+              created_at={new Date().toISOString()}
             />
           </View>
         </View>
 
-        {/* 3. 하단 확인 버튼 (여기서 라우터 호출해서 DB 저장) */}
         <View className="pb-4">
           <TouchableOpacity
-            onPress={() => {
-              // ✅ 여기서 저장 API 호출하면 됨
-              // 예: api.post("/memory/create", { emotions: savedEmotionIds, ... })
-              handleClose();
-            }}
-            className="bg-[#A29AE8] w-full py-4 rounded-2xl items-center shadow-sm active:bg-[#9086e0]"
+            onPress={handleSaveMemory}
+            disabled={isSubmitting}
+            className={`w-full py-4 rounded-2xl items-center ${isSubmitting ? "bg-gray-300" : "bg-[#A29AE8]"}`}
           >
-            <Text className="text-white text-lg font-bold">확인</Text>
+            {isSubmitting ? <ActivityIndicator color="white" /> : <Text className="text-white text-lg font-bold">확인</Text>}
           </TouchableOpacity>
         </View>
       </SafeAreaView>
 
-      {/* =========================
-          ✅ Bottom Sheet Modal
-         ========================= */}
-      <Modal
-        visible={sheetVisible}
-        transparent
-        animationType="none"
-        onRequestClose={closeSheet}
-      >
-        {/* 배경(딤) - 누르면 취소(close) */}
-        <Pressable
-          className="flex-1"
-          style={{ backgroundColor: "rgba(0,0,0,0.15)" }}
-          onPress={closeSheet}
-        />
+      <Modal visible={sheetVisible} transparent animationType="none" onRequestClose={closeSheet}>
+        <Pressable className="flex-1" style={{ backgroundColor: "rgba(0,0,0,0.2)" }} onPress={closeSheet} />
+        <Animated.View style={{ position: "absolute", left: 0, right: 0, bottom: 0, transform: [{ translateY }] }}>
+          <View style={{ paddingBottom: Math.max(insets.bottom, 16) }} className="bg-white rounded-t-[32px] px-6 pt-4">
+            <View className="items-center pb-8"><View className="w-12 h-1.5 rounded-full bg-[#E6E6E6]" /></View>
+            <Text className="text-[#495B89] text-xl font-bold text-center">원하는 감정 구슬을 선택해주세요.</Text>
+            <Text className="text-[#9A9A9A] text-sm text-center mt-2">최대 두 개까지 선택 가능해요.</Text>
 
-        {/* 시트 본체 */}
-        <Animated.View
-          style={{
-            position: "absolute",
-            left: 0,
-            right: 0,
-            bottom: 0,
-            transform: [{ translateY }],
-          }}
-        >
-          <View
-            style={{ paddingBottom: Math.max(insets.bottom, 16) }}
-            className="bg-white rounded-t-[28px] px-6 pt-4 shadow-2xl"
-          >
-            {/* 손잡이 */}
-            <View className="items-center pb-7">
-              <View className="w-12 h-1.5 rounded-full bg-[#E6E6E6]" />
-            </View>
-
-            <Text className="text-[#495B89] text-xl font-extrabold text-center">
-              원하는 감정 구슬을 선택해주세요.
-            </Text>
-            <Text className="text-[#9A9A9A] text-sm text-center mt-2">
-              감정은 최대 두 개까지 선택 가능해요.
-            </Text>
-
-            {/* 감정 그리드 (4 + 3) */}
             <View className="mt-8">
-              <View className="flex-row justify-between">
+              <View className="flex-row justify-between mb-4">
                 {EMOTIONS.slice(0, 4).map((e) => {
                   const isOn = selected.includes(e.id);
                   return (
@@ -255,29 +231,22 @@ export default function UploadCompleteScreen() {
                       onPress={() => toggleSelect(e.id)}
                       style={{
                         width: "23%",
+                        paddingVertical: 12,
+                        borderRadius: 20,
+                        backgroundColor: isOn ? "#EDECFC" : "transparent",
+                        borderWidth: 1,
+                        borderColor: isOn ? "#A29AE8" : "transparent",
                         alignItems: "center",
-                        paddingVertical: 10,
-                        borderRadius: 16,
-                        backgroundColor: isOn
-                          ? "rgba(37, 41, 49, 0.05)"
-                          : "transparent",
                       }}
                     >
-                      <Image
-                        source={e.source}
-                        style={{ width: 62, height: 62 }}
-                        resizeMode="contain"
-                      />
-                      <Text className="mt-2 text-[#4B4B4B] text-sm font-semibold">
-                        {e.label}
-                      </Text>
+                      <Image source={e.source} style={{ width: 56, height: 56 }} resizeMode="contain" />
+                      <Text className={`mt-2 text-xs font-bold ${isOn ? "text-[#5F51E8]" : "text-[#4B4B4B]"}`}>{e.label}</Text>
                     </Pressable>
                   );
                 })}
               </View>
-
-              <View className="flex-row justify-between mt-4">
-                {EMOTIONS.slice(4, 7).map((e, idx) => {
+              <View className="flex-row justify-center space-x-4">
+                {EMOTIONS.slice(4, 7).map((e) => {
                   const isOn = selected.includes(e.id);
                   return (
                     <Pressable
@@ -285,43 +254,30 @@ export default function UploadCompleteScreen() {
                       onPress={() => toggleSelect(e.id)}
                       style={{
                         width: "23%",
+                        paddingVertical: 12,
+                        borderRadius: 20,
+                        backgroundColor: isOn ? "#EDECFC" : "transparent",
+                        borderWidth: 1,
+                        borderColor: isOn ? "#A29AE8" : "transparent",
                         alignItems: "center",
-                        paddingVertical: 10,
-                        borderRadius: 16,
-                        backgroundColor: isOn
-                          ? "rgba(37, 41, 49, 0.05)"
-                          : "transparent",
-                        marginLeft: idx === 0 ? "12%" : 0,
-                        marginRight: idx === 2 ? "12%" : 0,
+                        marginHorizontal: 4,
                       }}
                     >
-                      <Image
-                        source={e.source}
-                        style={{ width: 62, height: 62 }}
-                        resizeMode="contain"
-                      />
-                      <Text className="mt-2 text-[#4B4B4B] text-sm font-semibold">
-                        {e.label}
-                      </Text>
+                      <Image source={e.source} style={{ width: 56, height: 56 }} resizeMode="contain" />
+                      <Text className={`mt-2 text-xs font-bold ${isOn ? "text-[#5F51E8]" : "text-[#4B4B4B]"}`}>{e.label}</Text>
                     </Pressable>
                   );
                 })}
               </View>
             </View>
 
-            {/* 선택 버튼 */}
-            <View className="mt-6">
-              <TouchableOpacity
-                onPress={applyEmotion}
-                disabled={selected.length === 0}
-                activeOpacity={0.85}
-                className={`w-full py-4 rounded-2xl items-center ${
-                  selected.length === 0 ? "bg-[#D7D3F3]" : "bg-[#A29AE8]"
-                }`}
-              >
-                <Text className="text-white text-lg font-bold">선택</Text>
-              </TouchableOpacity>
-            </View>
+            <TouchableOpacity
+              onPress={applyEmotion}
+              disabled={selected.length === 0}
+              className={`mt-8 w-full py-4 rounded-2xl items-center ${selected.length === 0 ? "bg-[#D7D3F3]" : "bg-[#A29AE8]"}`}
+            >
+              <Text className="text-white text-lg font-bold">선택</Text>
+            </TouchableOpacity>
           </View>
         </Animated.View>
       </Modal>
