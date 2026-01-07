@@ -25,7 +25,7 @@ import { getPlanetDesign } from "@/src/constants/planet";
 type Props = NativeStackScreenProps<RootStackParamList, "Main">;
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const PLANET_SIZE = SCREEN_WIDTH * 0.6;
+const PLANET_SIZE = SCREEN_WIDTH * 0.65;
 
 const EMOTION_IMAGES = {
   sad: require("@/src/assets/img/슬픔.png"),
