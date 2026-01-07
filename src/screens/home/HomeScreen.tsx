@@ -1,50 +1,130 @@
-import React, { useState } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import {
   View,
   Text,
-  Image,
   TouchableOpacity,
+  Image,
   Dimensions,
-  Platform,
+  ScrollView,
 } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import {
+  useNavigation,
+  useRoute,
+  useFocusEffect,
+} from "@react-navigation/native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { SafeAreaView } from "react-native-safe-area-context";
+
 import BubbleBox from "@/src/components/ui/BubbleBox";
 import { RootStackParamList } from "@/src/navigation/types";
 import CustomHeader from "@/src/components/ui/CustomHeader";
 import { BellIcon, LogoIcon, PlusPlanetIcon } from "@/src/components/icons";
+import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
+import { getPlanetDesign } from "@/src/constants/planet";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Main">;
 
-// 1. 기기 너비 가져오기
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const PLANET_SIZE = SCREEN_WIDTH * 0.75;
+const PLANET_SIZE = SCREEN_WIDTH * 0.65;
 
-const DUMMY_PLANETS = [
-  { id: 1, name: "똥개", image: require("@/src/assets/img/행성5.png") },
-  { id: 2, name: "농구", image: require("@/src/assets/img/행성8.png") },
-  { id: 3, name: "축구", image: require("@/src/assets/img/행성9.png") },
-];
+const EMOTION_IMAGES = {
+  sad: require("@/src/assets/img/슬픔.png"),
+  anxious: require("@/src/assets/img/불안.png"),
+};
+
+interface PlanetResponse {
+  id: number;
+  nickname: string;
+  typeId: number;
+}
 
 export default function HomeScreen() {
   const navigation = useNavigation<Props["navigation"]>();
+  const route = useRoute<Props["route"]>();
+
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [planets, setPlanets] = useState<any[]>([]);
+  const [diaries, setDiaries] = useState<DiaryData[]>([]);
+  const [diaryModalOpen, setDiaryModalOpen] = useState(false);
+  const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
+
+  /**
+   * 1. 백엔드 데이터 페칭 및 매핑
+   * 서버에서 온 'typeId'를 사용해 로컬의 '디자인 정보'를 결합합니다.
+   */
+  const fetchHomeData = useCallback(async () => {
+    try {
+      // [API] const res = await axios.get("/api/planets");
+
+      // 3. resData에 타입을 명시해줍니다.
+      const resData: PlanetResponse[] = [];
+
+      if (resData.length === 0) {
+        setPlanets([
+          {
+            id: 1,
+            name: "즐겨찾기",
+            design: getPlanetDesign(1),
+          },
+        ]);
+      } else {
+        const mappedPlanets = resData.map((p: PlanetResponse) => ({
+          id: p.id,
+          name: p.nickname || "즐겨찾기", // 초기값 설정
+          design: getPlanetDesign(p.typeId || 1), // 초기 이미지 ID 설정
+        }));
+        setPlanets(mappedPlanets);
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchHomeData();
+    }, [fetchHomeData])
+  );
+
+  // 3. 일기 관련 핸들러
+  const handleDeleteDiary = (diaryId: number | string) => {
+    setDiaries((prev) => prev.filter((d) => d.id !== diaryId));
+    setDiaryModalOpen(false);
+    setSelectedDiary(null);
+  };
+
+  const handleToggleFavorite = (diaryId: number | string) => {
+    setDiaries((prev) =>
+      prev.map((d) =>
+        d.id === diaryId ? { ...d, isFavorite: !d.isFavorite } : d
+      )
+    );
+    setSelectedDiary((prev) =>
+      prev ? { ...prev, isFavorite: !prev.isFavorite } : null
+    );
+  };
+
+  const handleSendDiary = (diaryId: number | string) => {
+    console.log(`${diaryId}번 구슬 보내기 로직 실행`);
+  };
 
   const prevPlanet = () => {
     if (currentIndex > 0) setCurrentIndex(currentIndex - 1);
   };
 
   const nextPlanet = () => {
-    if (currentIndex < DUMMY_PLANETS.length - 1)
-      setCurrentIndex(currentIndex + 1);
+    if (currentIndex < planets.length - 1) setCurrentIndex(currentIndex + 1);
   };
 
-  const currentPlanet = DUMMY_PLANETS[currentIndex];
+  const handleBubblePress = (diary: DiaryData) => {
+    setSelectedDiary(diary);
+    setDiaryModalOpen(true);
+  };
+
+  const currentPlanet = planets[currentIndex];
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-white">
-      {/* 헤더 */}
       <CustomHeader
         left={<BellIcon />}
         onLeftPress={() => navigation.navigate("Alarm")}
@@ -53,94 +133,77 @@ export default function HomeScreen() {
         onRightPress={() => navigation.navigate("PlanetAddModal")}
       />
 
-      {/* 본문 - 섬 전환 영역 */}
+      {/* 행성 영역 */}
       <View className="flex-1 items-center justify-center">
-        <Text
-          allowFontScaling={false}
-          className="text-[24px] font-extrabold mb-6"
-        >
-          <Text className="text-[#A29AE8]">{currentPlanet.name}</Text>
-          <Text className="text-[#4A5086]"> 행성</Text>
-        </Text>
+        {currentPlanet ? (
+          <>
+            <Text
+              allowFontScaling={false}
+              className="text-[24px] font-extrabold mb-6"
+            >
+              <Text className="text-[#A29AE8]">{currentPlanet.name}</Text>
+              <Text className="text-[#4A5086]"> 행성</Text>
+            </Text>
 
-        <View className="flex-row items-center w-full px-4">
-          {/* 왼쪽 화살표 */}
-          <View style={{ width: 48, alignItems: "center" }}>
-            <TouchableOpacity
-              onPress={prevPlanet}
-              disabled={currentIndex === 0}
-              hitSlop={8}
-            >
-              <Image
-                source={require("@/src/assets/img/go_back.png")}
-                style={{
-                  width: 32,
-                  height: 32,
-                  opacity: currentIndex === 0 ? 0.1 : 1,
-                }}
-                resizeMode="contain"
-              />
-            </TouchableOpacity>
-          </View>
-          {/* 중앙 행성 이미지 */}
-          <View style={{ flex: 1, alignItems: "center" }}>
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={() =>
-                navigation.navigate("PlanetDetail", {
-                  planetId: currentPlanet.id,
-                  planetName: currentPlanet.name,
-                })
-              }
-            >
-              <View
-                style={{
-                  width: PLANET_SIZE,
-                  height: PLANET_SIZE,
-                  ...Platform.select({
-                    ios: {
-                      shadowColor: "#A29AE8",
-                      shadowOffset: { width: 0, height: 10 },
-                      shadowOpacity: 0.3,
-                      shadowRadius: 20,
-                    },
-                    android: {
-                      elevation: 10,
-                    },
-                  }),
-                }}
+            <View className="flex-row items-center w-full px-4">
+              <TouchableOpacity
+                onPress={prevPlanet}
+                disabled={currentIndex === 0}
               >
                 <Image
-                  source={currentPlanet.image}
-                  style={{ width: "100%", height: "100%" }}
-                  resizeMode="contain"
+                  source={require("@/src/assets/img/go_back.png")}
+                  style={{
+                    width: 32,
+                    height: 32,
+                    opacity: currentIndex === 0 ? 0.1 : 1,
+                  }}
                 />
-              </View>
-            </TouchableOpacity>
-          </View>
+              </TouchableOpacity>
 
-          {/* 오른쪽 화살표 */}
-          <View style={{ width: 48, alignItems: "center" }}>
-            <TouchableOpacity
-              onPress={nextPlanet}
-              disabled={currentIndex === DUMMY_PLANETS.length - 1}
-              hitSlop={8}
-            >
-              <Image
-                source={require("@/src/assets/img/right_arrow.png")}
-                style={{
-                  width: 32,
-                  height: 32,
-                  opacity: currentIndex === DUMMY_PLANETS.length - 1 ? 0.1 : 1,
-                }}
-                resizeMode="contain"
-              />
-            </TouchableOpacity>
-          </View>
-        </View>
+              <View style={{ flex: 1, alignItems: "center" }}>
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() =>
+                    navigation.navigate("PlanetDetail", {
+                      planetId: currentPlanet.id,
+                      typeId: currentPlanet.typeId,
+                      planetName: currentPlanet.name,
+                      planetImage: currentPlanet.design.source,
+                    })
+                  }
+                >
+                  <Image
+                    source={currentPlanet.design.source}
+                    style={{
+                      height: PLANET_SIZE,
+                      aspectRatio: currentPlanet.design.aspectRatio,
+                    }}
+                    resizeMode="contain"
+                  />
+                </TouchableOpacity>
+              </View>
+
+              <TouchableOpacity
+                onPress={nextPlanet}
+                disabled={currentIndex === planets.length - 1}
+              >
+                <Image
+                  source={require("@/src/assets/img/right_arrow.png")}
+                  style={{
+                    width: 32,
+                    height: 32,
+                    opacity: currentIndex === planets.length - 1 ? 0.1 : 1,
+                  }}
+                />
+              </TouchableOpacity>
+            </View>
+          </>
+        ) : (
+          <Text className="text-gray-400">등록된 행성이 없습니다.</Text>
+        )}
       </View>
 
-      {/* 하단 기억 구슬 섹션 */}
+      {/* 구슬 섹션 */}
       <View className="w-full px-6 pb-10">
         <Text
           allowFontScaling={false}
@@ -150,9 +213,51 @@ export default function HomeScreen() {
         </Text>
 
         <View className="items-center">
-          <BubbleBox className="bg-[#E9E9FA]" />
+          <BubbleBox className="bg-[#E9E9FA] overflow-hidden">
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{
+                flexDirection: "row",
+                alignItems: "center",
+                paddingHorizontal: 15,
+                paddingVertical: 10,
+              }}
+            >
+              {diaries.length > 0 ? (
+                diaries.map((item) => (
+                  <TouchableOpacity
+                    key={item.id}
+                    onPress={() => handleBubblePress(item)}
+                    activeOpacity={0.7}
+                    style={{ marginRight: 12 }}
+                  >
+                    <Image
+                      source={(EMOTION_IMAGES as any)[item.emotion || "sad"]}
+                      style={{ width: 55, height: 55 }}
+                      resizeMode="contain"
+                    />
+                  </TouchableOpacity>
+                ))
+              ) : (
+                <Text className="text-gray-400 ml-2">
+                  오늘의 구슬이 없습니다.
+                </Text>
+              )}
+            </ScrollView>
+          </BubbleBox>
         </View>
       </View>
+
+      <DiaryPopup
+        isVisible={diaryModalOpen}
+        onClose={() => setDiaryModalOpen(false)}
+        data={selectedDiary}
+        isReceived={false}
+        onDelete={handleDeleteDiary}
+        onFavorite={handleToggleFavorite}
+        onSend={handleSendDiary}
+      />
     </SafeAreaView>
   );
 }

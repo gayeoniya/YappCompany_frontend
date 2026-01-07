@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
   Text,
@@ -6,24 +6,31 @@ import {
   Image,
   FlatList,
   StyleSheet,
-  Modal,
-  Pressable,
   Dimensions,
-  Platform,
+  ImageBackground,
+  ActivityIndicator,
+  Alert,
 } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { useFocusEffect } from "@react-navigation/native";
 import { RootStackParamList } from "../../navigation/types";
 import { SafeAreaView } from "react-native-safe-area-context";
+
 import AlarmModal from "@/src/components/ui/AlarmModal";
+import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
+import { getPlanetDesign } from "@/src/constants/planet";
 
 type Props = NativeStackScreenProps<RootStackParamList, "PlanetDetail">;
 
-// 1. 기기 크기 대응을 위한 수치 계산
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
-const PLANET_IMG_WIDTH = SCREEN_WIDTH * 0.7;
-const PLANET_IMG_HEIGHT = PLANET_IMG_WIDTH * 0.75;
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
+const PLANET_IMG_HEIGHT = 180;
 
-const TEST_BUBBLES = Array.from({ length: 13 }, (_, i) => ({ id: i }));
+const DEFAULT_PLANET_ID = 1;
+
+const EMOTION_IMAGES: { [key: string]: any } = {
+  sad: require("@/src/assets/img/슬픔.png"),
+  anxious: require("@/src/assets/img/불안.png"),
+};
 
 const chunkArray = (arr: any[], size: number) => {
   return Array.from({ length: Math.ceil(arr.length / size) }, (_, i) =>
@@ -32,23 +39,150 @@ const chunkArray = (arr: any[], size: number) => {
 };
 
 export default function PlanetDetailScreen({ route, navigation }: Props) {
-  const { planetName, planetId } = route.params;
-  const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
+  const {
+    planetId = DEFAULT_PLANET_ID,
+    typeId = 1,
+    planetName = "즐겨찾기",
+  } = route.params;
 
-  const actualRows = chunkArray(TEST_BUBBLES, 5);
+  const [currentPlanetName, setCurrentPlanetName] = useState(planetName);
+  const planetDesign = getPlanetDesign(typeId);
+
+  const [bubbles, setBubbles] = useState<DiaryData[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // 모달 제어 상태
+  const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
+  const [isBubbleDeleteVisible, setIsBubbleDeleteVisible] = useState(false);
+  const [bubbleToDelete, setBubbleToDelete] = useState<DiaryData | null>(null);
+
+  const [diaryModalOpen, setDiaryModalOpen] = useState(false);
+  const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (route.params?.shouldRefresh) {
+        if (route.params.planetName)
+          setCurrentPlanetName(route.params.planetName);
+        // 실제 운영 시 필요하다면 fetchDiaries()를 여기서 호출
+        navigation.setParams({ shouldRefresh: false } as any);
+      }
+    }, [route.params])
+  );
+
+  /**
+   * 3. 일기 목록 가져오기 (백엔드 연결 시뮬레이션)
+   */
+  const fetchDiaries = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      // [API 실제 연결 시] const res = await axios.get(`/api/planets/${planetId}/diaries`);
+
+      const mockData: DiaryData[] = Array.from({ length: 13 }, (_, i) => {
+        const isFav = planetId === DEFAULT_PLANET_ID ? true : i % 3 === 0;
+        return {
+          id: `diary-${planetId}-${i}`,
+          date: "2025. 11. 7. MON",
+          time: "8:25 PM",
+          content:
+            planetId === DEFAULT_PLANET_ID
+              ? `즐겨찾기 된 ${i}번째 소중한 기록`
+              : `${currentPlanetName} 행성의 ${i}번째 기록`,
+          emotion: i % 3 === 0 ? "sad" : "anxious",
+          isFavorite: isFav,
+        };
+      });
+      setBubbles(mockData);
+    } catch (error) {
+      console.error("데이터 로딩 실패:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [planetId, currentPlanetName]);
+
+  useEffect(() => {
+    fetchDiaries();
+  }, [fetchDiaries]);
+
+  // 행성에서 구슬만 제거
+  const handleLongPressBubble = (bubble: DiaryData) => {
+    setBubbleToDelete(bubble);
+    setIsBubbleDeleteVisible(true);
+  };
+
+  const confirmDeleteBubbleFromPlanet = async () => {
+    if (!bubbleToDelete) return;
+    try {
+      // [API 연결 시] await axios.delete(`/api/planets/${planetId}/diaries/${bubbleToDelete.id}`);
+      setBubbles((prev) => prev.filter((b) => b.id !== bubbleToDelete.id));
+      setIsBubbleDeleteVisible(false);
+      setBubbleToDelete(null);
+    } catch (error) {
+      console.error("구슬 삭제 실패:", error);
+    }
+  };
+
+  // 일기 데이터 완전 삭제
+  const handleDeleteDiary = async (diaryId: number | string) => {
+    try {
+      // [API 연결 시] await axios.delete(`/api/diaries/${diaryId}`);
+      setBubbles((prev) => prev.filter((b) => b.id !== diaryId));
+      setDiaryModalOpen(false);
+      setSelectedDiary(null);
+    } catch (error) {
+      Alert.alert("오류", "일기 삭제에 실패했습니다.");
+    }
+  };
+
+  // 즐겨찾기(하트) 토글 로직
+  const handleToggleFavorite = async (diaryId: number | string) => {
+    // [API 연결 시] await axios.patch(`/api/diaries/${diaryId}/favorite`);
+    if (planetId === DEFAULT_PLANET_ID) {
+      // 즐겨찾기 섬에서는 하트 해제 시 리스트에서 즉시 제거
+      setBubbles((prev) => prev.filter((b) => b.id !== diaryId));
+      setDiaryModalOpen(false);
+      setSelectedDiary(null);
+    } else {
+      setBubbles((prev) =>
+        prev.map((b) =>
+          b.id === diaryId ? { ...b, isFavorite: !b.isFavorite } : b
+        )
+      );
+      setSelectedDiary((prev) =>
+        prev ? { ...prev, isFavorite: !prev.isFavorite } : null
+      );
+    }
+  };
+
+  const handleSendDiary = (diaryId: number | string) => {
+    console.log(`${diaryId}번 일기 전송 로직`);
+  };
+
+  const handleDeletePlanet = async () => {
+    try {
+      // [API 연결 시] await axios.delete(`/api/planets/${planetId}`);
+      setIsDeleteModalVisible(false);
+      navigation.goBack();
+    } catch (error) {
+      Alert.alert("오류", "행성 삭제에 실패했습니다.");
+    }
+  };
+
+  const handleBubblePress = (bubble: DiaryData) => {
+    setSelectedDiary(bubble);
+    setDiaryModalOpen(true);
+  };
+
+  // 5. 그리드 데이터 가공
+  const actualRows = chunkArray(bubbles, 5);
   const displayRows = [...actualRows];
   while (displayRows.length < 4) {
     displayRows.push([]);
   }
 
-  const handleDelete = () => {
-    setIsDeleteModalVisible(false);
-    navigation.goBack();
-  };
-
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-white">
-      {/* 1. 헤더 (고정 높이 대신 여백 활용) */}
+      {/* 헤더 영역 */}
       <View className="w-full flex-row justify-between items-center px-6 py-2">
         <TouchableOpacity onPress={() => navigation.goBack()} className="p-1">
           <Image
@@ -60,7 +194,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
 
         <View className="absolute left-0 right-0 items-center -z-10">
           <Text allowFontScaling={false} className="text-[18px] font-bold">
-            <Text className="text-[#A29AE8]">{planetName}</Text>
+            <Text className="text-[#A29AE8]">{currentPlanetName}</Text>
             <Text className="text-[#4A5086]"> 행성</Text>
           </Text>
         </View>
@@ -68,7 +202,12 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         <View className="flex-row items-center gap-x-4">
           <TouchableOpacity
             onPress={() =>
-              navigation.navigate("PlanetAddModal", { isEdit: true, planetId })
+              navigation.navigate("PlanetAddModal", {
+                isEdit: true,
+                planetId,
+                currentName: currentPlanetName,
+                currentImageId: typeId, // typeId를 넘겨주어야 수정화면에서 이미지 인식이 됨
+              })
             }
           >
             <Image
@@ -77,70 +216,119 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
               resizeMode="contain"
             />
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => setIsDeleteModalVisible(true)}>
-            <Image
-              source={require("@/src/assets/img/trash.png")}
-              style={{ width: 22, height: 22 }}
-              resizeMode="contain"
-            />
-          </TouchableOpacity>
+
+          {/* 디폴트 섬(1번)은 삭제 버튼을 노출하지 않음 */}
+          {planetId !== DEFAULT_PLANET_ID && (
+            <TouchableOpacity onPress={() => setIsDeleteModalVisible(true)}>
+              <Image
+                source={require("@/src/assets/img/trash.png")}
+                style={{ width: 22, height: 22 }}
+                resizeMode="contain"
+              />
+            </TouchableOpacity>
+          )}
         </View>
       </View>
 
-      {/* 2. 행성 이미지 영역 (화면 크기에 비례) */}
+      {/* 행성 이미지 영역 - 비율 유지 로직 적용 */}
       <View className="items-center justify-center py-6">
         <Image
-          source={require("@/src/assets/img/행성5.png")}
-          style={{ width: PLANET_IMG_WIDTH, height: PLANET_IMG_HEIGHT }}
+          source={planetDesign.source}
+          style={{
+            height: PLANET_IMG_HEIGHT,
+            aspectRatio: planetDesign.aspectRatio,
+          }}
           resizeMode="contain"
         />
       </View>
 
-      {/* 3. 하단 구슬 박스 영역 (남은 화면 전체 활용) */}
-      <View className="flex-1 bg-[#E6E8F0] overflow-hidden">
-        <Image
+      {/* 하단 구슬 박스 영역 */}
+      <View className="flex-1 bg-[#E6E8F0]">
+        <ImageBackground
           source={require("@/src/assets/img/starball.png")}
-          resizeMode="cover"
-          style={StyleSheet.absoluteFill}
-        />
-
-        <FlatList
-          data={displayRows}
-          keyExtractor={(_, index) => `row-${index}`}
-          contentContainerStyle={styles.listContent}
-          showsVerticalScrollIndicator={false}
-          renderItem={({ item: rowItems }) => (
-            <View style={styles.whiteRowBox}>
-              {[0, 1, 2, 3, 4].map((index) => {
-                const bubble = rowItems[index];
-                return (
-                  <View key={`slot-${index}`} style={styles.bubbleSlot}>
-                    {bubble ? (
-                      <Image
-                        source={require("@/src/assets/img/슬픔.png")}
-                        style={styles.bubbleImage}
-                        resizeMode="contain"
-                      />
-                    ) : (
-                      <View style={styles.emptySlot} />
-                    )}
-                  </View>
-                );
-              })}
-            </View>
+          resizeMode="contain"
+          style={{ flex: 1 }}
+        >
+          {isLoading ? (
+            <ActivityIndicator
+              size="large"
+              color="#A29AE8"
+              style={{ marginTop: 50 }}
+            />
+          ) : (
+            <FlatList
+              data={displayRows}
+              keyExtractor={(_, index) => `row-${index}`}
+              contentContainerStyle={styles.listContent}
+              showsVerticalScrollIndicator={false}
+              renderItem={({ item: rowItems }) => (
+                <View style={styles.whiteRowBox}>
+                  {[0, 1, 2, 3, 4].map((index) => {
+                    const bubble = rowItems[index];
+                    return (
+                      <View key={`slot-${index}`} style={styles.bubbleSlot}>
+                        {bubble ? (
+                          <TouchableOpacity
+                            onPress={() => handleBubblePress(bubble)}
+                            onLongPress={() => handleLongPressBubble(bubble)}
+                            delayLongPress={600}
+                            activeOpacity={0.7}
+                          >
+                            <Image
+                              source={
+                                EMOTION_IMAGES[bubble.emotion] ||
+                                EMOTION_IMAGES.sad
+                              }
+                              style={styles.bubbleImage}
+                              resizeMode="contain"
+                            />
+                          </TouchableOpacity>
+                        ) : (
+                          <View style={styles.emptySlot} />
+                        )}
+                      </View>
+                    );
+                  })}
+                </View>
+              )}
+            />
           )}
-        />
+        </ImageBackground>
       </View>
 
-      {/* 4. 삭제 확인 모달 */}
+      {/* 모달 컴포넌트들 */}
+      <DiaryPopup
+        isVisible={diaryModalOpen}
+        onClose={() => setDiaryModalOpen(false)}
+        data={selectedDiary}
+        isReceived={false}
+        onDelete={handleDeleteDiary}
+        onFavorite={handleToggleFavorite}
+        onSend={handleSendDiary}
+      />
+
+      <AlarmModal
+        isVisible={isBubbleDeleteVisible}
+        onClose={() => setIsBubbleDeleteVisible(false)}
+        onConfirm={confirmDeleteBubbleFromPlanet}
+        title={
+          <Text>
+            이 구슬을{" "}
+            <Text style={{ color: "#A29AE8" }}>행성에서 삭제시킬까요?</Text>
+          </Text>
+        }
+        description="일기 자체가 삭제되지는 않아요."
+        confirmText="삭제"
+      />
+
       <AlarmModal
         isVisible={isDeleteModalVisible}
         onClose={() => setIsDeleteModalVisible(false)}
-        onConfirm={handleDelete}
+        onConfirm={handleDeletePlanet}
         title={
           <Text>
-            <Text style={{ color: "#A29AE8" }}>{planetName}</Text> 행성을{"\n"}
-            영구적으로 삭제할까요?
+            <Text style={{ color: "#A29AE8" }}>{currentPlanetName}</Text> 행성을
+            {"\n"}영구적으로 삭제할까요?
           </Text>
         }
         description="행성 속 기억들은 삭제되지 않아요."
@@ -151,11 +339,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  listContent: {
-    paddingHorizontal: SCREEN_WIDTH * 0.06, // 기기 너비의 6% 여백
-    paddingVertical: 20,
-    paddingBottom: 40,
-  },
+  listContent: { paddingHorizontal: SCREEN_WIDTH * 0.06, paddingVertical: 35 },
   whiteRowBox: {
     backgroundColor: "rgba(255, 255, 255, 0.45)",
     borderRadius: 40,
@@ -163,8 +347,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 16,
-    marginBottom: 16,
-    height: 80,
+    marginBottom: 20,
+    height: 81,
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.2)",
   },
@@ -174,58 +358,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  bubbleImage: {
-    width: "90%",
-    height: "90%",
-  },
-  emptySlot: {
-    width: "70%",
-    height: "70%",
-  },
-  modalOverlay: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "rgba(0, 0, 0, 0.4)",
-  },
-  modalContent: {
-    width: SCREEN_WIDTH * 0.75,
-    backgroundColor: "white",
-    borderRadius: 20,
-    paddingVertical: 30,
-    paddingHorizontal: 20,
-    alignItems: "center",
-  },
-  modalMessage: {
-    textAlign: "center",
-    lineHeight: 24,
-    marginBottom: 24,
-  },
-  modalButtonContainer: {
-    flexDirection: "row",
-    width: "100%",
-    gap: 12,
-  },
-  modalButton: {
-    flex: 1,
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: "center",
-  },
-  cancelButton: {
-    backgroundColor: "#EDEDED",
-  },
-  deleteButton: {
-    backgroundColor: "#A29AE8",
-  },
-  cancelButtonText: {
-    fontSize: 14,
-    fontWeight: "bold",
-    color: "#555",
-  },
-  deleteButtonText: {
-    color: "white",
-    fontSize: 14,
-    fontWeight: "bold",
-  },
+  bubbleImage: { width: 55, height: 55 },
+  emptySlot: { width: "70%", height: "70%" },
 });

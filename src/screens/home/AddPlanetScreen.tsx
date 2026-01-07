@@ -11,169 +11,117 @@ import {
   Keyboard,
   Alert,
   StyleSheet,
-  Pressable
 } from "react-native";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { RootStackParamList } from "../../navigation/types";
+import { PLANET_OPTIONS, getPlanetDesign } from "@/src/constants/planet";
+
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
+const scale = (size: number) => (SCREEN_WIDTH / 390) * size;
 
 const SHADOW_IMAGE = require("@/src/assets/img/shadow.png");
 
-const PLANET_OPTIONS = [
-  {
-    id: 1,
-    source: require("@/src/assets/img/행성9.png"),
-    size: { w: 107, h: 100 },
-  },
-  {
-    id: 2,
-    source: require("@/src/assets/img/행성8.png"),
-    size: { w: 119, h: 100 },
-  },
-  {
-    id: 3,
-    source: require("@/src/assets/img/행성4.png"),
-    size: { w: 106, h: 100 },
-  },
-  {
-    id: 4,
-    source: require("@/src/assets/img/행성1.png"),
-    size: { w: 86, h: 90 },
-  },
-  {
-    id: 5,
-    source: require("@/src/assets/img/행성2.png"),
-    size: { w: 125, h: 90 },
-  },
-];
-
-// 임시 중복 데이터 (서버 연결 전까지 유지)
-const ALREADY_OWNED_PLANET_IDS = [5];
-
 export default function AddPlanetScreen() {
-  const navigation = useNavigation();
+  const navigation = useNavigation<any>();
   const route = useRoute<RouteProp<RootStackParamList, "PlanetAddModal">>();
 
-  // 수정 모드 여부 확인
   const isEdit = route.params?.isEdit ?? false;
-
-  // 상태 초기화 (수정 모드라면 전달받은 값 사용)
   const [planetName, setPlanetName] = useState(route.params?.currentName || "");
   const [selectedPlanetId, setSelectedPlanetId] = useState<number | null>(
     route.params?.currentImageId || null
   );
+  const [ownedPlanetIds, setOwnedPlanetIds] = useState<number[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isFetching, setIsFetching] = useState(true);
 
+  // 1. 이미 사용중인 행성 ID 목록 가져오기
+  useEffect(() => {
+    const fetchOwnedPlanets = async () => {
+      try {
+        setIsFetching(true);
+        // [API] const response = await axios.get("/api/planets/owned-ids");
+        setOwnedPlanetIds([5]); // 테스트 데이터
+      } catch (error) {
+        console.error("사용 현황 로드 실패", error);
+      } finally {
+        setIsFetching(false);
+      }
+    };
+    fetchOwnedPlanets();
+  }, []);
+
+  // 2. 저장 로직
   const handleConfirm = async () => {
-    if (!planetName.trim()) {
-      Alert.alert("알림", "섬 이름을 입력해주세요.");
-      return;
-    }
-
-    if (selectedPlanetId === null) {
-      Alert.alert("알림", "원하는 섬 이미지를 골라주세요.");
-      return;
-    }
-
-    // 중복 검사 (수정 모드일 때는 현재 내가 쓰고 있는 이미지는 허용)
-    const isImageTaken = ALREADY_OWNED_PLANET_IDS.includes(selectedPlanetId);
-    const isCurrentOriginalImage =
-      isEdit && selectedPlanetId === route.params?.currentImageId;
-
-    if (isImageTaken && !isCurrentOriginalImage) {
-      Alert.alert(
-        "경고",
-        "이미 사용 중인 이미지입니다. 다른 이미지를 선택해주세요."
-      );
+    if (!planetName.trim() || selectedPlanetId === null) {
+      Alert.alert("알림", "이름과 이미지를 모두 선택해주세요.");
       return;
     }
 
     setIsLoading(true);
     try {
       if (isEdit) {
-        // --- 수정 API 로직 (PATCH/PUT) ---
-        console.log("데이터 수정 시도:", {
-          id: route.params?.planetId,
-          newName: planetName,
-          newImageId: selectedPlanetId,
+        // [API] await axios.patch(`/api/planets/${route.params.planetId}`, { name: planetName, typeId: selectedPlanetId });
+        navigation.navigate("PlanetDetail", {
+          planetId: route.params?.planetId,
+          planetName: planetName,
+          planetImage: getPlanetDesign(selectedPlanetId).source, // ID로 소스 찾기
+          shouldRefresh: true,
         });
       } else {
-        // --- 생성 API 로직 (POST) ---
-        console.log("데이터 생성 시도:", {
-          name: planetName,
-          imageId: selectedPlanetId,
-        });
+        // [API] await axios.post("/api/planets", { name: planetName, typeId: selectedPlanetId });
+        navigation.navigate("Main", { shouldRefresh: true });
       }
-
-      Alert.alert(
-        "성공",
-        isEdit
-          ? "행성 정보가 수정되었습니다!"
-          : "새로운 행성이 생성되었습니다!",
-        [{ text: "확인", onPress: () => navigation.goBack() }]
-      );
     } catch (error) {
-      Alert.alert("오류", "처리에 실패했습니다. 다시 시도해주세요.");
+      Alert.alert("오류", "저장에 실패했습니다.");
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <View className="flex-1">
+    <View style={styles.container}>
       <TouchableWithoutFeedback onPress={() => navigation.goBack()}>
-        <View className="flex-1 bg-black/40" />
+        <View style={styles.overlay} />
       </TouchableWithoutFeedback>
 
-      <View
-        className="bg-white rounded-t-[40px] px-7 pt-4 pb-10 absolute bottom-0 w-full"
-        style={{ height: "65%" }}
-      >
-        <View className="items-center mb-6">
-          <View className="w-16 h-1.5 bg-[#E5E5E5] rounded-full" />
-        </View>
+      <View style={styles.modalContent}>
+        <View style={styles.handle} />
 
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : "height"}
           style={{ flex: 1 }}
         >
-          <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-            <View className="flex-1">
-              {/* 1. 섬 이름 설정 */}
-              <View className="mb-8">
-                <Text className="text-[16px] font-bold mb-3 text-black">
-                  {isEdit
-                    ? "행성 이름을 수정해주세요."
-                    : "행성 이름을 설정해주세요."}
+          <ScrollView showsVerticalScrollIndicator={false}>
+            <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+              <View>
+                <Text style={styles.sectionTitle}>
+                  {isEdit ? "이름 수정" : "이름 설정"}
                 </Text>
                 <TextInput
-                  className="w-full h-14 border-2 border-[#495B89] rounded-[15px] px-5 text-[16px]"
-                  placeholder="취미"
-                  placeholderTextColor="#B2B2B2"
+                  style={styles.input}
+                  placeholder="행성 이름 입력"
                   value={planetName}
                   onChangeText={setPlanetName}
                   maxLength={12}
                 />
-              </View>
 
-              {/* 2. 섬 이미지 선택 */}
-              <View className="mb-6">
-                <Text className="text-[16px] font-bold mb-4 text-black">
-                  원하는 행성 이미지를 골라주세요.
-                </Text>
-
-                <View className="w-full border-2 border-[#495B89] rounded-[15px] p-5">
-                  <View style={styles.planetGrid}>
-                    {PLANET_OPTIONS.map((item) => {
-                      // 보유 중이지만 내가 현재 쓰고 있는 이미지는 제외하고 비활성화
-                      const isOwnedByOthers =
-                        ALREADY_OWNED_PLANET_IDS.includes(item.id) &&
-                        !(isEdit && item.id === route.params?.currentImageId);
-                      const isSelected = selectedPlanetId === item.id;
+                <Text style={styles.sectionTitle}>이미지 선택</Text>
+                <View style={styles.planetPickerContainer}>
+                  {isFetching ? (
+                    <ActivityIndicator color="#A29AE8" />
+                  ) : (
+                    <View style={styles.planetGrid}>
+                      {PLANET_OPTIONS.map((item) => {
+                        const isOwnedByOthers =
+                          ownedPlanetIds.includes(item.id) &&
+                          !(isEdit && item.id === route.params?.currentImageId);
+                        const isSelected = selectedPlanetId === item.id;
+                        const itemH = scale(80);
 
                       return (
                         <TouchableOpacity
                           key={item.id}
-                          onPressIn={() => setSelectedPlanetId(item.id)}
+                          onPress={() => setSelectedPlanetId(item.id)}
                           disabled={isOwnedByOthers}
                           style={[
                             styles.planetItem,
@@ -186,7 +134,6 @@ export default function AddPlanetScreen() {
                               style={[
                                 styles.shadowImage,
                                 { width: 103, height: item.size.h + 15 },
-                                { opacity: isSelected ? 1 : 0 },
                               ]}
                               resizeMode="contain"
                             />
@@ -203,9 +150,7 @@ export default function AddPlanetScreen() {
                           />
 
                           {isOwnedByOthers && (
-                            <Text style={[styles.ownedText, { opacity: isOwnedByOthers ? 1 : 0 }]}>
-                              보유 중
-                            </Text>
+                            <Text style={styles.ownedText}>보유 중</Text>
                           )}
                         </TouchableOpacity>
                       );
@@ -214,28 +159,32 @@ export default function AddPlanetScreen() {
                 </View>
               </View>
 
-              {/* 3. 하단 확인 버튼 */}
-              <View className="items-end mt-auto">
-                <TouchableOpacity
-                  onPress={handleConfirm}
-                  disabled={isLoading}
-                  style={[
-                    styles.confirmButton,
-                    {
-                      backgroundColor:
-                        planetName.trim() && selectedPlanetId
-                          ? "#A29AE8"
-                          : "#D1D1D1",
-                    },
-                  ]}
-                >
-                  <Text className="text-white font-bold text-[16px]">
-                    {isLoading ? "처리 중..." : "확인"}
-                  </Text>
-                </TouchableOpacity>
+                <View style={{ alignItems: "flex-end", marginTop: 20 }}>
+                  <TouchableOpacity
+                    onPress={handleConfirm}
+                    disabled={
+                      isLoading || !planetName.trim() || !selectedPlanetId
+                    }
+                    style={[
+                      styles.confirmButton,
+                      {
+                        backgroundColor:
+                          planetName.trim() && selectedPlanetId
+                            ? "#A29AE8"
+                            : "#D1D1D1",
+                      },
+                    ]}
+                  >
+                    {isLoading ? (
+                      <ActivityIndicator color="white" />
+                    ) : (
+                      <Text style={styles.confirmButtonText}>확인</Text>
+                    )}
+                  </TouchableOpacity>
+                </View>
               </View>
-            </View>
-          </TouchableWithoutFeedback>
+            </TouchableWithoutFeedback>
+          </ScrollView>
         </KeyboardAvoidingView>
       </View>
     </View>
@@ -243,36 +192,82 @@ export default function AddPlanetScreen() {
 }
 
 const styles = StyleSheet.create({
+  container: { flex: 1 },
+  overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)" },
+  modalContent: {
+    backgroundColor: "white",
+    borderTopLeftRadius: 40,
+    borderTopRightRadius: 40,
+    position: "absolute",
+    bottom: 0,
+    width: "100%",
+    height: "75%",
+    paddingHorizontal: scale(28),
+    paddingTop: scale(16),
+    paddingBottom: scale(40),
+  },
+  handle: {
+    width: scale(64),
+    height: scale(6),
+    backgroundColor: "#E5E5E5",
+    borderRadius: 100,
+    alignSelf: "center",
+    marginBottom: 20,
+  },
+  sectionTitle: {
+    fontSize: scale(16),
+    fontWeight: "bold",
+    marginBottom: scale(12),
+    color: "black",
+  },
+  input: {
+    width: "100%",
+    height: scale(56),
+    borderWidth: 2,
+    borderColor: "#495B89",
+    borderRadius: scale(15),
+    paddingHorizontal: scale(20),
+    fontSize: scale(16),
+    marginBottom: scale(30),
+  },
+  planetPickerContainer: {
+    width: "100%",
+    borderWidth: 2,
+    borderColor: "#495B89",
+    borderRadius: scale(15),
+    padding: scale(20),
+    minHeight: scale(150),
+  },
   planetGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "center",
-    gap: 21,
-    paddingBottom: 15,
+    gap: scale(20),
   },
   planetItem: {
     width: "28%",
-    aspectRatio: 1,
     alignItems: "center",
     justifyContent: "center",
-    position: "relative",
+    marginBottom: 10,
   },
-  shadowImage: {
-    position: "absolute",
-    width: 90,
-    bottom: -35,
-    zIndex: 0,
-  },
-  confirmButton: {
-    paddingHorizontal: 40,
-    paddingVertical: 14,
-    borderRadius: 12,
-  },
+  shadowImage: { position: "absolute", bottom: scale(-32), zIndex: 0 },
   ownedText: {
     position: "absolute",
-    bottom: -5,
-    fontSize: 10,
+    bottom: scale(-15),
     color: "#666",
     fontWeight: "bold",
+    fontSize: scale(10),
+  },
+  confirmButton: {
+    paddingHorizontal: scale(40),
+    paddingVertical: scale(14),
+    borderRadius: scale(10),
+    minWidth: scale(120),
+    alignItems: "center",
+  },
+  confirmButtonText: {
+    color: "white",
+    fontWeight: "bold",
+    fontSize: scale(16),
   },
 });
