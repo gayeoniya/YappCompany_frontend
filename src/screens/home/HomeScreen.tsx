@@ -123,6 +123,7 @@ export default function HomeScreen() {
   };
 
   const handleSendDiary = (diaryId: number | string) => {
+    // 모달 화면 이동 처리 추가해야함 
     console.log(`${diaryId}번 구슬 보내기`);
   };
 
