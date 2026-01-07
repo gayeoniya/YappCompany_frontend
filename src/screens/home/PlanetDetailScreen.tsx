@@ -27,11 +27,11 @@ type Props = NativeStackScreenProps<RootStackParamList, "PlanetDetail">;
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const PLANET_IMG_HEIGHT = 180;
 
-const DEFAULT_PLANET_ID = 1;
+const CORE_PLANET_ID = 1;
 
 const EMOTION_IMAGES: { [key: string]: any } = {
-  sad: require("@/src/assets/img/슬픔.png"),
-  anxious: require("@/src/assets/img/불안.png"),
+  "1": require("@/src/assets/img/슬픔.png"),
+  "4": require("@/src/assets/img/불안.png"),
 };
 
 const chunkArray = (arr: any[], size: number) => {
@@ -42,11 +42,13 @@ const chunkArray = (arr: any[], size: number) => {
 
 export default function PlanetDetailScreen({ route, navigation }: Props) {
   const {
-    planetId,
+    planetId = CORE_PLANET_ID,
     typeId = 1,
-    planetName = "담곰이",
-    isCore = false,
+    planetName = "즐겨찾기",
+    isCore: isCoreParam,
   } = route.params;
+
+  const isCore = isCoreParam ?? planetId === CORE_PLANET_ID;
 
   const [currentPlanetName, setCurrentPlanetName] = useState(planetName);
   const planetDesign = getPlanetDesign(typeId);
@@ -146,14 +148,25 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
   };
 
   const confirmDeleteBubbleFromPlanet = async () => {
-    if (!bubbleToDelete) return;
+   if (!bubbleToDelete) return;
+
     try {
-      // [API 연결 시] await axios.delete(`/api/planets/${planetId}/diaries/${bubbleToDelete.id}`);
+      if (isCore) {
+        // 코어 행성: 즐겨찾기 해제(토글)
+        await api.patch(`/memory/setCoreMemory/${bubbleToDelete.id}`);
+      } else {
+        // 일반 행성: 행성에서만 제거
+        await api.delete(
+          `/planet/removeMemoryFromPlanet/${planetId}/${bubbleToDelete.id}`
+        );
+      }
+
       setBubbles((prev) => prev.filter((b) => b.id !== bubbleToDelete.id));
       setIsBubbleDeleteVisible(false);
       setBubbleToDelete(null);
     } catch (error) {
       console.error("구슬 삭제 실패:", error);
+      Alert.alert("오류", "구슬 삭제에 실패했습니다.");
     }
   };
 
@@ -172,7 +185,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
   // 즐겨찾기(하트) 토글 로직
   const handleToggleFavorite = async (diaryId: number | string) => {
     try {
-      await api.patch(`/memory/setCoreMemory/${diaryId}`); // ✅ 토글
+      await api.patch(`/memory/setCoreMemory/${diaryId}`);
 
       if (isCore) {
         // 코어 행성에서는 해제 시 리스트에서 즉시 제거
@@ -201,6 +214,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
   };
 
   const handleDeletePlanet = async () => {
+    if (isCore) return;
     try {
       // [API 연결 시] await axios.delete(`/api/planets/${planetId}`);
       setIsDeleteModalVisible(false);
@@ -249,6 +263,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
                 planetId,
                 currentName: currentPlanetName,
                 currentImageId: typeId, // typeId를 넘겨주어야 수정화면에서 이미지 인식이 됨
+                disableNameEdit: isCore,
               })
             }
           >
@@ -260,8 +275,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
           </TouchableOpacity>
 
           {/* 디폴트 섬(1번)은 삭제 버튼을 노출하지 않음 */}
-          {planetId !== DEFAULT_PLANET_ID && (
-            <TouchableOpacity onPress={() => setIsDeleteModalVisible(true)}>
+         {!isCore && (<TouchableOpacity onPress={() => setIsDeleteModalVisible(true)}>
               <Image
                 source={require("@/src/assets/img/trash.png")}
                 style={{ width: 22, height: 22 }}
@@ -312,15 +326,12 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
                         {bubble ? (
                           <TouchableOpacity
                             onPress={() => handleBubblePress(bubble)}
-                            onLongPress={() => handleLongPressBubble(bubble)}
+                            onLongPress={!isCore ? () => handleLongPressBubble(bubble) : undefined}
                             delayLongPress={600}
                             activeOpacity={0.7}
                           >
                             <Image
-                              source={
-                                EMOTION_IMAGES[bubble.emotion] ||
-                                EMOTION_IMAGES.sad
-                              }
+                              source={EMOTION_IMAGES[bubble.emotion] || EMOTION_IMAGES["1"]}
                               style={styles.bubbleImage}
                               resizeMode="contain"
                             />
@@ -347,9 +358,10 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         onDelete={handleDeleteDiary}
         onFavorite={handleToggleFavorite}
         onSend={handleSendDiary}
+        hideDelete={isCore}
       />
 
-      <AlarmModal
+      {!isCore && (<AlarmModal
         isVisible={isBubbleDeleteVisible}
         onClose={() => setIsBubbleDeleteVisible(false)}
         onConfirm={confirmDeleteBubbleFromPlanet}
@@ -362,8 +374,9 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         description="일기 자체가 삭제되지는 않아요."
         confirmText="삭제"
       />
+      )}
 
-      <AlarmModal
+      {!isCore && (<AlarmModal
         isVisible={isDeleteModalVisible}
         onClose={() => setIsDeleteModalVisible(false)}
         onConfirm={handleDeletePlanet}
@@ -376,6 +389,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         description="행성 속 기억들은 삭제되지 않아요."
         confirmText="삭제"
       />
+      )}
     </SafeAreaView>
   );
 }

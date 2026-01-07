@@ -34,6 +34,7 @@ interface DiaryPopupProps {
   onDelete?: (id: number | string) => void;
   onFavorite?: (id: number | string) => void;
   onSend?: (id: number | string) => void;
+  hideDelete?: boolean;
 }
 
 export default function DiaryPopup({
@@ -44,6 +45,7 @@ export default function DiaryPopup({
   onDelete,
   onFavorite,
   onSend,
+  hideDelete = false,
 }: DiaryPopupProps) {
   const [isBgLoaded, setIsBgLoaded] = useState(false);
 
@@ -140,7 +142,7 @@ export default function DiaryPopup({
                         // 디폴트 섬(planetId === 1)에서 보고 있다면 항상 채워진 하트 혹은
                         // 현재 데이터의 isFavorite 상태에 따라 결정
                         data.isFavorite
-                          ? require("@/src/assets/img/heart_filled.png")
+                          ? require("@/src/assets/img/heart_fill.png")
                           : require("@/src/assets/img/heart_empty.png")
                       }
                       style={{ width: 24, height: 24 }}
@@ -148,13 +150,14 @@ export default function DiaryPopup({
                     />
                   </TouchableOpacity>
 
-                  <TouchableOpacity onPress={() => onDelete?.(data.id)}>
+                  {!hideDelete && ( <TouchableOpacity onPress={() => onDelete?.(data.id)}>
                     <Image
                       source={require("@/src/assets/img/diary_trash.png")}
                       style={{ width: 24, height: 24 }}
                       resizeMode="contain"
                     />
                   </TouchableOpacity>
+                  )}
 
                   <TouchableOpacity onPress={() => onSend?.(data.id)}>
                     <Image
