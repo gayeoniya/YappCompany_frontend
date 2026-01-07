@@ -253,7 +253,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 10,
   },
-  shadowImage: { position: "absolute", bottom: scale(-25), zIndex: 0 },
+  shadowImage: { position: "absolute", bottom: scale(-32), zIndex: 0 },
   ownedText: {
     position: "absolute",
     bottom: scale(-15),

@@ -25,13 +25,18 @@ import { getPlanetDesign } from "@/src/constants/planet";
 type Props = NativeStackScreenProps<RootStackParamList, "Main">;
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const PLANET_SIZE = SCREEN_WIDTH * 0.75;
+const PLANET_SIZE = SCREEN_WIDTH * 0.6;
 
-// 감정 구슬 이미지 매핑 (추후 constants/emotion.ts로 분리해야함)
 const EMOTION_IMAGES = {
   sad: require("@/src/assets/img/슬픔.png"),
   anxious: require("@/src/assets/img/불안.png"),
 };
+
+interface PlanetResponse {
+  id: number;
+  nickname: string;
+  typeId: number;
+}
 
 export default function HomeScreen() {
   const navigation = useNavigation<Props["navigation"]>();
@@ -49,62 +54,29 @@ export default function HomeScreen() {
    */
   const fetchHomeData = useCallback(async () => {
     try {
-      console.log("서버에서 최신 데이터를 가져옵니다...");
+      // [API] const res = await axios.get("/api/planets");
 
-      /* [API 실제 연결 예시]
-      const [planetRes, diaryRes] = await Promise.all([
-        axios.get("/api/planets"),
-        axios.get("/api/diaries/today")
-      ]);
-      const rawPlanets = planetRes.data;
-      const rawDiaries = diaryRes.data;
-      */
+      // 3. resData에 타입을 명시해줍니다.
+      const resData: PlanetResponse[] = [];
 
-      // 테스트용
-      const mockPlanets = [
-        { id: 1, nickname: "똥개", typeId: 1 },
-        { id: 2, nickname: "농구", typeId: 2 },
-        { id: 3, nickname: "축구", typeId: 3 },
-      ];
-
-      const mockDiaries: DiaryData[] = [
-        {
-          id: 101,
-          date: "2025. 11. 7. MON",
-          time: "8:25 PM",
-          content: "농구 3점슛 성공!",
-          emotion: "sad",
-          isFavorite: false,
-        },
-        {
-          id: 102,
-          date: "2025. 11. 8. TUE",
-          time: "9:00 PM",
-          content: "두 번째 슬픈 구슬",
-          emotion: "sad",
-          isFavorite: true,
-        },
-        {
-          id: 103,
-          date: "2025. 11. 9. WED",
-          time: "10:30 PM",
-          content: "시험 공부 불안해요",
-          emotion: "anxious",
-          isFavorite: false,
-        },
-      ];
-
-      // [핵심 로직] 서버 데이터 + 로컬 디자인 상수 결합
-      const mappedPlanets = mockPlanets.map((p) => ({
-        id: p.id,
-        name: p.nickname,
-        design: getPlanetDesign(p.typeId),
-      }));
-
-      setPlanets(mappedPlanets);
-      setDiaries(mockDiaries);
+      if (resData.length === 0) {
+        setPlanets([
+          {
+            id: 1,
+            name: "즐겨찾기",
+            design: getPlanetDesign(1),
+          },
+        ]);
+      } else {
+        const mappedPlanets = resData.map((p: PlanetResponse) => ({
+          id: p.id,
+          name: p.nickname || "즐겨찾기", // 초기값 설정
+          design: getPlanetDesign(p.typeId || 1), // 초기 이미지 ID 설정
+        }));
+        setPlanets(mappedPlanets);
+      }
     } catch (error) {
-      console.error("데이터 갱신 실패", error);
+      console.error(error);
     }
   }, []);
 
