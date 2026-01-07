@@ -11,6 +11,7 @@ import {
   Keyboard,
   Alert,
   StyleSheet,
+  Pressable
 } from "react-native";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { RootStackParamList } from "../navigation/types";
@@ -172,7 +173,7 @@ export default function AddPlanetScreen() {
                       return (
                         <TouchableOpacity
                           key={item.id}
-                          onPress={() => setSelectedPlanetId(item.id)}
+                          onPressIn={() => setSelectedPlanetId(item.id)}
                           disabled={isOwnedByOthers}
                           style={[
                             styles.planetItem,
@@ -185,6 +186,7 @@ export default function AddPlanetScreen() {
                               style={[
                                 styles.shadowImage,
                                 { width: 103, height: item.size.h + 15 },
+                                { opacity: isSelected ? 1 : 0 },
                               ]}
                               resizeMode="contain"
                             />
@@ -201,7 +203,9 @@ export default function AddPlanetScreen() {
                           />
 
                           {isOwnedByOthers && (
-                            <Text style={styles.ownedText}>보유 중</Text>
+                            <Text style={[styles.ownedText, { opacity: isOwnedByOthers ? 1 : 0 }]}>
+                              보유 중
+                            </Text>
                           )}
                         </TouchableOpacity>
                       );
