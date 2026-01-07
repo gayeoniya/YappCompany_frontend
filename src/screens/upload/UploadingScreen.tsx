@@ -1,35 +1,50 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { View, Text, ActivityIndicator, Alert } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { UploadStackParamList } from "./uploadTypes";
+import { geminiEmotion } from "@/src/api/gemini";
 
 type Props = NativeStackScreenProps<UploadStackParamList, "Uploading">;
 
 export default function UploadingScreen({ navigation, route }: Props) {
   const { text, image } = route.params;
 
+  // 개발모드(StrictMode)에서 useEffect 2번 도는 것 방지
+  const ranRef = useRef(false);
+
   useEffect(() => {
-    const uploadData = async () => {
+    if (ranRef.current) return;
+    ranRef.current = true;
+
+    const run = async () => {
       try {
-        // == 여기에 실제 서버 API 호출 로직 작성 ==
-        console.log("업로드 시작:", text, image);
+        console.log("감정분석 시작:", text);
 
-        // (예시) 2초 지연 시뮬레이션
-        await new Promise((resolve) => setTimeout(resolve, 2000));
+        // 1) 감정분류 라우터 호출 (POST /gemini/emotion, body: { content: text })
+        const { emotion_code, emotion_labels } = await geminiEmotion(text);
 
-        // [성공 시]: 현재 화면(Uploading)을 Complete 화면으로 '교체'
-        // 이렇게 하면 Complete에서 뒤로가기 했을 때 Uploading이 아닌 Input도 아닌 스택 종료 처리가 쉬워짐
-        navigation.replace("Complete");
-      } catch (error) {
-        // [실패 시]: 알림 띄우고 이전 화면(Input)으로 복귀
-        Alert.alert("업로드 실패", "다시 시도해주세요.", [
-          { text: "확인", onPress: () => navigation.goBack() },
-        ]);
+        console.log("감정분석 완료:", emotion_code, emotion_labels);
+
+        // 2) 최종 화면으로 text + image + emotion 모두 전달
+        navigation.replace("Complete", {
+          text,
+          image,
+          emotion_code,
+          emotion_labels,
+        });
+      } catch (error: any) {
+        console.log("감정분석 실패:", error?.response?.data ?? error);
+
+        Alert.alert(
+          "업로드 실패",
+          "감정 분석에 실패했습니다. 다시 시도해주세요.",
+          [{ text: "확인", onPress: () => navigation.goBack() }]
+        );
       }
     };
 
-    uploadData();
-  }, []);
+    run();
+  }, [navigation, text, image]);
 
   return (
     <View className="flex-1 justify-center items-center bg-white">

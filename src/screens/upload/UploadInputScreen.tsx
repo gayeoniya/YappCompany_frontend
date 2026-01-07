@@ -55,6 +55,11 @@ export default function UploadScreen() {
   const handleUploadStart = () => {
     Keyboard.dismiss();
     // 유효성 검사 후 업로딩 화면으로 이동!
+    if (!text.trim()) {
+      Alert.alert("안내", "내용을 입력해주세요.");
+      return;
+    }
+
     navigation.navigate("Uploading", { text, image });
   };
 

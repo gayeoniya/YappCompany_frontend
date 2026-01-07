@@ -7,7 +7,12 @@ export type UploadStackParamList = {
     text: string;
     image: string | null;
   };
-  Complete: undefined; // 완료 화면
+  Complete: {
+    text: string;
+    image: string | null;
+    emotion_code: number;
+    emotion_labels: string[];
+  }; // 완료 화면
 };
 
 export type UploadNavigationProp =
