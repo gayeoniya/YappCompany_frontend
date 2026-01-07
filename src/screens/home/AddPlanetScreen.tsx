@@ -17,68 +17,35 @@ import {
 } from "react-native";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { RootStackParamList } from "../../navigation/types";
+import { PLANET_OPTIONS, getPlanetDesign } from "@/src/constants/planet";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const scale = (size: number) => (SCREEN_WIDTH / 390) * size;
 
 const SHADOW_IMAGE = require("@/src/assets/img/shadow.png");
 
-// 행성 옵션(list) - id 로 이미지 백엔드 연결
-const PLANET_OPTIONS = [
-  {
-    id: 1,
-    source: require("@/src/assets/img/planet_img/planet_1.png"),
-    size: { w: scale(107), h: scale(100) },
-  },
-  {
-    id: 2,
-    source: require("@/src/assets/img/planet_img/planet_2.png"),
-    size: { w: scale(119), h: scale(100) },
-  },
-  {
-    id: 3,
-    source: require("@/src/assets/img/planet_img/planet_3.png"),
-    size: { w: scale(106), h: scale(100) },
-  },
-  {
-    id: 4,
-    source: require("@/src/assets/img/planet_img/planet_4.png"),
-    size: { w: scale(86), h: scale(90) },
-  },
-  {
-    id: 5,
-    source: require("@/src/assets/img/planet_img/planet_5.png"),
-    size: { w: scale(125), h: scale(90) },
-  },
-];
-
 export default function AddPlanetScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<RouteProp<RootStackParamList, "PlanetAddModal">>();
 
   const isEdit = route.params?.isEdit ?? false;
-
   const [planetName, setPlanetName] = useState(route.params?.currentName || "");
   const [selectedPlanetId, setSelectedPlanetId] = useState<number | null>(
     route.params?.currentImageId || null
   );
-  const [ownedPlanetIds, setOwnedPlanetIds] = useState<number[]>([]); // 백엔드에서 받아올 사용중인 이미지 ID들
+  const [ownedPlanetIds, setOwnedPlanetIds] = useState<number[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isFetching, setIsFetching] = useState(true);
 
-  // 초기 로드: 현재 사용자가 이미 보유한 행성 이미지 ID 목록 가져오기
+  // 1. 이미 사용중인 행성 ID 목록 가져오기
   useEffect(() => {
     const fetchOwnedPlanets = async () => {
       try {
         setIsFetching(true);
-        // [API 연결 지점]
-        // const response = await axios.get("/api/planets/owned-ids");
-        // setOwnedPlanetIds(response.data);
-
-        // 테스트용 데이터
-        setOwnedPlanetIds([5]);
+        // [API] const response = await axios.get("/api/planets/owned-ids");
+        setOwnedPlanetIds([5]); // 테스트 데이터
       } catch (error) {
-        console.error("이미지 사용 현황 로드 실패", error);
+        console.error("사용 현황 로드 실패", error);
       } finally {
         setIsFetching(false);
       }
@@ -86,181 +53,116 @@ export default function AddPlanetScreen() {
     fetchOwnedPlanets();
   }, []);
 
+  // 2. 저장 로직
   const handleConfirm = async () => {
-    if (!planetName.trim()) {
-      Alert.alert("알림", "섬 이름을 입력해주세요.");
-      return;
-    }
-    if (selectedPlanetId === null) {
-      Alert.alert("알림", "원하는 섬 이미지를 골라주세요.");
+    if (!planetName.trim() || selectedPlanetId === null) {
+      Alert.alert("알림", "이름과 이미지를 모두 선택해주세요.");
       return;
     }
 
     setIsLoading(true);
     try {
-      const selectedPlanetSource = PLANET_OPTIONS.find(
-        (p) => p.id === selectedPlanetId
-      )?.source;
-
       if (isEdit) {
-        // [API 연결 지점: 행성 수정]
-        // await axios.patch(`/api/planets/${route.params.planetId}`, { name: planetName, imageId: selectedPlanetId });
-        console.log("행성 수정 완료:", {
-          name: planetName,
-          imageId: selectedPlanetId,
-        });
-
-        // ★ 수정 시: 상세 화면(PlanetDetail)으로 돌아가며 수정된 데이터를 넘겨줌
+        // [API] await axios.patch(`/api/planets/${route.params.planetId}`, { name: planetName, typeId: selectedPlanetId });
         navigation.navigate("PlanetDetail", {
-          planetId: route.params?.planetId, // 기존 ID 유지
-          planetName: planetName, // 수정된 이름
-          planetImage: selectedPlanetSource, // 수정된 이미지 소스
-          shouldRefresh: true, // 새로고침 신호
+          planetId: route.params?.planetId,
+          planetName: planetName,
+          planetImage: getPlanetDesign(selectedPlanetId).source, // ID로 소스 찾기
+          shouldRefresh: true,
         });
       } else {
-        // [API 연결 지점: 행성 생성]
-        // await axios.post("/api/planets", { name: planetName, imageId: selectedPlanetId });
-        console.log("새 행성 생성 완료:", {
-          name: planetName,
-          imageId: selectedPlanetId,
-        });
-
-        // ★ 생성 시: 홈 화면(Main)으로 이동
+        // [API] await axios.post("/api/planets", { name: planetName, typeId: selectedPlanetId });
         navigation.navigate("Main", { shouldRefresh: true });
       }
     } catch (error) {
-      Alert.alert("오류", "저장에 실패했습니다. 다시 시도해주세요.");
+      Alert.alert("오류", "저장에 실패했습니다.");
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <View className="flex-1">
+    <View style={styles.container}>
       <TouchableWithoutFeedback onPress={() => navigation.goBack()}>
-        <View className="flex-1 bg-black/40" />
+        <View style={styles.overlay} />
       </TouchableWithoutFeedback>
 
-      <View
-        className="bg-white rounded-t-[40px] absolute bottom-0 w-full"
-        style={{
-          height: "70%",
-          paddingHorizontal: scale(28),
-          paddingTop: scale(16),
-          paddingBottom: scale(40),
-        }}
-      >
-        <View className="items-center mb-6">
-          <View
-            style={{
-              width: scale(64),
-              height: scale(6),
-              backgroundColor: "#E5E5E5",
-              borderRadius: 100,
-            }}
-          />
-        </View>
+      <View style={styles.modalContent}>
+        <View style={styles.handle} />
 
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : "height"}
           style={{ flex: 1 }}
         >
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ flexGrow: 1 }}
-          >
+          <ScrollView showsVerticalScrollIndicator={false}>
             <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-              <View className="flex-1">
-                {/* 행성 이름 입력 */}
-                <View style={{ marginBottom: scale(32) }}>
-                  <Text style={styles.sectionTitle}>
-                    {isEdit
-                      ? "행성 이름을 수정해주세요."
-                      : "행성 이름을 설정해주세요."}
-                  </Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="행성 이름 입력"
-                    placeholderTextColor="#B2B2B2"
-                    value={planetName}
-                    onChangeText={setPlanetName}
-                    maxLength={12}
-                  />
-                </View>
+              <View>
+                <Text style={styles.sectionTitle}>
+                  {isEdit ? "이름 수정" : "이름 설정"}
+                </Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="행성 이름 입력"
+                  value={planetName}
+                  onChangeText={setPlanetName}
+                  maxLength={12}
+                />
 
-                {/* 행성 이미지 선택 */}
-                <View style={{ marginBottom: scale(24) }}>
-                  <Text style={styles.sectionTitle}>
-                    원하는 행성 이미지를 골라주세요.
-                  </Text>
+                <Text style={styles.sectionTitle}>이미지 선택</Text>
+                <View style={styles.planetPickerContainer}>
+                  {isFetching ? (
+                    <ActivityIndicator color="#A29AE8" />
+                  ) : (
+                    <View style={styles.planetGrid}>
+                      {PLANET_OPTIONS.map((item) => {
+                        const isOwnedByOthers =
+                          ownedPlanetIds.includes(item.id) &&
+                          !(isEdit && item.id === route.params?.currentImageId);
+                        const isSelected = selectedPlanetId === item.id;
+                        const itemH = scale(80);
 
-                  <View style={styles.planetPickerContainer}>
-                    {isFetching ? (
-                      <ActivityIndicator size="small" color="#A29AE8" />
-                    ) : (
-                      <View style={styles.planetGrid}>
-                        {PLANET_OPTIONS.map((item) => {
-                          // 다른 행성에서 이미 사용 중인지 체크 (수정 중인 현재 행성 이미지는 제외)
-                          const isOwnedByOthers =
-                            ownedPlanetIds.includes(item.id) &&
-                            !(
-                              isEdit && item.id === route.params?.currentImageId
-                            );
-
-                          const isSelected = selectedPlanetId === item.id;
-
-                          return (
-                            <TouchableOpacity
-                              key={item.id}
-                              onPress={() => setSelectedPlanetId(item.id)}
-                              disabled={isOwnedByOthers}
-                              style={[
-                                styles.planetItem,
-                                { opacity: isOwnedByOthers ? 0.3 : 1 },
-                              ]}
-                            >
-                              {isSelected && (
-                                <Image
-                                  source={SHADOW_IMAGE}
-                                  style={[
-                                    styles.shadowImage,
-                                    {
-                                      width: scale(103),
-                                      height: item.size.h + scale(15),
-                                    },
-                                  ]}
-                                  resizeMode="contain"
-                                />
-                              )}
+                        return (
+                          <TouchableOpacity
+                            key={item.id}
+                            onPress={() => setSelectedPlanetId(item.id)}
+                            disabled={isOwnedByOthers}
+                            style={[
+                              styles.planetItem,
+                              { opacity: isOwnedByOthers ? 0.3 : 1 },
+                            ]}
+                          >
+                            {isSelected && (
                               <Image
-                                source={item.source}
-                                style={{
-                                  width: item.size.w,
-                                  height: item.size.h,
-                                  zIndex: 1,
-                                }}
+                                source={SHADOW_IMAGE}
+                                style={[
+                                  styles.shadowImage,
+                                  {
+                                    width: scale(90),
+                                    height: itemH + scale(20),
+                                  },
+                                ]}
                                 resizeMode="contain"
                               />
-                              {isOwnedByOthers && (
-                                <Text
-                                  style={[
-                                    styles.ownedText,
-                                    { fontSize: scale(10) },
-                                  ]}
-                                >
-                                  보유 중
-                                </Text>
-                              )}
-                            </TouchableOpacity>
-                          );
-                        })}
-                      </View>
-                    )}
-                  </View>
+                            )}
+                            <Image
+                              source={item.source}
+                              style={{
+                                height: itemH,
+                                aspectRatio: item.aspectRatio,
+                              }}
+                              resizeMode="contain"
+                            />
+                            {isOwnedByOthers && (
+                              <Text style={styles.ownedText}>보유 중</Text>
+                            )}
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  )}
                 </View>
 
-                {/* 하단 확인 버튼 */}
-                <View className="items-end mt-6">
+                <View style={{ alignItems: "flex-end", marginTop: 20 }}>
                   <TouchableOpacity
                     onPress={handleConfirm}
                     disabled={
@@ -277,7 +179,7 @@ export default function AddPlanetScreen() {
                     ]}
                   >
                     {isLoading ? (
-                      <ActivityIndicator size="small" color="white" />
+                      <ActivityIndicator color="white" />
                     ) : (
                       <Text style={styles.confirmButtonText}>확인</Text>
                     )}
@@ -293,6 +195,28 @@ export default function AddPlanetScreen() {
 }
 
 const styles = StyleSheet.create({
+  container: { flex: 1 },
+  overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)" },
+  modalContent: {
+    backgroundColor: "white",
+    borderTopLeftRadius: 40,
+    borderTopRightRadius: 40,
+    position: "absolute",
+    bottom: 0,
+    width: "100%",
+    height: "75%",
+    paddingHorizontal: scale(28),
+    paddingTop: scale(16),
+    paddingBottom: scale(40),
+  },
+  handle: {
+    width: scale(64),
+    height: scale(6),
+    backgroundColor: "#E5E5E5",
+    borderRadius: 100,
+    alignSelf: "center",
+    marginBottom: 20,
+  },
   sectionTitle: {
     fontSize: scale(16),
     fontWeight: "bold",
@@ -307,6 +231,7 @@ const styles = StyleSheet.create({
     borderRadius: scale(15),
     paddingHorizontal: scale(20),
     fontSize: scale(16),
+    marginBottom: scale(30),
   },
   planetPickerContainer: {
     width: "100%",
@@ -315,31 +240,26 @@ const styles = StyleSheet.create({
     borderRadius: scale(15),
     padding: scale(20),
     minHeight: scale(150),
-    justifyContent: "center",
   },
   planetGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "center",
-    gap: scale(21),
+    gap: scale(20),
   },
   planetItem: {
     width: "28%",
-    aspectRatio: 1,
     alignItems: "center",
     justifyContent: "center",
-    position: "relative",
+    marginBottom: 10,
   },
-  shadowImage: {
-    position: "absolute",
-    bottom: scale(-35),
-    zIndex: 0,
-  },
+  shadowImage: { position: "absolute", bottom: scale(-25), zIndex: 0 },
   ownedText: {
     position: "absolute",
-    bottom: scale(-5),
+    bottom: scale(-15),
     color: "#666",
     fontWeight: "bold",
+    fontSize: scale(10),
   },
   confirmButton: {
     paddingHorizontal: scale(40),

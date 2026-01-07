@@ -11,116 +11,110 @@ import {
   useNavigation,
   useRoute,
   useFocusEffect,
-} from "@react-navigation/native"; // useFocusEffect, useRoute 추가
+} from "@react-navigation/native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { SafeAreaView } from "react-native-safe-area-context";
+
 import BubbleBox from "@/src/components/ui/BubbleBox";
 import { RootStackParamList } from "@/src/navigation/types";
 import CustomHeader from "@/src/components/ui/CustomHeader";
 import { BellIcon, LogoIcon, PlusPlanetIcon } from "@/src/components/icons";
 import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
+import { getPlanetDesign } from "@/src/constants/planet";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Main">;
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const PLANET_SIZE = SCREEN_WIDTH * 0.75;
 
+// 감정 구슬 이미지 매핑 (추후 constants/emotion.ts로 분리해야함)
 const EMOTION_IMAGES = {
   sad: require("@/src/assets/img/슬픔.png"),
   anxious: require("@/src/assets/img/불안.png"),
 };
-
-// 테스트용
-const INITIAL_PLANETS = [
-  {
-    id: 1,
-    name: "똥개",
-    image: require("@/src/assets/img/planet_img/default_planet.png"),
-  },
-  {
-    id: 2,
-    name: "농구",
-    image: require("@/src/assets/img/planet_img/planet_2.png"),
-  },
-  {
-    id: 3,
-    name: "축구",
-    image: require("@/src/assets/img/planet_img/planet_1.png"),
-  },
-];
-
-const INITIAL_DIARIES: DiaryData[] = [
-  {
-    id: 101,
-    date: "2025. 11. 7. MON",
-    time: "8:25 PM",
-    content:
-      "와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네 ㅋㅋ...",
-    emotion: "sad",
-    isFavorite: false,
-  },
-
-  {
-    id: 102,
-    date: "2025. 11. 8. TUE",
-    time: "9:00 PM",
-    content: "두 번째 슬픈 구슬의 내용입니다.",
-    emotion: "sad",
-    isFavorite: true,
-  },
-
-  {
-    id: 103,
-    date: "2025. 11. 9. WED",
-    time: "10:30 PM",
-    content: "시험 기간이라 너무 불안해요...",
-    emotion: "anxious",
-    isFavorite: false,
-  },
-];
 
 export default function HomeScreen() {
   const navigation = useNavigation<Props["navigation"]>();
   const route = useRoute<Props["route"]>();
 
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [planets, setPlanets] = useState(INITIAL_PLANETS);
-  const [diaries, setDiaries] = useState<DiaryData[]>(INITIAL_DIARIES);
+  const [planets, setPlanets] = useState<any[]>([]);
+  const [diaries, setDiaries] = useState<DiaryData[]>([]);
   const [diaryModalOpen, setDiaryModalOpen] = useState(false);
   const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
 
-  // 백엔드 연결 부분
+  /**
+   * 1. 백엔드 데이터 페칭 및 매핑
+   * 서버에서 온 'typeId'를 사용해 로컬의 '디자인 정보'를 결합합니다.
+   */
   const fetchHomeData = useCallback(async () => {
     try {
-      console.log("서버에서 최신 행성 및 일기 목록을 가져옵니다...");
-      // [API 연결 지점] : 서버에서 행성 데이터 가져오기 
-      // const planetRes = await axios.get("/api/planets");
-      // setPlanets(planetRes.data);
-      // const diaryRes = await axios.get("/api/diaries/today");
-      // setDiaries(diaryRes.data);
+      console.log("서버에서 최신 데이터를 가져옵니다...");
+
+      /* [API 실제 연결 예시]
+      const [planetRes, diaryRes] = await Promise.all([
+        axios.get("/api/planets"),
+        axios.get("/api/diaries/today")
+      ]);
+      const rawPlanets = planetRes.data;
+      const rawDiaries = diaryRes.data;
+      */
+
+      // 테스트용
+      const mockPlanets = [
+        { id: 1, nickname: "똥개", typeId: 1 },
+        { id: 2, nickname: "농구", typeId: 2 },
+        { id: 3, nickname: "축구", typeId: 3 },
+      ];
+
+      const mockDiaries: DiaryData[] = [
+        {
+          id: 101,
+          date: "2025. 11. 7. MON",
+          time: "8:25 PM",
+          content: "농구 3점슛 성공!",
+          emotion: "sad",
+          isFavorite: false,
+        },
+        {
+          id: 102,
+          date: "2025. 11. 8. TUE",
+          time: "9:00 PM",
+          content: "두 번째 슬픈 구슬",
+          emotion: "sad",
+          isFavorite: true,
+        },
+        {
+          id: 103,
+          date: "2025. 11. 9. WED",
+          time: "10:30 PM",
+          content: "시험 공부 불안해요",
+          emotion: "anxious",
+          isFavorite: false,
+        },
+      ];
+
+      // [핵심 로직] 서버 데이터 + 로컬 디자인 상수 결합
+      const mappedPlanets = mockPlanets.map((p) => ({
+        id: p.id,
+        name: p.nickname,
+        design: getPlanetDesign(p.typeId),
+      }));
+
+      setPlanets(mappedPlanets);
+      setDiaries(mockDiaries);
     } catch (error) {
       console.error("데이터 갱신 실패", error);
     }
   }, []);
 
-  // 2. 화면이 포커스될 때마다 실행 (추가/수정 후 돌아왔을 때)
   useFocusEffect(
     useCallback(() => {
-      // PlanetAddModal에서 navigate("Main", { shouldRefresh: true })를 보냈을 경우
-      if (route.params?.shouldRefresh) {
-        fetchHomeData();
-
-        // 처리 후 파라미터 초기화
-        navigation.setParams({ shouldRefresh: false } as any);
-      }
-    }, [route.params?.shouldRefresh, fetchHomeData])
+      fetchHomeData();
+    }, [fetchHomeData])
   );
 
-  // 일기 초기 로드
-  useEffect(() => {
-    fetchHomeData();
-  }, [fetchHomeData]);
-
+  // 3. 일기 관련 핸들러
   const handleDeleteDiary = (diaryId: number | string) => {
     setDiaries((prev) => prev.filter((d) => d.id !== diaryId));
     setDiaryModalOpen(false);
@@ -139,8 +133,7 @@ export default function HomeScreen() {
   };
 
   const handleSendDiary = (diaryId: number | string) => {
-    // 모달 화면 이동 처리 추가해야함
-    console.log(`${diaryId}번 구슬 보내기`);
+    console.log(`${diaryId}번 구슬 보내기 로직 실행`);
   };
 
   const prevPlanet = () => {
@@ -156,7 +149,7 @@ export default function HomeScreen() {
     setDiaryModalOpen(true);
   };
 
-  const currentPlanet = planets[currentIndex] || planets[0];
+  const currentPlanet = planets[currentIndex];
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-white">
@@ -170,59 +163,72 @@ export default function HomeScreen() {
 
       {/* 행성 영역 */}
       <View className="flex-1 items-center justify-center">
-        <Text
-          allowFontScaling={false}
-          className="text-[24px] font-extrabold mb-6"
-        >
-          <Text className="text-[#A29AE8]">{currentPlanet?.name}</Text>
-          <Text className="text-[#4A5086]"> 행성</Text>
-        </Text>
-
-        <View className="flex-row items-center w-full px-4">
-          <TouchableOpacity onPress={prevPlanet} disabled={currentIndex === 0}>
-            <Image
-              source={require("@/src/assets/img/go_back.png")}
-              style={{
-                width: 32,
-                height: 32,
-                opacity: currentIndex === 0 ? 0.1 : 1,
-              }}
-            />
-          </TouchableOpacity>
-
-          <View style={{ flex: 1, alignItems: "center" }}>
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={() =>
-                navigation.navigate("PlanetDetail", {
-                  planetId: currentPlanet.id,
-                  planetName: currentPlanet.name,
-                  planetImage: currentPlanet.image,
-                })
-              }
+        {currentPlanet ? (
+          <>
+            <Text
+              allowFontScaling={false}
+              className="text-[24px] font-extrabold mb-6"
             >
-              <Image
-                source={currentPlanet.image}
-                style={{ width: PLANET_SIZE, height: PLANET_SIZE }}
-                resizeMode="contain"
-              />
-            </TouchableOpacity>
-          </View>
+              <Text className="text-[#A29AE8]">{currentPlanet.name}</Text>
+              <Text className="text-[#4A5086]"> 행성</Text>
+            </Text>
 
-          <TouchableOpacity
-            onPress={nextPlanet}
-            disabled={currentIndex === planets.length - 1}
-          >
-            <Image
-              source={require("@/src/assets/img/right_arrow.png")}
-              style={{
-                width: 32,
-                height: 32,
-                opacity: currentIndex === planets.length - 1 ? 0.1 : 1,
-              }}
-            />
-          </TouchableOpacity>
-        </View>
+            <View className="flex-row items-center w-full px-4">
+              <TouchableOpacity
+                onPress={prevPlanet}
+                disabled={currentIndex === 0}
+              >
+                <Image
+                  source={require("@/src/assets/img/go_back.png")}
+                  style={{
+                    width: 32,
+                    height: 32,
+                    opacity: currentIndex === 0 ? 0.1 : 1,
+                  }}
+                />
+              </TouchableOpacity>
+
+              <View style={{ flex: 1, alignItems: "center" }}>
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() =>
+                    navigation.navigate("PlanetDetail", {
+                      planetId: currentPlanet.id,
+                      typeId: currentPlanet.typeId,
+                      planetName: currentPlanet.name,
+                      planetImage: currentPlanet.design.source,
+                    })
+                  }
+                >
+                  <Image
+                    source={currentPlanet.design.source}
+                    style={{
+                      height: PLANET_SIZE,
+                      aspectRatio: currentPlanet.design.aspectRatio,
+                    }}
+                    resizeMode="contain"
+                  />
+                </TouchableOpacity>
+              </View>
+
+              <TouchableOpacity
+                onPress={nextPlanet}
+                disabled={currentIndex === planets.length - 1}
+              >
+                <Image
+                  source={require("@/src/assets/img/right_arrow.png")}
+                  style={{
+                    width: 32,
+                    height: 32,
+                    opacity: currentIndex === planets.length - 1 ? 0.1 : 1,
+                  }}
+                />
+              </TouchableOpacity>
+            </View>
+          </>
+        ) : (
+          <Text className="text-gray-400">등록된 행성이 없습니다.</Text>
+        )}
       </View>
 
       {/* 구슬 섹션 */}

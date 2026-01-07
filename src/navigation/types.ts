@@ -17,6 +17,7 @@ export type RootStackParamList = {
   Alarm: undefined;
   PlanetDetail: {
     planetId: number;
+    typeId: number;
     planetName: string;
     planetImage: any;
     shouldRefresh?: boolean;

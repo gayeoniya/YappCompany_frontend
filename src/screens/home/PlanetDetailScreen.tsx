@@ -9,19 +9,21 @@ import {
   Dimensions,
   ImageBackground,
   ActivityIndicator,
+  Alert,
 } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useFocusEffect } from "@react-navigation/native";
 import { RootStackParamList } from "../../navigation/types";
 import { SafeAreaView } from "react-native-safe-area-context";
+
 import AlarmModal from "@/src/components/ui/AlarmModal";
 import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
+import { getPlanetDesign } from "@/src/constants/planet";
 
 type Props = NativeStackScreenProps<RootStackParamList, "PlanetDetail">;
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const PLANET_IMG_WIDTH = SCREEN_WIDTH * 0.7;
-const PLANET_IMG_HEIGHT = PLANET_IMG_WIDTH * 0.75;
+const PLANET_IMG_HEIGHT = 180;
 
 const DEFAULT_PLANET_ID = 1;
 
@@ -37,44 +39,43 @@ const chunkArray = (arr: any[], size: number) => {
 };
 
 export default function PlanetDetailScreen({ route, navigation }: Props) {
+  // 1. 서버에서 받은 planetId와 디자인 정보를 상태로 관리
+  const { planetId, typeId } = route.params;
   const [currentPlanetName, setCurrentPlanetName] = useState(
     route.params.planetName
   );
-  const [currentPlanetImage, setCurrentPlanetImage] = useState(
-    route.params.planetImage
-  );
-  const { planetId } = route.params;
+  const planetDesign = getPlanetDesign(typeId);
 
   const [bubbles, setBubbles] = useState<DiaryData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false); // 행성 삭제
-  const [isBubbleDeleteVisible, setIsBubbleDeleteVisible] = useState(false); // 구슬 삭제
+  // 모달 제어 상태
+  const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
+  const [isBubbleDeleteVisible, setIsBubbleDeleteVisible] = useState(false);
   const [bubbleToDelete, setBubbleToDelete] = useState<DiaryData | null>(null);
 
   const [diaryModalOpen, setDiaryModalOpen] = useState(false);
   const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
 
+  // 2. 수정 후 복귀 시 최신 데이터 갱신 로직
   useFocusEffect(
     useCallback(() => {
       if (route.params?.shouldRefresh) {
         if (route.params.planetName)
           setCurrentPlanetName(route.params.planetName);
-        if (route.params.planetImage)
-          setCurrentPlanetImage(route.params.planetImage);
+        // 실제 운영 시에는 여기서 다시 fetchDiaries()를 호출하여 최신 목록을 가져옵니다.
         navigation.setParams({ shouldRefresh: false } as any);
       }
     }, [route.params])
   );
 
+  // 3. 해당 행성의 일기 목록 가져오기 (백엔드 연결)
   const fetchDiaries = useCallback(async () => {
     try {
       setIsLoading(true);
-      // API 연결 부분
-      // 1. planet_id 가 디폴트 섬이면 -> 모든 일기 중 즐겨찾기가 true 인 것만 가져옴
-      // 2. 그 외 섬이면 -> 해당 행성에 소속된 일기만 가져옴
+      // [API] const res = await axios.get(`/api/planets/${planetId}/diaries`);
 
-      // 테스트 데이터
+      // 테스트용
       const mockData: DiaryData[] = Array.from({ length: 13 }, (_, i) => {
         const isFav = planetId === DEFAULT_PLANET_ID ? true : i % 3 === 0;
         return {
@@ -101,17 +102,16 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
     fetchDiaries();
   }, [fetchDiaries]);
 
-  // 구슬 꾹 눌렀을 때 실행
+  // 행성에서만 삭제
   const handleLongPressBubble = (bubble: DiaryData) => {
     setBubbleToDelete(bubble);
     setIsBubbleDeleteVisible(true);
   };
 
-  // 행성에서 구슬 삭제 함수
   const confirmDeleteBubbleFromPlanet = async () => {
     if (!bubbleToDelete) return;
     try {
-      // API 연결: await axios.delete(`/api/planets/${planetId}/diaries/${bubbleToDelete.id}`);
+      // [API] await axios.delete(`/api/planets/${planetId}/diaries/${bubbleToDelete.id}`);
       setBubbles((prev) => prev.filter((b) => b.id !== bubbleToDelete.id));
       setIsBubbleDeleteVisible(false);
       setBubbleToDelete(null);
@@ -120,24 +120,27 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
     }
   };
 
-  // 일기 팝업 삭제 함수
+  // 일기 상세 팝업에서의 삭제
   const handleDeleteDiary = async (diaryId: number | string) => {
-    // API 연결: await axios.delete(`/api/diaries/${diaryId}`);
-    setBubbles((prev) => prev.filter((b) => b.id !== diaryId));
-    setDiaryModalOpen(false);
-    setSelectedDiary(null);
+    try {
+      // [API] await axios.delete(`/api/diaries/${diaryId}`);
+      setBubbles((prev) => prev.filter((b) => b.id !== diaryId));
+      setDiaryModalOpen(false);
+      setSelectedDiary(null);
+    } catch (error) {
+      Alert.alert("오류", "일기 삭제에 실패했습니다.");
+    }
   };
 
-  // 일기 팝업 즐겨찾기 함수
+  // 일기 즐겨찾기 토글
   const handleToggleFavorite = async (diaryId: number | string) => {
-    // API 연결
+    // [API] await axios.patch(`/api/diaries/${diaryId}/favorite`);
     if (planetId === DEFAULT_PLANET_ID) {
-      //  // ★ 디폴트 섬(즐겨찾기 섬)일 경우: 하트를 누르면(해제되면) 화면에서 즉시 삭제
+      // 즐겨찾기 전용 행성인 경우 목록에서 즉시 제거
       setBubbles((prev) => prev.filter((b) => b.id !== diaryId));
       setDiaryModalOpen(false);
       setSelectedDiary(null);
     } else {
-      // 일반 행성일 경우: 하트 상태만 변경 (구슬은 그대로 유지)
       setBubbles((prev) =>
         prev.map((b) =>
           b.id === diaryId ? { ...b, isFavorite: !b.isFavorite } : b
@@ -149,17 +152,17 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
     }
   };
 
-  // 일기 팝업 보내기 함수 
   const handleSendDiary = (diaryId: number | string) => {
     console.log(`${diaryId}번 일기를 친구에게 보내기`);
   };
 
   const handleDeletePlanet = async () => {
     try {
+      // [API] await axios.delete(`/api/planets/${planetId}`);
       setIsDeleteModalVisible(false);
       navigation.goBack();
     } catch (error) {
-      console.error("행성 삭제 실패:", error);
+      Alert.alert("오류", "행성 삭제에 실패했습니다.");
     }
   };
 
@@ -200,7 +203,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
                 isEdit: true,
                 planetId,
                 currentName: currentPlanetName,
-                currentImageId: planetId,
+                currentImageId: typeId,
               })
             }
           >
@@ -226,8 +229,11 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
       {/* 행성 이미지 영역 */}
       <View className="items-center justify-center py-6">
         <Image
-          source={currentPlanetImage}
-          style={{ width: PLANET_IMG_WIDTH, height: PLANET_IMG_HEIGHT }}
+          source={planetDesign.source}
+          style={{
+            height: PLANET_IMG_HEIGHT,
+            aspectRatio: planetDesign.aspectRatio,
+          }}
           resizeMode="contain"
         />
       </View>
@@ -260,14 +266,14 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
                         {bubble ? (
                           <TouchableOpacity
                             onPress={() => handleBubblePress(bubble)}
-                            onLongPress={() => handleLongPressBubble(bubble)} // 꾹 누르기 기능
+                            onLongPress={() => handleLongPressBubble(bubble)}
                             delayLongPress={600}
                             activeOpacity={0.7}
                           >
                             <Image
                               source={
                                 EMOTION_IMAGES[bubble.emotion] ||
-                                EMOTION_IMAGES["sad"]
+                                EMOTION_IMAGES.sad
                               }
                               style={styles.bubbleImage}
                               resizeMode="contain"
@@ -286,7 +292,6 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         </ImageBackground>
       </View>
 
-      {/* 일기 상세 팝업 */}
       <DiaryPopup
         isVisible={diaryModalOpen}
         onClose={() => setDiaryModalOpen(false)}
@@ -297,13 +302,9 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         onSend={handleSendDiary}
       />
 
-      {/* 구슬을 행성에서 삭제 확인 모달 */}
       <AlarmModal
         isVisible={isBubbleDeleteVisible}
-        onClose={() => {
-          setIsBubbleDeleteVisible(false);
-          setBubbleToDelete(null);
-        }}
+        onClose={() => setIsBubbleDeleteVisible(false)}
         onConfirm={confirmDeleteBubbleFromPlanet}
         title={
           <Text>
@@ -313,10 +314,8 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         }
         description="일기 자체가 삭제되지는 않아요."
         confirmText="삭제"
-        cancelText="취소"
       />
 
-      {/* 행성 자체 삭제 확인 모달 */}
       <AlarmModal
         isVisible={isDeleteModalVisible}
         onClose={() => setIsDeleteModalVisible(false)}
@@ -324,8 +323,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         title={
           <Text>
             <Text style={{ color: "#A29AE8" }}>{currentPlanetName}</Text> 행성을
-            {"\n"}
-            영구적으로 삭제할까요?
+            {"\n"}영구적으로 삭제할까요?
           </Text>
         }
         description="행성 속 기억들은 삭제되지 않아요."
@@ -336,11 +334,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  listContent: {
-    paddingHorizontal: SCREEN_WIDTH * 0.06,
-    paddingVertical: 35,
-    paddingBottom: 40,
-  },
+  listContent: { paddingHorizontal: SCREEN_WIDTH * 0.06, paddingVertical: 35 },
   whiteRowBox: {
     backgroundColor: "rgba(255, 255, 255, 0.45)",
     borderRadius: 40,
@@ -359,12 +353,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  bubbleImage: {
-    width: 55,
-    height: 55,
-  },
-  emptySlot: {
-    width: "70%",
-    height: "70%",
-  },
+  bubbleImage: { width: 55, height: 55 },
+  emptySlot: { width: "70%", height: "70%" },
 });
