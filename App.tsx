@@ -10,7 +10,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { RootStackParamList } from "./src/navigation/types";
 import MainTabScreen from "./src/screens/MainTabScreen";
 import LoginScreen from "./src/screens/LoginScreen";
-import UploadScreen from "./src/screens/upload/UploadScreen";
+import UploadNavigator from "./src/screens/upload";
 import AddPlanetScreen from "./src/screens/home/AddPlanetScreen";
 import AlarmScreen from "./src/screens/home/AlarmScreen";
 import PlanetDetailScreen from "./src/screens/home/PlanetDetailScreen";
@@ -44,7 +44,6 @@ function RootStack() {
   return (
     <SafeAreaProvider>
       <Stack.Navigator
-        // initialRouteName="Login"
         screenOptions={{ headerShown: false }}
       >
         {userInfo ? (
@@ -54,7 +53,7 @@ function RootStack() {
             <Stack.Screen name="Main" component={MainTabScreen} />
             <Stack.Screen
               name="Upload"
-              component={UploadScreen}
+              component={UploadNavigator}
               options={{
                 headerShown: false,
                 presentation: "fullScreenModal",
