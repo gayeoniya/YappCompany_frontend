@@ -11,6 +11,9 @@ import {
   Keyboard,
   Alert,
   StyleSheet,
+  Dimensions,
+  ScrollView,
+  ActivityIndicator,
 } from "react-native";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { RootStackParamList } from "../../navigation/types";
@@ -118,46 +121,46 @@ export default function AddPlanetScreen() {
                         const isSelected = selectedPlanetId === item.id;
                         const itemH = scale(80);
 
-                      return (
-                        <TouchableOpacity
-                          key={item.id}
-                          onPress={() => setSelectedPlanetId(item.id)}
-                          disabled={isOwnedByOthers}
-                          style={[
-                            styles.planetItem,
-                            { opacity: isOwnedByOthers ? 0.3 : 1 },
-                          ]}
-                        >
-                          {isSelected && (
+                        return (
+                          <TouchableOpacity
+                            key={item.id}
+                            onPress={() => setSelectedPlanetId(item.id)}
+                            disabled={isOwnedByOthers}
+                            style={[
+                              styles.planetItem,
+                              { opacity: isOwnedByOthers ? 0.3 : 1 },
+                            ]}
+                          >
+                            {isSelected && (
+                              <Image
+                                source={SHADOW_IMAGE}
+                                style={[
+                                  styles.shadowImage,
+                                  {
+                                    width: scale(90),
+                                    height: itemH + scale(20),
+                                  },
+                                ]}
+                                resizeMode="contain"
+                              />
+                            )}
                             <Image
-                              source={SHADOW_IMAGE}
-                              style={[
-                                styles.shadowImage,
-                                { width: 103, height: item.size.h + 15 },
-                              ]}
+                              source={item.source}
+                              style={{
+                                height: itemH,
+                                aspectRatio: item.aspectRatio,
+                              }}
                               resizeMode="contain"
                             />
-                          )}
-
-                          <Image
-                            source={item.source}
-                            style={{
-                              width: item.size.w,
-                              height: item.size.h,
-                              zIndex: 1,
-                            }}
-                            resizeMode="contain"
-                          />
-
-                          {isOwnedByOthers && (
-                            <Text style={styles.ownedText}>보유 중</Text>
-                          )}
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
+                            {isOwnedByOthers && (
+                              <Text style={styles.ownedText}>보유 중</Text>
+                            )}
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  )}
                 </View>
-              </View>
 
                 <View style={{ alignItems: "flex-end", marginTop: 20 }}>
                   <TouchableOpacity

@@ -21,6 +21,7 @@ export type RootStackParamList = {
     planetName: string;
     planetImage: any;
     shouldRefresh?: boolean;
+    isCore?: boolean;
   };
   PlanetAddModal:
     | {
