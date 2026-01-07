@@ -44,7 +44,7 @@ function RootStack() {
   return (
     <SafeAreaProvider>
       <Stack.Navigator
-        // initialRouteName="Login"
+        initialRouteName="Login"
         screenOptions={{ headerShown: false }}
       >
         {userInfo ? (
