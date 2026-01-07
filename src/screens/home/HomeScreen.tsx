@@ -48,7 +48,7 @@ type PlanetUI = {
   isCore?: boolean;
 };
 
-const CORE_PLANET_ID = 1;
+const CORE_PLANET_ID = -1;
 const CORE_NAME = "즐겨찾기"; 
 
 const CORE_PLANET: PlanetUI = {
@@ -81,17 +81,20 @@ export default function HomeScreen() {
 
       const mappedPlanets: PlanetUI[] = list.map((p: any) => {
         const isCore = p.id === CORE_PLANET_ID;
+        const designId = p.image || 1;
 
         return {
           id: p.id,
-          name: isCore ? CORE_NAME : (p.nickname || "행성"),
-          typeId: p.typeId || 1,
-          design: getPlanetDesign(p.typeId || 1),
+          name: isCore ? CORE_NAME : p.name || "행성",
+          typeId: designId,
+          design: getPlanetDesign(designId),
           isCore,
         };
       });
 
-      const hasCoreFromServer = mappedPlanets.some((p) => p.id === CORE_PLANET_ID);
+      const hasCoreFromServer = mappedPlanets.some(
+        (p) => p.id === CORE_PLANET_ID
+      );
       const nextPlanets = hasCoreFromServer
         ? mappedPlanets
         : [CORE_PLANET, ...mappedPlanets];
