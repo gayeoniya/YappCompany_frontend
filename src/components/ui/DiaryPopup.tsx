@@ -11,6 +11,8 @@ import {
   Dimensions,
 } from "react-native";
 
+import { MEMO_IMAGES } from "@/src/constants/memo";
+
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const MODAL_WIDTH = SCREEN_WIDTH * 0.85;
 const IMAGE_ASPECT_RATIO = 330 / 467;
@@ -57,6 +59,9 @@ export default function DiaryPopup({
     onClose();
   };
 
+  const memoKey = data.emotion ?? "default";
+  const memoBg = MEMO_IMAGES[memoKey] ?? MEMO_IMAGES["default"];
+
   return (
     <Modal
       animationType="fade"
@@ -75,7 +80,7 @@ export default function DiaryPopup({
           }}
         >
           <ImageBackground
-            source={require("@/src/assets/img/설렘+웃낌.png")}
+            source={memoBg}
             resizeMode="stretch"
             className="w-full h-full"
             onLoadEnd={() => setIsBgLoaded(true)}
