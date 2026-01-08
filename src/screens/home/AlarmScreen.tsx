@@ -1,85 +1,119 @@
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import {
   View,
   Text,
   TouchableOpacity,
   Image,
   FlatList,
+  ActivityIndicator,
+  Alert,
 } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import CustomHeader from "@/src/components/ui/CustomHeader";
 import { LeftArrowIcon } from "@/src/components/icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
 
-type AlarmItem =
-  | { type: "friend_request"; name: string; message: string; id: number }
-  | (DiaryData & { type: "item_received"; name: string; message: string });
+import api from "@/src/api/api";
 
-// 테스트용
-const INITIAL_ALARM_DATA: AlarmItem[] = [
-  {
-    id: 1,
-    type: "friend_request",
-    name: "김가연",
-    message: "님에게 친구 요청이 왔어요.",
-  },
-  {
-    id: 2,
-    type: "item_received",
-    name: "장호빈",
-    message: "님이 일기 구슬을 보냈어요.",
-    content: "와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네 ㅋㅋ",
-    from: "호빈이",
-    date: new Date().toISOString(), 
-    emotion: 0, // 기쁨 
-    isFavorite: false,
-  },
-  {
-    id: 3,
-    type: "item_received",
-    name: "서연이",
-    message: "님이 일기 구슬을 보냈어요.",
-    content:
-      "오늘은 날씨가 너무 좋아서 산책을 다녀왔어. 너도 오늘 하루 즐겁게 보냈니? 다음에 같이 가자!",
-    from: "서연이",
-    date: new Date().toISOString(),
-    emotion: 1, // 슬픔 
-    isFavorite: false,
-  },
-];
+type AlarmItem = {
+  id: number;
+  type: "friend_request" | "item_received";
+  name: string;
+  message: string;
+  sharedmemory_id?: number;
+  is_read: boolean;
+  date: string;
+};
 
 export default function AlarmScreen() {
   const navigation = useNavigation();
-  const [notifications, setNotifications] = useState(INITIAL_ALARM_DATA);
-  const [clickedId, setClickedId] = useState<number | string | null>(null);
+  const [notifications, setNotifications] = useState<AlarmItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [clickedId, setClickedId] = useState<number | null>(null);
+  
   const [diaryModalOpen, setDiaryModalOpen] = useState(false);
   const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
 
-  const closeDiaryModal = () => {
-    setDiaryModalOpen(false);
-    setSelectedDiary(null);
+  /* 1. 알림 목록 조회 */
+  const fetchNotifications = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      const res = await api.get("/notification/list");
+      const serverData = Array.isArray(res.data) ? res.data : [];
+
+      const mappedData: AlarmItem[] = serverData.map((item: any) => {
+        // sharedmemory_id 유무에 따라 타입 구분
+        const isDiary = item.sharedmemory_id !== 0 && item.sharedmemory_id !== null;
+
+        return {
+          id: item.id,
+          type: isDiary ? "item_received" : "friend_request",
+          name: isDiary ? "새로운 친구" : "친구", // 수정이 필요함!!!!!!
+          message: isDiary ? " 님이 일기 구슬을 보냈어요." : " 님에게 친구 요청이 왔어요.",
+          sharedmemory_id: item.sharedmemory_id,
+          is_read: item.is_read,
+          date: item.created_at,
+        };
+      });
+
+      setNotifications(mappedData);
+    } catch (error) {
+      console.error("알림 목록 로딩 실패:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchNotifications();
+    }, [fetchNotifications])
+  );
+
+  /* 2. 알림 삭제  */
+  const removeNotification = async (id: number) => {
+    try {
+      await api.delete(`/notification/${id}`);
+      setNotifications((prev) => prev.filter((n) => n.id !== id));
+    } catch (error) {
+      console.error("알림 삭제 실패:", error);
+    }
   };
 
-  const removeNotification = (id: number | string) => {
-    setNotifications((prev) => prev.filter((n) => n.id !== id));
-  };
-
-  /** 알람 클릭 핸들러*/
-  const handleAlarmClick = (item: AlarmItem) => {
+  /* 3. 알림 클릭 핸들러 */
+  const handleAlarmClick = async (item: AlarmItem) => {
     setClickedId(item.id);
 
-    if (item.type === "item_received") {
-      setSelectedDiary(item as DiaryData);
-      setDiaryModalOpen(true);
+    try {
+      await api.put(`/notification/${item.id}/read`);
 
-      setTimeout(() => removeNotification(item.id), 100);
-    } else {
-      console.log("친구 요청으로 이동");
-      setTimeout(() => removeNotification(item.id), 100);
+      if (item.type === "item_received" && item.sharedmemory_id) {
+        const diaryRes = await api.get(`/memory/showMemory/${item.sharedmemory_id}`);
+        
+        const diaryData: DiaryData = {
+          id: diaryRes.data.id,
+          content: diaryRes.data.content,
+          emotion: diaryRes.data.emotion,
+          date: diaryRes.data.created_at,
+          from: diaryRes.data.from_nickname,
+          isFavorite: diaryRes.data.is_core,
+          diaryImage: diaryRes.data.photo_url ? { uri: diaryRes.data.photo_url } : null,
+        };
+
+        setSelectedDiary(diaryData);
+        setDiaryModalOpen(true);
+      } else {
+        // 친구 요청 목록으로 넘어가는 로직 추가해야함 
+        console.log("친구 요청 처리");
+      }
+      await removeNotification(item.id);
+
+    } catch (error) {
+      console.error("알림 처리 중 오류:", error);
+    } finally {
+      setClickedId(null);
     }
-
-    setTimeout(() => setClickedId(null), 100);
   };
 
   const renderItem = ({ item }: { item: AlarmItem }) => {
@@ -104,17 +138,25 @@ export default function AlarmScreen() {
             <Text className="font-bold">{item.name} </Text>
             {item.message}
           </Text>
+          <Text className="text-[11px] text-[#999] mt-1">
+            {new Date(item.date).toLocaleDateString()}
+          </Text>
         </View>
+        {!item.is_read && (
+          <View className="w-2 h-2 rounded-full bg-[#A29AE8]" />
+        )}
       </TouchableOpacity>
     );
   };
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-white">
-      {/* 팝업 연결 */}
       <DiaryPopup
         isVisible={diaryModalOpen}
-        onClose={closeDiaryModal}
+        onClose={() => {
+          setDiaryModalOpen(false);
+          setSelectedDiary(null);
+        }}
         data={selectedDiary}
         isReceived={true} 
       />
@@ -125,7 +167,11 @@ export default function AlarmScreen() {
         title={"알림"}
       />
 
-      {notifications.length > 0 ? (
+      {isLoading ? (
+        <View className="flex-1 justify-center">
+          <ActivityIndicator size="large" color="#A29AE8" />
+        </View>
+      ) : notifications.length > 0 ? (
         <FlatList
           data={notifications}
           keyExtractor={(item) => item.id.toString()}
