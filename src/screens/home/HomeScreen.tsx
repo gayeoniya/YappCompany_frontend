@@ -80,7 +80,7 @@ export default function HomeScreen() {
       const list = Array.isArray(res.data) ? res.data : res.data?.planets ?? [];
 
       const mappedPlanets: PlanetUI[] = list.map((p: any) => {
-        const isCore = p.id === CORE_PLANET_ID;
+        const isCore = p.is_core === true || p.id === CORE_PLANET_ID;
         const designId = p.image || 1;
 
         return {
@@ -109,9 +109,13 @@ export default function HomeScreen() {
   }, []);
 
   useFocusEffect(
-    useCallback(() => {
+      useCallback(() => {
       fetchHomeData();
-    }, [fetchHomeData])
+
+      if (route.params?.shouldRefresh) {
+        navigation.setParams({ shouldRefresh: false });
+      }
+    }, [fetchHomeData, route.params?.shouldRefresh])
   );
 
   // 3. 일기 관련 핸들러
@@ -196,7 +200,7 @@ export default function HomeScreen() {
                       planetId: currentPlanet.id,
                       typeId: currentPlanet.typeId ?? 1,
                       planetName: currentPlanet.name,
-                      isCore: currentPlanet.id === CORE_PLANET_ID,
+                      isCore: !!currentPlanet.isCore,
                       planetImage: currentPlanet.design.source,
                     })
                   }

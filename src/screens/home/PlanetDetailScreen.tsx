@@ -27,8 +27,6 @@ type Props = NativeStackScreenProps<RootStackParamList, "PlanetDetail">;
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const PLANET_IMG_HEIGHT = 180;
 
-const CORE_PLANET_ID = 1;
-
 const EMOTION_IMAGES: { [key: string]: any } = {
   "1": require("@/src/assets/img/슬픔.png"),
   "4": require("@/src/assets/img/불안.png"),
@@ -42,15 +40,15 @@ const chunkArray = (arr: any[], size: number) => {
 
 export default function PlanetDetailScreen({ route, navigation }: Props) {
   const {
-    planetId = CORE_PLANET_ID,
+    planetId,
     typeId = 1,
     planetName = "즐겨찾기",
     isCore: isCoreParam,
   } = route.params;
 
-  const isCore = isCoreParam ?? planetId === CORE_PLANET_ID;
+  const isCore = !!isCoreParam;
 
-  const [currentPlanetName, setCurrentPlanetName] = useState(planetName);
+  const [currentPlanetName, setCurrentPlanetName] = useState<string>("");
   const planetDesign = getPlanetDesign(typeId);
 
   const [bubbles, setBubbles] = useState<DiaryData[]>([]);
@@ -63,17 +61,6 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
 
   const [diaryModalOpen, setDiaryModalOpen] = useState(false);
   const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
-
-  useFocusEffect(
-    useCallback(() => {
-      if (route.params?.shouldRefresh) {
-        if (route.params.planetName)
-          setCurrentPlanetName(route.params.planetName);
-        // 실제 운영 시 필요하다면 fetchDiaries()를 여기서 호출
-        navigation.setParams({ shouldRefresh: false } as any);
-      }
-    }, [route.params])
-  );
 
   const toDiaryData = (m: any): DiaryData => {
     const raw = m.created_at ?? m.createdAt ?? null;
@@ -138,9 +125,30 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
     }
   }, [isCore, planetId]);
 
-  useEffect(() => {
-    fetchDiaries();
-  }, [fetchDiaries]);
+  const fetchPlanetInfo = useCallback(async () => {
+        try {
+          const res = await api.get(`/planet/getEachPlanet/${planetId}`);
+
+          // 응답 구조 방어적으로 처리
+          const name =
+            res.data?.name ??
+            res.data?.planet?.name ??
+            res.data?.data?.name;
+
+          if (name) {
+            setCurrentPlanetName(name);
+          }
+        } catch (e) {
+          console.error("행성 정보 로드 실패", e);
+        }
+      }, [planetId]);
+
+    useFocusEffect(
+      useCallback(() => {
+        fetchPlanetInfo();   // 이름 다시 가져오기
+        fetchDiaries();      // 구슬도 같이 갱신
+      }, [fetchPlanetInfo, fetchDiaries])
+    );
 
   const handleLongPressBubble = (bubble: DiaryData) => {
     setBubbleToDelete(bubble);
@@ -215,11 +223,13 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
 
   const handleDeletePlanet = async () => {
     if (isCore) return;
+
     try {
-      // [API 연결 시] await axios.delete(`/api/planets/${planetId}`);
+      await api.delete(`/planet/delete/${planetId}`);
       setIsDeleteModalVisible(false);
-      navigation.goBack();
+      navigation.goBack(); // 홈으로
     } catch (error) {
+      console.error(error);
       Alert.alert("오류", "행성 삭제에 실패했습니다.");
     }
   };
