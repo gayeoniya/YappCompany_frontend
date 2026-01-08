@@ -122,6 +122,20 @@ export default function DiaryPopup({
                     />
                   </View>
                 )}
+
+                {data.photoUrl && (
+              <View className="mt-4 w-full rounded-2xl overflow-hidden">
+                <Image
+                  source={{ uri: data.photoUrl }}
+                  style={{
+                    width: "100%",
+                    height: undefined,
+                    aspectRatio: 4 / 3,
+                  }}
+                  resizeMode="cover"
+                />
+              </View>
+            )}
               </ScrollView>
             </View>
 
