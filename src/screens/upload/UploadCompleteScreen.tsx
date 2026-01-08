@@ -265,7 +265,7 @@ export default function UploadCompleteScreen({ route }: Props) {
           <TouchableOpacity
             onPress={handleSaveMemory}
             disabled={isSubmitting}
-            className={`w-full py-4 rounded-2xl items-center ${
+            className={`w-full h-14 rounded-2xl items-center justify-center ${
               isSubmitting ? "bg-gray-300" : "bg-[#A29AE8]"
             }`}
           >
