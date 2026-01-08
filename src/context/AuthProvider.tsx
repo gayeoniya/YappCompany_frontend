@@ -2,8 +2,8 @@ import React, { createContext, useState, useEffect, useContext } from "react";
 import { Alert } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import api from "../api/api";
+import axios from "axios";
 
-// 유저 정보 타입
 interface User {
   user_ID: string;
   user_name: string;
@@ -12,11 +12,9 @@ interface User {
   email?: string;
 }
 
-// Context 타입
 interface AuthContextType {
   userInfo: User | null;
   isLoading: boolean;
-  // 인자 2개 받도록 (refreshToken은 선택사항)
   login: (accessToken: string, refreshToken?: string) => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -27,92 +25,116 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [userInfo, setUserInfo] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // 앱 켜질 때 자동 로그인 체크
+  const BASE_URL = process.env.EXPO_PUBLIC_API_URL;
+
+  // 1. 자동 로그인 체크
   useEffect(() => {
     const checkLoginStatus = async () => {
       try {
+        await SecureStore.deleteItemAsync("accessToken");
+        await SecureStore.deleteItemAsync("refreshToken");
+        // 로그인 창 띄우는 용 (주석 지우고 reload하면 로그인 창으로 뜹니다)
+
+        // [디버그] 앱 켜질 때 토큰이 진짜 있는지 확인
         const token = await SecureStore.getItemAsync("accessToken");
+        console.log("[앱 시작] 저장소 토큰 상태:", token ? "있음 (길이: " + token.length + ")" : "없음");
 
         if (token) {
-          console.log("자동 로그인 시도");
-          // 토큰이 만료됐어도 api.js 인터셉터가 refreshToken을 써서 알아서 갱신해옴
+          console.log("자동 로그인 시도...");
+
+          // 헤더 주입
+          api.defaults.headers.common["Authorization"] = `Bearer ${token}`;
+
+          // 검증 요청
           const res = await api.get("/auth/me");
 
           setUserInfo(res.data);
           console.log("자동 로그인 성공:", res.data.user_name);
+        } else {
+          console.log("토큰 없음 -> 비로그인 상태 진입");
+          setUserInfo(null);
         }
       } catch (error) {
-        console.log("로그인 정보 없음 또는 세션 만료");
-        await logout(); // 에러나면 로그아웃
+        console.error("자동 로그인 실패 (만료됨):", error);
+        await logout();
       } finally {
-        setIsLoading(false); // 로딩 끝
+        setIsLoading(false);
       }
     };
 
     checkLoginStatus();
   }, []);
 
-  // refresh, access Token 인자로 받음
+  // 2. 로그인
   const login = async (accessToken: string, refreshToken?: string) => {
     try {
-      console.log("================ LOGIN DEBUG START ================");
+      console.log("로그인 시작");
 
-      // 1. 토큰 저장
       await SecureStore.setItemAsync("accessToken", accessToken);
       if (refreshToken) {
         await SecureStore.setItemAsync("refreshToken", refreshToken);
       }
-      console.log("1. 토큰 저장 완료 & 헤더 강제 주입");
 
-      // 2. 헤더 강제 주입
       api.defaults.headers.common["Authorization"] = `Bearer ${accessToken}`;
 
-      // 3. 내 정보 요청
-      console.log("2. /auth/me 요청 시작...");
       const res = await api.get("/auth/me");
+      if (!res.data) throw new Error("유저 데이터 없음");
 
-      // 🔥 [핵심] 서버가 주는 데이터를 눈으로 확인해야 합니다.
-      console.log("3. 서버 응답 코드:", res.status);
-      console.log("4. 서버 응답 데이터(res.data):", JSON.stringify(res.data, null, 2));
-
-      // 4. 데이터 검증 (여기서 많이 죽습니다)
-      if (!res.data) {
-        throw new Error("데이터가 비어있습니다.");
-      }
-
-      // 만약 백엔드가 { "data": { ... } } 형태로 준다면 아래처럼 바꿔야 함
-      // const userData = res.data.data || res.data;
-      const userData = res.data;
-
-      console.log("5. 상태 업데이트 직전:", userData);
-
-      // 5. 상태 업데이트
-      setUserInfo(userData);
-
-      console.log("6. setUserInfo 호출 완료 (이제 화면 넘어가야 함)");
-      console.log("================ LOGIN DEBUG END ================");
+      setUserInfo(res.data);
+      console.log("로그인 완료");
     } catch (error: any) {
-      console.error("❌ 로그인 함수 내부 에러:", error);
-      console.error("❌ 에러 상세:", error.response?.data || error.message);
-
-      // 에러가 났으면 사용자에게 알려줘야 함
-      Alert.alert("로그인 처리 실패", "데이터를 불러오는 중 오류가 발생했습니다.");
+      console.error("로그인 실패:", error);
+      Alert.alert("오류", "로그인 처리에 실패했습니다.");
+      // 실패 시 잔여 데이터 삭제
+      await SecureStore.deleteItemAsync("accessToken");
+      await SecureStore.deleteItemAsync("refreshToken");
     }
   };
 
-  // 로그아웃
+  // 3. 로그아웃 (★수정됨: 확인 사살 로직 추가★)
+  // AuthProvider.tsx 내부의 logout 함수
+
   const logout = async () => {
     try {
-      await api.post("/auth/logout");
+      console.log("🚪 [로그아웃 시도] 서버 요청 시작");
+      const token = await SecureStore.getItemAsync("accessToken");
+
+      // 1. 서버에 로그아웃 요청 (실패해도 무시)
+      if (token && BASE_URL) {
+        await axios.post(
+          `${BASE_URL}/auth/logout`,
+          {},
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          }
+        );
+        console.log("   - 서버 로그아웃 성공");
+      }
     } catch (e) {
-      console.log("서버 로그아웃 에러 (무시 가능): ", e);
+      console.log("   - 서버 로그아웃 에러 (무시):", e);
+    } finally {
+      console.log("[앱 데이터 삭제 프로세스 시작]");
+
+      // [핵심 1] 삭제 전에 빈 값으로 덮어쓰기 (가장 강력함)
+      // 그냥 delete만 하면 가끔 OS가 무시할 때가 있음
+      await SecureStore.setItemAsync("accessToken", "");
+      await SecureStore.setItemAsync("refreshToken", "");
+
+      // [핵심 2] 그 다음 삭제
+      await SecureStore.deleteItemAsync("accessToken");
+      await SecureStore.deleteItemAsync("refreshToken");
+
+      // [핵심 3] 진짜 지워졌는지 눈으로 확인 (로그 확인용)
+      const checkAccess = await SecureStore.getItemAsync("accessToken");
+      console.log(`   - 삭제 후 검증: accessToken은 [${checkAccess}] 입니다.`);
+      // 여기서 null 또는 ""이 나와야 정상
+
+      // 헤더 제거
+      delete api.defaults.headers.common["Authorization"];
+
+      setUserInfo(null);
+      console.log("👋 [로그아웃 완료] 상태 초기화됨");
     }
-
-    // 로그아웃 시 토큰 둘 다 삭제
-    await SecureStore.deleteItemAsync("accessToken");
-    await SecureStore.deleteItemAsync("refreshToken");
-
-    setUserInfo(null);
   };
 
   return <AuthContext.Provider value={{ userInfo, isLoading, login, logout }}>{children}</AuthContext.Provider>;

@@ -33,6 +33,12 @@ api.interceptors.response.use(
             originalRequest._retry = true // 무한 루프 방지
 
             try {
+                const storedRefreshToken = await SecureStore.getItemAsync('refreshToken');
+                
+                if (!storedRefreshToken) {
+                    console.log("리프레시 토큰 없음 (로그아웃 상태). 갱신 포기.");
+                    return Promise.reject(error);
+                }
                 console.log("토큰 만료. 재발급 시도");
 
                 const res = await axios.post(
