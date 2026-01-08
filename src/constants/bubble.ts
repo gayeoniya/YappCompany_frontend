@@ -22,10 +22,10 @@ export const BUBBLE_IMAGES: { [key: number]: any } = {
   17: require("@/src/assets/bubble/슬픔놀람.png"),
   18: require("@/src/assets/bubble/화남웃김.png"),
   19: require("@/src/assets/bubble/불안웃김.png"),
-  20: require("@/src/assets/bubble/웃김설렘.png"), //없음
+  20: require("@/src/assets/bubble/웃김설렘.png"), //없는데 일단 임시로 함
   21: require("@/src/assets/bubble/놀람웃김.png"),
   22: require("@/src/assets/bubble/불안화남.png"),
-  23: require("@/src/assets/bubble/화남설렘.png"), //없음
+  23: require("@/src/assets/bubble/화남설렘.png"), //없는데 일단 임시로 함 
   24: require("@/src/assets/bubble/놀람화남.png"),
   25: require("@/src/assets/bubble/불안설렘.png"),
   26: require("@/src/assets/bubble/불안놀람.png"),

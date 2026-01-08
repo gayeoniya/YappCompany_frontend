@@ -21,6 +21,7 @@ import CustomHeader from "@/src/components/ui/CustomHeader";
 import { BellIcon, LogoIcon, PlusPlanetIcon } from "@/src/components/icons";
 import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
 import { getPlanetDesign } from "@/src/constants/planet";
+import { getBubbleImage } from "@/src/constants/bubble";
 
 import api from "@/src/api/api";
 
@@ -28,11 +29,6 @@ type Props = NativeStackScreenProps<RootStackParamList, "Main">;
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const PLANET_SIZE = SCREEN_WIDTH * 0.65;
-
-const EMOTION_IMAGES = {
-  sad: require("@/src/assets/img/슬픔.png"),
-  anxious: require("@/src/assets/img/불안.png"),
-};
 
 interface PlanetResponse {
   id: number;
@@ -266,7 +262,7 @@ export default function HomeScreen() {
                     style={{ marginRight: 12 }}
                   >
                     <Image
-                      source={(EMOTION_IMAGES as any)[item.emotion || "sad"]}
+                      source={getBubbleImage(item.emotion)} 
                       style={{ width: 55, height: 55 }}
                       resizeMode="contain"
                     />
