@@ -42,9 +42,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         if (token) {
           console.log("자동 로그인 시도...");
 
-          // 헤더 주입
-          api.defaults.headers.common["Authorization"] = `Bearer ${token}`;
-
           // 검증 요청
           const res = await api.get("/auth/me");
 
@@ -74,8 +71,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       if (refreshToken) {
         await SecureStore.setItemAsync("refreshToken", refreshToken);
       }
-
-      api.defaults.headers.common["Authorization"] = `Bearer ${accessToken}`;
 
       const res = await api.get("/auth/me");
       if (!res.data) throw new Error("유저 데이터 없음");
@@ -128,9 +123,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       const checkAccess = await SecureStore.getItemAsync("accessToken");
       console.log(`   - 삭제 후 검증: accessToken은 [${checkAccess}] 입니다.`);
       // 여기서 null 또는 ""이 나와야 정상
-
-      // 헤더 제거
-      delete api.defaults.headers.common["Authorization"];
 
       setUserInfo(null);
       console.log("👋 [로그아웃 완료] 상태 초기화됨");
