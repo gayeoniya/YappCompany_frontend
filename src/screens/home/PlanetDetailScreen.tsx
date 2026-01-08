@@ -67,7 +67,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
       content: m.content ?? "",
       // emotion을 number 타입으로 변환 (0~27)
       emotion: m.emotion != null ? Number(m.emotion) : 0,
-      isFavorite: !!m.is_core,
+      isFavorite: !!(m.is_core || m.isCore),
       diaryImage: m.photo_url ? { uri: m.photo_url } : null,
       from: m.from_nickname
     };
@@ -140,24 +140,26 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
     }
   };
 
-  const handleToggleFavorite = async (diaryId: number | string) => {
-    try {
-      await api.patch(`/memory/setCoreMemory/${diaryId}`);
-      if (isCore) {
-        setBubbles((prev) => prev.filter((b) => b.id !== diaryId));
-        setDiaryModalOpen(false);
-        setSelectedDiary(null);
-      } else {
-        setBubbles((prev) =>
-          prev.map((b) => (b.id === diaryId ? { ...b, isFavorite: !b.isFavorite } : b))
-        );
-        setSelectedDiary((prev) => (prev ? { ...prev, isFavorite: !prev.isFavorite } : null));
-      }
-    } catch (e) {
-      console.error(e);
-      Alert.alert("오류", "즐겨찾기 설정에 실패했습니다.");
+
+const handleToggleFavorite = async (diaryId: number | string) => {
+  try {
+    await api.patch(`/memory/setCoreMemory/${diaryId}`);
+    
+    if (isCore) {
+      setBubbles((prev) => prev.filter((b) => b.id !== diaryId));
+      setDiaryModalOpen(false);
+      setSelectedDiary(null);
+    } else {
+      setBubbles((prev) =>
+        prev.map((b) => (b.id === diaryId ? { ...b, isFavorite: !b.isFavorite } : b))
+      );
+      setSelectedDiary((prev) => (prev ? { ...prev, isFavorite: !prev.isFavorite } : null));
     }
-  };
+  } catch (e) {
+    console.error(e);
+    Alert.alert("오류", "즐겨찾기 설정에 실패했습니다.");
+  }
+};
 
   const handleSendDiary = (diaryId: number | string) => {
     console.log(`${diaryId}번 일기 전송 로직`);
