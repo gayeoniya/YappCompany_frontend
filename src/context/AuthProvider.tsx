@@ -31,8 +31,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     const checkLoginStatus = async () => {
       try {
-        await SecureStore.deleteItemAsync("accessToken");
-        await SecureStore.deleteItemAsync("refreshToken");
+        // await SecureStore.deleteItemAsync("accessToken");
+        // await SecureStore.deleteItemAsync("refreshToken");
         // 로그인 창 띄우는 용 (주석 지우고 reload하면 로그인 창으로 뜹니다)
 
         // [디버그] 앱 켜질 때 토큰이 진짜 있는지 확인
