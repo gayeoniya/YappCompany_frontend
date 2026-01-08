@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   Image,
   FlatList,
-  Dimensions,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import CustomHeader from "@/src/components/ui/CustomHeader";
@@ -14,9 +13,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
 
 type AlarmItem =
-  | { type: "friend_request"; name: string; message: string; id: number } // 친구 요청일 때
-  | (DiaryData & { type: "item_received"; name: string; message: string }); // 일기 수신일 때
+  | { type: "friend_request"; name: string; message: string; id: number }
+  | (DiaryData & { type: "item_received"; name: string; message: string });
 
+// 테스트용
 const INITIAL_ALARM_DATA: AlarmItem[] = [
   {
     id: 1,
@@ -31,9 +31,9 @@ const INITIAL_ALARM_DATA: AlarmItem[] = [
     message: "님이 일기 구슬을 보냈어요.",
     content: "와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네 ㅋㅋ",
     from: "호빈이",
-    date: "2025. 11. 7. MON",
-    time: "8:25 PM",
-    emotion: "happy",
+    date: new Date().toISOString(), 
+    emotion: 0, // 기쁨 
+    isFavorite: false,
   },
   {
     id: 3,
@@ -43,9 +43,9 @@ const INITIAL_ALARM_DATA: AlarmItem[] = [
     content:
       "오늘은 날씨가 너무 좋아서 산책을 다녀왔어. 너도 오늘 하루 즐겁게 보냈니? 다음에 같이 가자!",
     from: "서연이",
-    date: "2025. 11. 8. TUE",
-    time: "2:10 PM",
-    emotion: "sad",
+    date: new Date().toISOString(),
+    emotion: 1, // 슬픔 
+    isFavorite: false,
   },
 ];
 
@@ -65,16 +65,17 @@ export default function AlarmScreen() {
     setNotifications((prev) => prev.filter((n) => n.id !== id));
   };
 
+  /** 알람 클릭 핸들러*/
   const handleAlarmClick = (item: AlarmItem) => {
     setClickedId(item.id);
 
     if (item.type === "item_received") {
-      setSelectedDiary(item);
+      setSelectedDiary(item as DiaryData);
       setDiaryModalOpen(true);
 
       setTimeout(() => removeNotification(item.id), 100);
     } else {
-      // 친구 요청 화면으로 이동해야함
+      console.log("친구 요청으로 이동");
       setTimeout(() => removeNotification(item.id), 100);
     }
 
@@ -110,11 +111,12 @@ export default function AlarmScreen() {
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-white">
+      {/* 팝업 연결 */}
       <DiaryPopup
         isVisible={diaryModalOpen}
         onClose={closeDiaryModal}
         data={selectedDiary}
-        isReceived={true}
+        isReceived={true} 
       />
 
       <CustomHeader
