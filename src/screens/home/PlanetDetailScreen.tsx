@@ -48,9 +48,10 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
 
   const isCore = !!isCoreParam;
 
-  const [currentPlanetName, setCurrentPlanetName] = useState<string>("");
-  const [currentTypeId, setCurrentTypeId] = useState(typeId);
-  const planetDesign = getPlanetDesign(typeId);
+  const [currentPlanetName, setCurrentPlanetName] = useState<string>(planetName);
+  const [currentTypeId, setCurrentTypeId] = useState<number>(typeId);
+
+  const planetDesign = getPlanetDesign(currentTypeId);
 
   const [bubbles, setBubbles] = useState<DiaryData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -87,6 +88,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
       content: m.content ?? "",
       emotion: String(m.emotion ?? "1"),
       isFavorite: !!m.is_core,
+      photoUrl: m.photo_url ?? null,
     };
   };
 
@@ -257,7 +259,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
                 isEdit: true,
                 planetId,
                 currentName: currentPlanetName,
-                currentImageId: typeId, // typeId를 넘겨주어야 수정화면에서 이미지 인식이 됨
+                currentImageId: currentTypeId, // typeId를 넘겨주어야 수정화면에서 이미지 인식이 됨
                 disableNameEdit: isCore,
               })
             }

@@ -24,6 +24,7 @@ export interface DiaryData {
   from?: string;
   diaryImage?: any;
   isFavorite?: boolean;
+  photoUrl?: string | null;
 }
 
 interface DiaryPopupProps {
