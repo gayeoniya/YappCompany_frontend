@@ -49,6 +49,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
   const isCore = !!isCoreParam;
 
   const [currentPlanetName, setCurrentPlanetName] = useState<string>("");
+  const [currentTypeId, setCurrentTypeId] = useState(typeId);
   const planetDesign = getPlanetDesign(typeId);
 
   const [bubbles, setBubbles] = useState<DiaryData[]>([]);
@@ -108,47 +109,22 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
       // 일반 행성: 행성 상세에서 메모리 리스트 가져오기
       const res = await api.get(`/planet/getEachPlanet/${planetId}`);
 
-      // 여기도 서버 응답 구조 방어
-      const memories =
-        res.data?.memories ??
-        res.data?.memory_list ??
-        res.data?.memoryList ??
-        res.data?.data?.memories ??
-        [];
+      if (res.data?.name) setCurrentPlanetName(res.data.name);
+      // 이미지도 서버가 바뀔 수 있으면 typeId state로 관리하는 방식 권장(아래 참고)
+      if (res.data?.image != null) setCurrentTypeId(res.data.image);
 
+      const memories = res.data?.memories ?? [];
       setBubbles((Array.isArray(memories) ? memories : []).map(toDiaryData));
-    } catch (error) {
-      console.error("데이터 로딩 실패:", error);
-      setBubbles([]);
     } finally {
       setIsLoading(false);
     }
   }, [isCore, planetId]);
 
-  const fetchPlanetInfo = useCallback(async () => {
-        try {
-          const res = await api.get(`/planet/getEachPlanet/${planetId}`);
-
-          // 응답 구조 방어적으로 처리
-          const name =
-            res.data?.name ??
-            res.data?.planet?.name ??
-            res.data?.data?.name;
-
-          if (name) {
-            setCurrentPlanetName(name);
-          }
-        } catch (e) {
-          console.error("행성 정보 로드 실패", e);
-        }
-      }, [planetId]);
-
     useFocusEffect(
       useCallback(() => {
-        fetchPlanetInfo();   // 이름 다시 가져오기
-        fetchDiaries();      // 구슬도 같이 갱신
-      }, [fetchPlanetInfo, fetchDiaries])
-    );
+      fetchDiaries(); // 모달 닫히고 돌아오면 자동 갱신
+    }, [fetchDiaries])
+  );
 
   const handleLongPressBubble = (bubble: DiaryData) => {
     setBubbleToDelete(bubble);
@@ -181,12 +157,21 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
   // 일기 데이터 완전 삭제
   const handleDeleteDiary = async (diaryId: number | string) => {
     try {
-      // [API 연결 시] await axios.delete(`/api/diaries/${diaryId}`);
-      setBubbles((prev) => prev.filter((b) => b.id !== diaryId));
+      if (isCore) {
+        // 혹시라도 코어 호출되면 즐겨찾기 해제로 처리
+        await api.patch(`/memory/setCoreMemory/${diaryId}`);
+        setBubbles((prev) => prev.filter((b) => b.id !== diaryId));
+      } else {
+        // 행성에서만 제거
+        await api.delete(`/planet/removeMemoryFromPlanet/${planetId}/${diaryId}`);
+        setBubbles((prev) => prev.filter((b) => b.id !== diaryId));
+      }
+
       setDiaryModalOpen(false);
       setSelectedDiary(null);
     } catch (error) {
-      Alert.alert("오류", "일기 삭제에 실패했습니다.");
+      console.error(error);
+      Alert.alert("오류", "행성에서 구슬 제거에 실패했습니다.");
     }
   };
 
@@ -266,7 +251,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         </View>
 
         <View className="flex-row items-center gap-x-4">
-          <TouchableOpacity
+           {!isCore && (<TouchableOpacity
             onPress={() =>
               navigation.navigate("PlanetAddModal", {
                 isEdit: true,
@@ -283,6 +268,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
               resizeMode="contain"
             />
           </TouchableOpacity>
+           )}
 
           {/* 디폴트 섬(1번)은 삭제 버튼을 노출하지 않음 */}
          {!isCore && (<TouchableOpacity onPress={() => setIsDeleteModalVisible(true)}>

@@ -76,11 +76,8 @@ export default function AddPlanetScreen() {
           name: planetName,
           image: selectedPlanetId,
         });
-        navigation.navigate("PlanetDetail", {
-          planetId,
-          planetName, // 수정된 이름
-          typeId: selectedPlanetId,
-        });
+        navigation.goBack();
+        return;
       } else {
         await api.post("/planet/create", {
           name: planetName,
