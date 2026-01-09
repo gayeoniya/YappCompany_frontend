@@ -1,31 +1,27 @@
-import React, { useState, useCallback, useEffect } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  View,
+  ActivityIndicator,
+  Dimensions,
+  FlatList,
+  Image,
+  ScrollView,
   Text,
   TouchableOpacity,
-  Image,
-  Dimensions,
-  ScrollView,
-  ActivityIndicator,
+  View,
 } from "react-native";
-import {
-  useNavigation,
-  useRoute,
-  useFocusEffect,
-} from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import BubbleBox from "@/src/components/ui/BubbleBox";
-import { RootStackParamList } from "@/src/navigation/types";
-import CustomHeader from "@/src/components/ui/CustomHeader";
-import { BellIcon, LogoIcon, PlusPlanetIcon } from "@/src/components/icons";
-import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
-import { getPlanetDesign } from "@/src/constants/planet";
-import { getBubbleImage } from "@/src/constants/bubble";
-import PlanetPickerSheet from "@/src/components/ui/PlanetPickerSheet";
-
 import api from "@/src/api/api";
+import BubbleBox from "@/src/components/ui/BubbleBox";
+import CustomHeader from "@/src/components/ui/CustomHeader";
+import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
+import PlanetPickerSheet from "@/src/components/ui/PlanetPickerSheet";
+import { BellIcon, LogoIcon, PlusPlanetIcon } from "@/src/components/icons";
+import { getBubbleImage } from "@/src/constants/bubble";
+import { getPlanetDesign } from "@/src/constants/planet";
+import { RootStackParamList } from "@/src/navigation/types";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Main">;
 
@@ -43,7 +39,7 @@ const CORE_PLANET = {
   isCore: true,
 };
 
-// 1. 날짜 포맷팅 함수
+// 오늘 날짜(KST) yyyy-mm-dd
 const getTodayKST = () => {
   const now = new Date();
   const offset = now.getTimezoneOffset() * 60000;
@@ -51,21 +47,38 @@ const getTodayKST = () => {
   return kstDate.toISOString().split("T")[0];
 };
 
+// 백엔드 memory → DiaryData 변환
+const toDiaryData = (m: any): DiaryData => ({
+  id: m.id,
+  date: m.created_at ?? m.createdAt ?? new Date().toISOString(),
+  content: m.content ?? "",
+  emotion: m.emotion != null ? Number(m.emotion) : 0,
+  isFavorite: !!(m.is_core || m.isCore),
+  diaryImage: m.photo_url ? { uri: m.photo_url } : null,
+  from: m.from_nickname,
+});
+
 export default function HomeScreen() {
   const navigation = useNavigation<Props["navigation"]>();
-  const route = useRoute<Props["route"]>();
+
+  const planetListRef = useRef<FlatList<any>>(null);
 
   const [currentIndex, setCurrentIndex] = useState(0);
+
   const [planets, setPlanets] = useState<any[]>([CORE_PLANET]);
   const [diaries, setDiaries] = useState<DiaryData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
   const [diaryModalOpen, setDiaryModalOpen] = useState(false);
   const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
 
   const [planetSheetVisible, setPlanetSheetVisible] = useState(false);
-  const [targetDiaryId, setTargetDiaryId] = useState<number | string | null>(null);
+  const [targetDiaryId, setTargetDiaryId] = useState<number | string | null>(
+    null
+  );
   const [selectedPlanetIds, setSelectedPlanetIds] = useState<number[]>([]);
 
+  // planets 길이 바뀔 때 index가 범위를 넘어가지 않도록 보정
   useEffect(() => {
     if (planets.length === 0) {
       setCurrentIndex(0);
@@ -74,32 +87,27 @@ export default function HomeScreen() {
     setCurrentIndex((prev) => Math.min(prev, planets.length - 1));
   }, [planets.length]);
 
-  // 2. 데이터 변환 유틸리티
-  const toDiaryData = (m: any): DiaryData => ({
-    id: m.id,
-    date: m.created_at ?? m.createdAt ?? new Date().toISOString(),
-    content: m.content ?? "",
-    emotion: m.emotion != null ? Number(m.emotion) : 0,
-    isFavorite: !!(m.is_core || m.isCore),
-    diaryImage: m.photo_url ? { uri: m.photo_url } : null,
-    from: m.from_nickname,
-  });
+  // currentIndex 변경 시 해당 페이지로 이동(데이터 갱신으로 인덱스 보정될 때도 안정적으로)
+  useEffect(() => {
+    if (planets.length === 0) return;
+    planetListRef.current?.scrollToIndex({ index: currentIndex, animated: true });
+  }, [currentIndex, planets.length]);
 
   const fetchHomeData = useCallback(async () => {
     try {
       setIsLoading(true);
       const today = getTodayKST();
 
-      // 행성 목록과 오늘의 구슬 병렬 호출
+      // 행성 목록 + 오늘의 기억 병렬 호출
       const [planetRes, diaryRes] = await Promise.all([
         api.get("/planet/getMyPlanets"),
-        api.get(`/memory/showDateMemory/${today}`), // 오늘의 기억 구슬 백엔드 연결
+        api.get(`/memory/showDateMemory/${today}`),
       ]);
 
-      // 행성 데이터 매핑
       const pList = Array.isArray(planetRes.data)
         ? planetRes.data
         : planetRes.data?.planets ?? [];
+
       const mappedPlanets = pList.map((p: any) => ({
         id: p.id,
         name: p.id === CORE_PLANET_ID ? CORE_NAME : p.name || "행성",
@@ -111,7 +119,6 @@ export default function HomeScreen() {
       const hasCore = mappedPlanets.some((p: any) => p.id === CORE_PLANET_ID);
       setPlanets(hasCore ? mappedPlanets : [CORE_PLANET, ...mappedPlanets]);
 
-      // 구슬 데이터 매핑
       const dList = Array.isArray(diaryRes.data)
         ? diaryRes.data
         : diaryRes.data?.data ?? [];
@@ -129,7 +136,7 @@ export default function HomeScreen() {
     }, [fetchHomeData])
   );
 
-  // 3. 즐겨찾기 연동 핸들러
+  // 즐겨찾기 토글
   const handleToggleFavorite = async (diaryId: number | string) => {
     try {
       await api.patch(`/memory/setCoreMemory/${diaryId}`);
@@ -147,7 +154,7 @@ export default function HomeScreen() {
     }
   };
 
-  // 4. 삭제 연동 핸들러
+  // 구슬 삭제
   const handleDeleteDiary = async (diaryId: number | string) => {
     try {
       await api.delete(`/memory/delete/${diaryId}`);
@@ -164,14 +171,13 @@ export default function HomeScreen() {
     console.log(`${diaryId}번 구슬 전송 로직`);
   };
 
+  // "행성에 추가" 버튼 → 어떤 행성에 들어있는지 체크해서 시트에서 체크된 상태로 열기
   const handleAddPlanetFromDiaryPopup = async (diaryId: number | string) => {
     setDiaryModalOpen(false);
     setSelectedDiary(null);
-
     setTargetDiaryId(diaryId);
 
     try {
-      // 1) 내 행성 목록
       const planetRes = await api.get("/planet/getMyPlanets");
       const pList = Array.isArray(planetRes.data)
         ? planetRes.data
@@ -181,13 +187,14 @@ export default function HomeScreen() {
         .map((p: any) => Number(p.id))
         .filter((id: number) => !Number.isNaN(id));
 
-      // 2) 각 행성의 memory 목록 조회 (병렬)
       const results = await Promise.all(
         planetIds.map(async (pid) => {
           try {
             const res = await api.get(`/planet/getEachPlanet/${pid}`);
             const memories = res.data?.memories ?? [];
-            const has = memories.some((m: any) => String(m.id) === String(diaryId));
+            const has = memories.some(
+              (m: any) => String(m.id) === String(diaryId)
+            );
             return has ? pid : null;
           } catch {
             return null;
@@ -195,14 +202,11 @@ export default function HomeScreen() {
         })
       );
 
-      // 3) 체크해야 할 행성 ids 세팅
       const checked = results.filter((x): x is number => x != null);
       setSelectedPlanetIds(checked);
-
-      requestAnimationFrame(() => setPlanetSheetVisible(true));
-      return;
-    } catch (e) {
+    } catch {
       setSelectedPlanetIds([]);
+    } finally {
       requestAnimationFrame(() => setPlanetSheetVisible(true));
     }
   };
@@ -215,17 +219,13 @@ export default function HomeScreen() {
     );
   };
 
-  // 5. 행성에 구슬 추가 핸들러 (새로 추가)
-  const handleAddPlanet = (diaryId: number | string) => {
-    console.log(`${diaryId}번 구슬을 행성에 추가하는 로직 실행`);
-    // 행성 선택 모달화면으로 넘어가도록 
+  const goToPlanet = (index: number) => {
+    if (index < 0 || index >= planets.length) return;
+    planetListRef.current?.scrollToIndex({ index, animated: true });
   };
 
-  const prevPlanet = () =>
-    currentIndex > 0 && setCurrentIndex(currentIndex - 1);
-
-  const nextPlanet = () =>
-    currentIndex < planets.length - 1 && setCurrentIndex(currentIndex + 1);
+  const prevPlanet = () => goToPlanet(currentIndex - 1);
+  const nextPlanet = () => goToPlanet(currentIndex + 1);
 
   const handleBubblePress = (diary: DiaryData) => {
     setSelectedDiary(diary);
@@ -244,6 +244,7 @@ export default function HomeScreen() {
         onRightPress={() => navigation.navigate("PlanetAddModal")}
       />
 
+      {/* 상단: 행성 캐러셀 */}
       <View className="flex-1 items-center justify-center">
         {currentPlanet ? (
           <>
@@ -255,10 +256,87 @@ export default function HomeScreen() {
               <Text className="text-[#4A5086]"> 행성</Text>
             </Text>
 
-            <View className="flex-row items-center w-full px-4">
+            {/* 캐러셀 영역 (페이지 단위 스와이프) */}
+            <View style={{ width: SCREEN_WIDTH, height: PLANET_SIZE }}>
+              <FlatList
+                  ref={planetListRef}
+                  data={planets}
+                  horizontal
+                  pagingEnabled
+                  showsHorizontalScrollIndicator={false}
+                  keyExtractor={(item) => String(item.id)}
+                  getItemLayout={(_, index) => ({
+                    length: SCREEN_WIDTH,
+                    offset: SCREEN_WIDTH * index,
+                    index,
+                  })}
+                  onScrollToIndexFailed={(info) => {
+                    // 가끔 렌더 타이밍 때문에 실패함 → 잠깐 뒤 재시도
+                    requestAnimationFrame(() => {
+                      planetListRef.current?.scrollToIndex({
+                        index: info.index,
+                        animated: true,
+                      });
+                    });
+                  }}
+                  onMomentumScrollEnd={(e) => {
+                    const x = e.nativeEvent.contentOffset.x;
+                    const nextIndex = Math.round(x / SCREEN_WIDTH);
+                    setCurrentIndex(nextIndex);
+                  }}
+                renderItem={({ item }) => (
+                  <View
+                    style={{
+                      width: SCREEN_WIDTH,
+                      height: PLANET_SIZE,
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <TouchableOpacity
+                      activeOpacity={0.8}
+                      onPress={() =>
+                        navigation.navigate("PlanetDetail", {
+                          planetId: item.id,
+                          typeId: item.typeId ?? 1,
+                          planetName: item.name,
+                          isCore: !!item.isCore,
+                          planetImage: item.design.source,
+                        })
+                      }
+                    >
+                      <View
+                        style={{
+                          width: PLANET_SIZE,
+                          height: PLANET_SIZE,
+                          justifyContent: "center",
+                          alignItems: "center",
+                        }}
+                      >
+                        <Image
+                          source={item.design.source}
+                          style={{
+                            width: PLANET_SIZE * (item.design.sizeScale || 1),
+                            height: PLANET_SIZE * (item.design.sizeScale || 1),
+                          }}
+                          resizeMode="contain"
+                        />
+                      </View>
+                    </TouchableOpacity>
+                  </View>
+                )}
+              />
+
+              {/* 좌/우 버튼은 위에 오버레이 */}
               <TouchableOpacity
                 onPress={prevPlanet}
                 disabled={currentIndex === 0}
+                style={{
+                  position: "absolute",
+                  left: 16,
+                  top: "50%",
+                  marginTop: -16,
+                }}
               >
                 <Image
                   source={require("@/src/assets/img/go_back.png")}
@@ -270,45 +348,15 @@ export default function HomeScreen() {
                 />
               </TouchableOpacity>
 
-              <View style={{ flex: 1, alignItems: "center" }}>
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={() =>
-                    navigation.navigate("PlanetDetail", {
-                      planetId: currentPlanet.id,
-                      typeId: currentPlanet.typeId ?? 1,
-                      planetName: currentPlanet.name,
-                      isCore: !!currentPlanet.isCore,
-                      planetImage: currentPlanet.design.source,
-                    })
-                  }
-                >
-                  <View
-                    style={{
-                      width: PLANET_SIZE,
-                      height: PLANET_SIZE,
-                      justifyContent: "center",
-                      alignItems: "center",
-                    }}
-                  >
-                    <Image
-                      source={currentPlanet.design.source}
-                      style={{
-                        // 기준 크기에 scale 값을 곱함
-                        width:
-                          PLANET_SIZE * (currentPlanet.design.sizeScale || 1),
-                        height:
-                          PLANET_SIZE * (currentPlanet.design.sizeScale || 1),
-                      }}
-                      resizeMode="contain"
-                    />
-                  </View>
-                </TouchableOpacity>
-              </View>
-
               <TouchableOpacity
                 onPress={nextPlanet}
                 disabled={currentIndex === planets.length - 1}
+                style={{
+                  position: "absolute",
+                  right: 16,
+                  top: "50%",
+                  marginTop: -16,
+                }}
               >
                 <Image
                   source={require("@/src/assets/img/right_arrow.png")}
@@ -326,6 +374,7 @@ export default function HomeScreen() {
         )}
       </View>
 
+      {/* 하단: 오늘의 구슬 */}
       <View className="w-full px-6 pb-10">
         <Text
           allowFontScaling={false}
@@ -375,6 +424,7 @@ export default function HomeScreen() {
         </View>
       </View>
 
+      {/* 구슬 상세 팝업 */}
       <DiaryPopup
         isVisible={diaryModalOpen}
         onClose={() => setDiaryModalOpen(false)}
@@ -385,6 +435,7 @@ export default function HomeScreen() {
         onAddPlanet={handleAddPlanetFromDiaryPopup}
       />
 
+      {/* 행성 선택 시트 */}
       <PlanetPickerSheet
         visible={planetSheetVisible}
         onClose={() => setPlanetSheetVisible(false)}

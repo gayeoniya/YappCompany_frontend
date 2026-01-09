@@ -1,14 +1,14 @@
-import React, { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  View,
-  Text,
+  ActivityIndicator,
+  Animated,
+  Image,
   Modal,
   Pressable,
-  Animated,
   ScrollView,
-  Image,
+  Text,
   TouchableOpacity,
-  ActivityIndicator,
+  View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -25,18 +25,20 @@ type Props = {
   visible: boolean;
   onClose: () => void;
 
-  /** 선택 상태는 부모(Home/Upload)가 들고, 이 컴포넌트는 UI만 담당 */
+  // 선택 상태는 부모가 들고, 이 컴포넌트는 UI만 담당
   selectedPlanetIds: number[];
   onTogglePlanet: (planetId: number) => void;
 
-  /** UploadComplete처럼 "선택만 하고 닫기"면 onSubmit 생략 가능 */
+  // "선택만 하고 닫기"면 생략 가능
   onSubmit?: (selectedPlanetIds: number[]) => void | Promise<void>;
 
   title?: string;
   confirmText?: string;
   emptyText?: string;
-  maxSelect?: number; // 필요하면 제한
+  maxSelect?: number;
 };
+
+const SCREEN_H_FOR_ANIM = 800; // 애니메이션용 대략값 (실제 높이 계산 불필요)
 
 export default function PlanetPickerSheet({
   visible,
@@ -55,9 +57,21 @@ export default function PlanetPickerSheet({
   const [loading, setLoading] = useState(false);
 
   // 시트 높이/애니메이션
-  const screenH = 800; // 애니메이션용 대략값(실제 높이 계산 불필요)
-  const SHEET_H = Math.min(420, Math.floor(screenH * 0.48));
-  const translateY = useRef(new Animated.Value(SHEET_H)).current;
+  const sheetH = Math.min(420, Math.floor(SCREEN_H_FOR_ANIM * 0.48));
+  const translateY = useRef(new Animated.Value(sheetH)).current;
+
+  const fetchMyPlanets = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await api.get("/planet/getMyPlanets");
+      const list = Array.isArray(res.data) ? res.data : [];
+      setPlanets(list);
+    } catch {
+      setPlanets([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   const openAnim = useCallback(() => {
     Animated.timing(translateY, {
@@ -69,26 +83,13 @@ export default function PlanetPickerSheet({
 
   const closeAnim = useCallback(() => {
     Animated.timing(translateY, {
-      toValue: SHEET_H,
+      toValue: sheetH,
       duration: 200,
       useNativeDriver: true,
     }).start(() => onClose());
-  }, [translateY, SHEET_H, onClose]);
+  }, [translateY, sheetH, onClose]);
 
-  const fetchMyPlanets = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await api.get("/planet/getMyPlanets");
-      const list = Array.isArray(res.data) ? res.data : [];
-      setPlanets(list);
-    } catch (e) {
-      setPlanets([]);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  // visible 켜질 때: 데이터 fetch + 애니메이션
+  // visible 켜질 때: 데이터 fetch + 시트 열기 애니메이션
   useEffect(() => {
     if (!visible) return;
     fetchMyPlanets();
@@ -100,13 +101,23 @@ export default function PlanetPickerSheet({
     return selectedPlanetIds.length <= maxSelect;
   }, [selectedPlanetIds.length, maxSelect]);
 
-  const handleConfirm = async () => {
+  const handlePlanetPress = useCallback(
+    (planetId: number, isOn: boolean) => {
+      if (maxSelect && !isOn && selectedPlanetIds.length >= maxSelect) return;
+      onTogglePlanet(planetId);
+    },
+    [maxSelect, onTogglePlanet, selectedPlanetIds.length]
+  );
+
+  const handleConfirm = useCallback(async () => {
     if (!canSubmit) return;
+
     if (onSubmit) {
       await onSubmit(selectedPlanetIds);
     }
+
     closeAnim();
-  };
+  }, [canSubmit, onSubmit, selectedPlanetIds, closeAnim]);
 
   return (
     <Modal
@@ -115,6 +126,7 @@ export default function PlanetPickerSheet({
       animationType="none"
       onRequestClose={closeAnim}
     >
+      {/* 바깥 영역 탭 시 닫기 */}
       <Pressable
         className="flex-1"
         style={{ backgroundColor: "rgba(0,0,0,0.2)" }}
@@ -134,14 +146,17 @@ export default function PlanetPickerSheet({
           style={{ paddingBottom: Math.max(insets.bottom, 16) }}
           className="bg-white rounded-t-[32px] px-6 pt-4"
         >
+          {/* 핸들 */}
           <View className="items-center pb-5">
             <View className="w-12 h-1.5 rounded-full bg-[#E6E6E6]" />
           </View>
 
+          {/* 타이틀 */}
           <Text className="text-[#495B89] text-xl font-bold text-center">
             {title}
           </Text>
 
+          {/* 행성 리스트 */}
           <View className="mt-10">
             {loading ? (
               <ActivityIndicator />
@@ -157,11 +172,7 @@ export default function PlanetPickerSheet({
                     return (
                       <Pressable
                         key={p.id}
-                        onPress={() => {
-                          if (maxSelect && !isOn && selectedPlanetIds.length >= maxSelect)
-                            return;
-                          onTogglePlanet(p.id);
-                        }}
+                        onPress={() => handlePlanetPress(p.id, isOn)}
                         style={{
                           width: 110,
                           alignItems: "center",
@@ -200,6 +211,7 @@ export default function PlanetPickerSheet({
             )}
           </View>
 
+          {/* 확인 버튼 */}
           <TouchableOpacity
             onPress={handleConfirm}
             disabled={!canSubmit}

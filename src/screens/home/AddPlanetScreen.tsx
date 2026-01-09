@@ -1,62 +1,65 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import {
-  View,
+  ActivityIndicator,
+  Alert,
+  Dimensions,
+  Image,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  Image,
-  KeyboardAvoidingView,
-  Platform,
   TouchableWithoutFeedback,
-  Keyboard,
-  Alert,
-  StyleSheet,
-  Dimensions,
-  ScrollView,
-  ActivityIndicator,
+  View,
 } from "react-native";
-import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
-import { RootStackParamList } from "../../navigation/types";
-import { PLANET_OPTIONS, getPlanetDesign } from "@/src/constants/planet";
+import { RouteProp, useNavigation, useRoute } from "@react-navigation/native";
+
 import api from "@/src/api/api";
+import { PLANET_OPTIONS } from "@/src/constants/planet";
+import { RootStackParamList } from "../../navigation/types";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const scale = (size: number) => (SCREEN_WIDTH / 390) * size;
 
 const SHADOW_IMAGE = require("@/src/assets/img/shadow.png");
-const apiUrl = process.env.EXPO_PUBLIC_API_URL;
 
 export default function AddPlanetScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<RouteProp<RootStackParamList, "PlanetAddModal">>();
 
   const isEdit = route.params?.isEdit ?? false;
+
   const [planetName, setPlanetName] = useState(route.params?.currentName || "");
   const [selectedPlanetId, setSelectedPlanetId] = useState<number | null>(
     route.params?.currentImageId || null
   );
+
   const [ownedPlanetIds, setOwnedPlanetIds] = useState<number[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isFetching, setIsFetching] = useState(true);
 
-  // 1. 이미 사용중인 행성 ID 목록 가져오기
+  // 이미 사용 중인 행성 이미지(id) 목록 조회
   useEffect(() => {
     const fetchOwnedPlanets = async () => {
       try {
         setIsFetching(true);
         const response = await api.get("/planet/getMyPlanets");
-        const ownedImage = response.data.map((planet: any) => planet.image);
-        setOwnedPlanetIds(ownedImage);
+        const ownedImages = response.data.map((planet: any) => planet.image);
+        setOwnedPlanetIds(ownedImages);
       } catch (error) {
         console.error("사용 현황 행성 로드 실패", error);
       } finally {
         setIsFetching(false);
       }
     };
+
     fetchOwnedPlanets();
   }, []);
 
-  // 2. 저장 로직
+  // 생성/수정 저장
   const handleConfirm = async () => {
     if (!planetName.trim() || selectedPlanetId === null) {
       Alert.alert("알림", "이름과 이미지를 모두 선택해주세요.");
@@ -64,6 +67,7 @@ export default function AddPlanetScreen() {
     }
 
     setIsLoading(true);
+
     try {
       if (isEdit) {
         const planetId = route.params?.planetId;
@@ -72,19 +76,22 @@ export default function AddPlanetScreen() {
           Alert.alert("오류", "행성 ID를 찾을 수 없습니다.");
           return;
         }
+
         await api.patch(`/planet/updatePlanet/${planetId}`, {
           name: planetName,
           image: selectedPlanetId,
         });
+
         navigation.goBack();
         return;
-      } else {
-        await api.post("/planet/create", {
-          name: planetName,
-          image: selectedPlanetId,
-        });
-        navigation.goBack();
       }
+
+      await api.post("/planet/create", {
+        name: planetName,
+        image: selectedPlanetId,
+      });
+
+      navigation.goBack();
     } catch (error) {
       Alert.alert("오류", "저장에 실패했습니다.");
     } finally {
@@ -94,6 +101,7 @@ export default function AddPlanetScreen() {
 
   return (
     <View style={styles.container}>
+      {/* 바깥 영역 터치 시 닫기 */}
       <TouchableWithoutFeedback onPress={() => navigation.goBack()}>
         <View style={styles.overlay} />
       </TouchableWithoutFeedback>
@@ -106,6 +114,7 @@ export default function AddPlanetScreen() {
           style={{ flex: 1 }}
         >
           <ScrollView showsVerticalScrollIndicator={false}>
+            {/* 내부 영역 터치 시 키보드 내리기 */}
             <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
               <View>
                 <Text style={styles.sectionTitle}>
@@ -113,6 +122,7 @@ export default function AddPlanetScreen() {
                     ? "행성 이름을 수정해주세요"
                     : "행성 이름을 설정해주세요"}
                 </Text>
+
                 <TextInput
                   style={styles.input}
                   placeholder="취미"
@@ -125,20 +135,21 @@ export default function AddPlanetScreen() {
                 <Text style={styles.sectionTitle}>
                   원하는 행성 이미지를 선택해주세요
                 </Text>
+
                 <View style={styles.planetPickerContainer}>
                   {isFetching ? (
                     <ActivityIndicator color="#A29AE8" />
                   ) : (
                     <View style={styles.planetGrid}>
-                      {PLANET_OPTIONS
-                        // 1. id가 1인 항목을 필터링하여 제외합니다.
-                        .filter((item) => item.id !== 1)
-                        .map((item) => {
+                      {PLANET_OPTIONS.filter((item) => item.id !== 1).map(
+                        (item) => {
+                          // 이미 보유 중인 행성은 비활성화 (단, 수정 중 현재 이미지면 예외)
                           const isOwnedByOthers =
                             ownedPlanetIds.includes(item.id) &&
                             !(
                               isEdit && item.id === route.params?.currentImageId
                             );
+
                           const isSelected = selectedPlanetId === item.id;
                           const itemH = scale(100);
 
@@ -152,6 +163,7 @@ export default function AddPlanetScreen() {
                                 { opacity: isOwnedByOthers ? 0.3 : 1 },
                               ]}
                             >
+                              {/* 선택 시 그림자 표시 */}
                               {isSelected && (
                                 <Image
                                   source={SHADOW_IMAGE}
@@ -165,21 +177,23 @@ export default function AddPlanetScreen() {
                                   resizeMode="contain"
                                 />
                               )}
+
                               <Image
                                 source={item.source}
                                 style={{
-                                  // 기본 크기(itemH)에 각 행성별 배율을 곱함
                                   width: itemH * (item.sizeScale || 1),
                                   height: itemH * (item.sizeScale || 1),
                                 }}
                                 resizeMode="contain"
                               />
+
                               {isOwnedByOthers && (
                                 <Text style={styles.ownedText}>보유 중</Text>
                               )}
                             </TouchableOpacity>
                           );
-                        })}
+                        }
+                      )}
                     </View>
                   )}
                 </View>
@@ -269,7 +283,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "center",
-    columnGap: scale(20), // 가로 간격
+    columnGap: scale(20),
     rowGap: scale(8),
   },
   planetItem: {

@@ -1,58 +1,59 @@
-import React, { useState, useCallback } from "react";
+import React, { useCallback, useState } from "react";
 import {
-  View,
-  Text,
-  TouchableOpacity,
-  Image,
-  FlatList,
-  StyleSheet,
-  Dimensions,
-  ImageBackground,
   ActivityIndicator,
   Alert,
+  Dimensions,
+  FlatList,
+  Image,
+  ImageBackground,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useFocusEffect } from "@react-navigation/native";
-import { RootStackParamList } from "../../navigation/types";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import api from "@/src/api/api";
 import AlarmModal from "@/src/components/ui/AlarmModal";
 import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
-import { getPlanetDesign } from "@/src/constants/planet";
 import { getBubbleImage } from "@/src/constants/bubble";
-
-import api from "@/src/api/api";
+import { getPlanetDesign } from "@/src/constants/planet";
+import { RootStackParamList } from "../../navigation/types";
 
 type Props = NativeStackScreenProps<RootStackParamList, "PlanetDetail">;
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const PLANET_IMG_HEIGHT = 180;
 
-const chunkArray = (arr: any[], size: number) => {
-  return Array.from({ length: Math.ceil(arr.length / size) }, (_, i) =>
+/** 구슬 목록을 5개 단위로 끊어서 행(row) 배열로 변환 */
+const chunkArray = (arr: any[], size: number) =>
+  Array.from({ length: Math.ceil(arr.length / size) }, (_, i) =>
     arr.slice(i * size, i * size + size)
   );
+
+type RemoveBubbleOptions = {
+  /** 완료 후 다이어리 팝업 닫기 */
+  closeDiaryPopup?: boolean;
+  /** 완료 후 롱프레스 삭제 모달 닫기 */
+  closeLongPressModal?: boolean;
 };
 
 export default function PlanetDetailScreen({ route, navigation }: Props) {
-  const {
-    planetId,
-    typeId = 1,
-    planetName = "core",
-    isCore: isCoreParam,
-  } = route.params;
+  const { planetId, typeId = 1, planetName = "core", isCore: isCoreParam } =
+    route.params;
 
   const isCore = !!isCoreParam;
 
+  // 화면 타이틀/이미지는 API 응답으로 갱신될 수 있어서 상태로 관리
   const [currentPlanetName, setCurrentPlanetName] = useState<string>(planetName);
   const [currentTypeId, setCurrentTypeId] = useState<number>(typeId);
-
-  const planetDesign = getPlanetDesign(currentTypeId);
 
   const [bubbles, setBubbles] = useState<DiaryData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  // 모달 제어 상태
+  // 모달 상태
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
   const [isBubbleDeleteVisible, setIsBubbleDeleteVisible] = useState(false);
   const [bubbleToDelete, setBubbleToDelete] = useState<DiaryData | null>(null);
@@ -60,37 +61,54 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
   const [diaryModalOpen, setDiaryModalOpen] = useState(false);
   const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
 
-  const toDiaryData = (m: any): DiaryData => {
-    return {
-      id: m.id,
-      date: m.created_at ?? m.createdAt ?? new Date().toISOString(),
-      content: m.content ?? "",
-      // emotion을 number 타입으로 변환 (0~27)
-      emotion: m.emotion != null ? Number(m.emotion) : 0,
-      isFavorite: !!(m.is_core || m.isCore),
-      diaryImage: m.photo_url ? { uri: m.photo_url } : null,
-      from: m.from_nickname
-    };
-  };
+  const planetDesign = getPlanetDesign(currentTypeId);
 
+  /** API 메모리 객체 → DiaryData 변환 */
+  const toDiaryData = (m: any): DiaryData => ({
+    id: m.id,
+    date: m.created_at ?? m.createdAt ?? new Date().toISOString(),
+    content: m.content ?? "",
+    emotion: m.emotion != null ? Number(m.emotion) : 0,
+    isFavorite: !!(m.is_core || m.isCore),
+    diaryImage: m.photo_url ? { uri: m.photo_url } : null,
+    from: m.from_nickname,
+  });
+
+  /** 행성(또는 코어) 구슬 목록 로드 */
   const fetchDiaries = useCallback(async () => {
     try {
       setIsLoading(true);
 
+      // 코어 행성: 즐겨찾기 목록
       if (isCore) {
         const res = await api.get("/memory/getCoreMemory");
-        const list = Array.isArray(res.data) ? res.data : (res.data?.data ?? []);
+        const list = Array.isArray(res.data) ? res.data : res.data?.data ?? [];
         setBubbles(list.map(toDiaryData));
         return;
       }
 
-      const res = await api.get(`/planet/getEachPlanet/${planetId}`);
+      // 일반 행성: 행성 상세 + 코어 메모리도 같이 조회해서 하트 상태 보정
+      const [planetRes, coreRes] = await Promise.all([
+        api.get(`/planet/getEachPlanet/${planetId}`),
+        api.get("/memory/getCoreMemory"),
+      ]);
 
-      if (res.data?.name) setCurrentPlanetName(res.data.name);
-      if (res.data?.image != null) setCurrentTypeId(res.data.image);
+      if (planetRes.data?.name) setCurrentPlanetName(planetRes.data.name);
+      if (planetRes.data?.image != null) setCurrentTypeId(planetRes.data.image);
 
-      const memories = res.data?.memories ?? [];
-      setBubbles((Array.isArray(memories) ? memories : []).map(toDiaryData));
+      const coreList = Array.isArray(coreRes.data)
+        ? coreRes.data
+        : coreRes.data?.data ?? [];
+
+      const coreIdSet = new Set(coreList.map((m: any) => String(m.id)));
+
+      const memories = planetRes.data?.memories ?? [];
+      const mapped = (Array.isArray(memories) ? memories : []).map((m: any) => {
+        const d = toDiaryData(m);
+        return { ...d, isFavorite: coreIdSet.has(String(d.id)) }; // 핵심기억이면 무조건 하트 채움
+      });
+
+      setBubbles(mapped);
     } finally {
       setIsLoading(false);
     }
@@ -102,6 +120,46 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
     }, [fetchDiaries])
   );
 
+  // ---------- Shared actions ----------
+
+  /** (행성)에서 구슬 제거 / (코어)에서는 즐겨찾기 해제 */
+  const removeBubble = async (
+    diaryId: number | string,
+    options: RemoveBubbleOptions = {}
+  ) => {
+    const { closeDiaryPopup = false, closeLongPressModal = false } = options;
+
+    try {
+      if (isCore) {
+        await api.patch(`/memory/setCoreMemory/${diaryId}`);
+      } else {
+        await api.delete(`/planet/removeMemoryFromPlanet/${planetId}/${diaryId}`);
+      }
+
+      setBubbles((prev) => prev.filter((b) => b.id !== diaryId));
+
+      if (closeLongPressModal) {
+        setIsBubbleDeleteVisible(false);
+        setBubbleToDelete(null);
+      }
+
+      if (closeDiaryPopup) {
+        setDiaryModalOpen(false);
+        setSelectedDiary(null);
+      }
+    } catch (error) {
+      console.error(error);
+      Alert.alert("오류", "구슬 삭제에 실패했습니다.");
+    }
+  };
+
+  // ---------- Handlers ----------
+
+  const handleBubblePress = (bubble: DiaryData) => {
+    setSelectedDiary(bubble);
+    setDiaryModalOpen(true);
+  };
+
   const handleLongPressBubble = (bubble: DiaryData) => {
     setBubbleToDelete(bubble);
     setIsBubbleDeleteVisible(true);
@@ -109,58 +167,39 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
 
   const confirmDeleteBubbleFromPlanet = async () => {
     if (!bubbleToDelete) return;
-    try {
-      if (isCore) {
-        await api.patch(`/memory/setCoreMemory/${bubbleToDelete.id}`);
-      } else {
-        await api.delete(`/planet/removeMemoryFromPlanet/${planetId}/${bubbleToDelete.id}`);
-      }
-      setBubbles((prev) => prev.filter((b) => b.id !== bubbleToDelete.id));
-      setIsBubbleDeleteVisible(false);
-      setBubbleToDelete(null);
-    } catch (error) {
-      console.error("구슬 삭제 실패:", error);
-      Alert.alert("오류", "구슬 삭제에 실패했습니다.");
-    }
+    await removeBubble(bubbleToDelete.id, { closeLongPressModal: true });
   };
 
   const handleDeleteDiary = async (diaryId: number | string) => {
-    try {
-      if (isCore) {
-        await api.patch(`/memory/setCoreMemory/${diaryId}`);
-      } else {
-        await api.delete(`/planet/removeMemoryFromPlanet/${planetId}/${diaryId}`);
-      }
-      setBubbles((prev) => prev.filter((b) => b.id !== diaryId));
-      setDiaryModalOpen(false);
-      setSelectedDiary(null);
-    } catch (error) {
-      console.error(error);
-      Alert.alert("오류", "행성에서 구슬 제거에 실패했습니다.");
-    }
+    await removeBubble(diaryId, { closeDiaryPopup: true });
   };
 
+  /** 즐겨찾기 토글: 코어 화면이면 해제 시 목록에서 제거 */
+  const handleToggleFavorite = async (diaryId: number | string) => {
+    try {
+      await api.patch(`/memory/setCoreMemory/${diaryId}`);
 
-const handleToggleFavorite = async (diaryId: number | string) => {
-  try {
-    await api.patch(`/memory/setCoreMemory/${diaryId}`);
-    
-    if (isCore) {
-      setBubbles((prev) => prev.filter((b) => b.id !== diaryId));
-      setDiaryModalOpen(false);
-      setSelectedDiary(null);
-    } else {
+      if (isCore) {
+        setBubbles((prev) => prev.filter((b) => b.id !== diaryId));
+        setDiaryModalOpen(false);
+        setSelectedDiary(null);
+        return;
+      }
+
       setBubbles((prev) =>
-        prev.map((b) => (b.id === diaryId ? { ...b, isFavorite: !b.isFavorite } : b))
+        prev.map((b) =>
+          b.id === diaryId ? { ...b, isFavorite: !b.isFavorite } : b
+        )
       );
 
-      setSelectedDiary((prev) => (prev ? { ...prev, isFavorite: !prev.isFavorite } : null));
+      setSelectedDiary((prev) =>
+        prev ? { ...prev, isFavorite: !prev.isFavorite } : null
+      );
+    } catch (e) {
+      console.error(e);
+      Alert.alert("오류", "즐겨찾기 설정에 실패했습니다.");
     }
-  } catch (e) {
-    console.error(e);
-    Alert.alert("오류", "즐겨찾기 설정에 실패했습니다.");
-  }
-};
+  };
 
   const handleSendDiary = (diaryId: number | string) => {
     console.log(`${diaryId}번 일기 전송 로직`);
@@ -168,6 +207,7 @@ const handleToggleFavorite = async (diaryId: number | string) => {
 
   const handleDeletePlanet = async () => {
     if (isCore) return;
+
     try {
       await api.delete(`/planet/delete/${planetId}`);
       setIsDeleteModalVisible(false);
@@ -178,20 +218,17 @@ const handleToggleFavorite = async (diaryId: number | string) => {
     }
   };
 
-  const handleBubblePress = (bubble: DiaryData) => {
-    setSelectedDiary(bubble);
-    setDiaryModalOpen(true);
-  };
+  // ---------- Derived UI data ----------
 
   const actualRows = chunkArray(bubbles, 5);
   const displayRows = [...actualRows];
-  while (displayRows.length < 4) {
-    displayRows.push([]);
-  }
+
+  // UI는 항상 4줄을 유지
+  while (displayRows.length < 4) displayRows.push([]);
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-white">
-      {/* 헤더 영역 */}
+      {/* Header */}
       <View className="w-full flex-row justify-between items-center px-6 py-2">
         <TouchableOpacity onPress={() => navigation.goBack()} className="p-1">
           <Image
@@ -241,27 +278,26 @@ const handleToggleFavorite = async (diaryId: number | string) => {
         </View>
       </View>
 
-      {/* 행성 이미지 영역 */}
-<View style={{ 
-  height: PLANET_IMG_HEIGHT + 40, // 여유 공간 확보
-  alignItems: "center", 
-  justifyContent: "center",
-  paddingVertical: 10
-}}>
-  <Image
-    source={planetDesign.source}
-    style={{
-      // 1. 고정 높이를 사용하되, 개별 sizeScale이 있다면 곱해줍니다.
-      height: PLANET_IMG_HEIGHT * (planetDesign.sizeScale || 1),
-      // 2. 가로 너비도 높이와 동일하게 맞추거나, 비율 유지형 고정값을 줍니다.
-      width: PLANET_IMG_HEIGHT * (planetDesign.sizeScale || 1),
-    }}
-    // 3. 비율을 유지하며 영역 안에 가둡니다.
-    resizeMode="contain"
-  />
-</View>
+      {/* Planet Image */}
+      <View
+        style={{
+          height: PLANET_IMG_HEIGHT + 40,
+          alignItems: "center",
+          justifyContent: "center",
+          paddingVertical: 10,
+        }}
+      >
+        <Image
+          source={planetDesign.source}
+          style={{
+            width: PLANET_IMG_HEIGHT * (planetDesign.sizeScale || 1),
+            height: PLANET_IMG_HEIGHT * (planetDesign.sizeScale || 1),
+          }}
+          resizeMode="contain"
+        />
+      </View>
 
-      {/* 하단 구슬 박스 영역 */}
+      {/* Bubble Area */}
       <View className="flex-1 bg-[#E6E8F0]">
         <ImageBackground
           source={require("@/src/assets/img/starball.png")}
@@ -269,7 +305,11 @@ const handleToggleFavorite = async (diaryId: number | string) => {
           style={{ flex: 1 }}
         >
           {isLoading ? (
-            <ActivityIndicator size="large" color="#A29AE8" style={{ marginTop: 50 }} />
+            <ActivityIndicator
+              size="large"
+              color="#A29AE8"
+              style={{ marginTop: 50 }}
+            />
           ) : (
             <FlatList
               data={displayRows}
@@ -280,12 +320,17 @@ const handleToggleFavorite = async (diaryId: number | string) => {
                 <View style={styles.whiteRowBox}>
                   {[0, 1, 2, 3, 4].map((index) => {
                     const bubble = rowItems[index];
+
                     return (
                       <View key={`slot-${index}`} style={styles.bubbleSlot}>
                         {bubble ? (
                           <TouchableOpacity
                             onPress={() => handleBubblePress(bubble)}
-                            onLongPress={!isCore ? () => handleLongPressBubble(bubble) : undefined}
+                            onLongPress={
+                              !isCore
+                                ? () => handleLongPressBubble(bubble)
+                                : undefined
+                            }
                             delayLongPress={600}
                             activeOpacity={0.7}
                           >
@@ -308,7 +353,7 @@ const handleToggleFavorite = async (diaryId: number | string) => {
         </ImageBackground>
       </View>
 
-      {/* 일기 팝업 */}
+      {/* Diary Popup */}
       <DiaryPopup
         isVisible={diaryModalOpen}
         onClose={() => {
@@ -323,7 +368,7 @@ const handleToggleFavorite = async (diaryId: number | string) => {
         hideDelete={isCore}
       />
 
-      {/* 삭제 확인 모달들 */}
+      {/* Delete Modals */}
       {!isCore && (
         <AlarmModal
           isVisible={isBubbleDeleteVisible}
@@ -331,7 +376,8 @@ const handleToggleFavorite = async (diaryId: number | string) => {
           onConfirm={confirmDeleteBubbleFromPlanet}
           title={
             <Text>
-              이 구슬을 <Text style={{ color: "#A29AE8" }}>행성에서 삭제시킬까요?</Text>
+              이 구슬을{" "}
+              <Text style={{ color: "#A29AE8" }}>행성에서 삭제시킬까요?</Text>
             </Text>
           }
           description="일기 자체가 삭제되지는 않아요."

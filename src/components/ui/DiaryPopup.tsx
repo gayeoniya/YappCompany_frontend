@@ -1,34 +1,33 @@
-import React, { useState, useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import {
-  View,
-  Text,
-  TouchableOpacity,
   Image,
+  ImageBackground,
   Modal,
   Pressable,
-  ImageBackground,
   ScrollView,
+  Text,
+  TouchableOpacity,
+  View,
   Dimensions,
 } from "react-native";
 import {
   AddPlanetIcon,
-  TrashIcon,
-  SendIcon,
+  CancelIcon,
   HeartEmptyIcon,
   HeartFullIcon,
-  CancelIcon,
+  SendIcon,
+  TrashIcon,
 } from "@/src/components/icons";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const MODAL_WIDTH = SCREEN_WIDTH * 0.85;
 const IMAGE_ASPECT_RATIO = 330 / 467;
 
-// --- 데이터 타입 정의 ---
 export interface DiaryData {
   id: number | string;
-  date: string; // ISO string (e.g., "2023-10-27T10:20:00Z")
+  date: string;
   content: string;
-  emotion: number; // 감정 ID (0~27)
+  emotion: number; // 0~27
   time?: string;
   from?: string;
   diaryImage?: any;
@@ -39,17 +38,17 @@ interface DiaryPopupProps {
   isVisible: boolean;
   onClose: () => void;
   data: DiaryData | null;
+
   isReceived?: boolean;
+  hideDelete?: boolean;
+
   onDelete?: (id: number | string) => void;
   onFavorite?: (id: number | string) => void;
   onSend?: (id: number | string) => void;
   onAddPlanet?: (id: number | string) => void;
-  hideDelete?: boolean;
 }
 
-// --- 유틸리티 함수 ---
-
-/** 1. 날짜 및 시간 포맷팅 */
+/** 날짜/시간 헤더 포맷 */
 const formatDate = (dateStr: string) => {
   if (!dateStr) return { topDate: "", topTime: "" };
 
@@ -74,9 +73,9 @@ const formatDate = (dateStr: string) => {
   };
 };
 
-/** 2. 감정 ID에 따른 배경 이미지 매핑 */
+/** 감정 ID → 배경 이미지 */
 const getMemoImage = (id: number) => {
-  const memoImages: { [key: number]: any } = {
+  const memoImages: Record<number, any> = {
     0: require("@/src/assets/memo/기쁨.png"),
     1: require("@/src/assets/memo/슬픔.png"),
     2: require("@/src/assets/memo/웃김.png"),
@@ -106,6 +105,7 @@ const getMemoImage = (id: number) => {
     26: require("@/src/assets/memo/불안놀람.png"),
     27: require("@/src/assets/memo/설렘놀람.png"),
   };
+
   return memoImages[id] || memoImages[0];
 };
 
@@ -114,23 +114,23 @@ export default function DiaryPopup({
   onClose,
   data,
   isReceived = false,
+  hideDelete = false,
   onDelete,
   onFavorite,
   onSend,
   onAddPlanet,
-  hideDelete = false,
 }: DiaryPopupProps) {
   const [isBgLoaded, setIsBgLoaded] = useState(false);
 
-  // 데이터 변경 시에만 계산되도록 useMemo 활용
+  // data 변경 시에만 헤더/배경 이미지 계산
   const { topDate, topTime, backgroundImage } = useMemo(() => {
     if (!data) return { topDate: "", topTime: "", backgroundImage: null };
 
-    const imgId = typeof data.emotion === "number" ? data.emotion : 0;
+    const emotionId = typeof data.emotion === "number" ? data.emotion : 0;
 
     return {
       ...formatDate(data.date),
-      backgroundImage: getMemoImage(imgId),
+      backgroundImage: getMemoImage(emotionId),
     };
   }, [data]);
 
@@ -149,6 +149,7 @@ export default function DiaryPopup({
       onRequestClose={handleClose}
     >
       <View className="flex-1 bg-black/35 justify-center items-center px-6">
+        {/* 바깥 영역 클릭 시 닫기 */}
         <Pressable className="absolute inset-0" onPress={handleClose} />
 
         <View
@@ -164,7 +165,7 @@ export default function DiaryPopup({
             className="w-full h-full"
             onLoadEnd={() => setIsBgLoaded(true)}
           >
-            {/* 1. 날짜 및 시간 헤더 */}
+            {/* 헤더: 날짜/시간 */}
             <View className="absolute top-[4.5%] left-[8%] flex-row items-baseline gap-2">
               <Text className="text-[14px] font-bold text-[#111]">
                 {topDate}
@@ -174,7 +175,7 @@ export default function DiaryPopup({
               </Text>
             </View>
 
-            {/* 2. 닫기 버튼 */}
+            {/* 닫기 버튼 */}
             <TouchableOpacity
               onPress={handleClose}
               className="absolute top-[3%] right-[5%] w-10 h-10 items-center justify-center"
@@ -182,7 +183,7 @@ export default function DiaryPopup({
               <CancelIcon size={26} color="#252831" />
             </TouchableOpacity>
 
-            {/* 3. 본문 영역 */}
+            {/* 본문 */}
             <View className="absolute top-[18%] left-[16%] right-[16%] bottom-[16%]">
               <ScrollView showsVerticalScrollIndicator={false}>
                 <Text className="text-[14px] text-[#111] leading-[24px]">
@@ -205,17 +206,15 @@ export default function DiaryPopup({
               </ScrollView>
             </View>
 
-            {/* 4. 푸터 영역 */}
+            {/* 푸터 */}
             <View className="absolute bottom-[4.5%] left-[7%] right-[7%] items-center">
               {isReceived ? (
-                /* 받은 일기: FROM 표시 */
                 <View className="w-full items-end pr-4">
                   <Text className="text-[14px] font-bold text-[#111]">
                     FROM. {data.from}
                   </Text>
                 </View>
               ) : (
-                /* 내 일기: 액션 버튼 그룹 */
                 <View className="flex-row items-center justify-center gap-x-6">
                   <TouchableOpacity onPress={() => onFavorite?.(data.id)}>
                     {data.isFavorite ? (
