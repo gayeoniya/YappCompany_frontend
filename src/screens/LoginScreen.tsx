@@ -1,16 +1,15 @@
-import React from "react";
-import { Text, View, Image, Pressable, Alert } from "react-native";
+import React, { useState } from "react";
+import { Text, View, Image, Pressable, Alert, Modal, TouchableOpacity } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { LinearGradient } from "expo-linear-gradient";
 import { RootStackParamList } from "../navigation/types";
 import { useAuth } from "../context/AuthProvider";
 import "@/global.css";
-import api from "../api/api";
+import api from "../api/api"; // Axios 인스턴스
 
 import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
-import { red } from "react-native-reanimated/lib/typescript/Colors";
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -26,8 +25,43 @@ export function PurpleGradientBackground({ children }: { children: React.ReactNo
 
 export default function LoginScreen({ navigation }: LoginScreenProps) {
   const { login } = useAuth();
+  
+  // --- 계정 복구 관련 상태 ---
+  const [showReactivateModal, setShowReactivateModal] = useState(false);
+  const [recoveryToken, setRecoveryToken] = useState("");
 
   const BASE_URL = process.env.EXPO_PUBLIC_API_URL;
+
+  // --- 계정 복구 API 요청 함수 ---
+  const requestReactivate = async () => {
+    try {
+      if (!recoveryToken) {
+        Alert.alert("오류", "복구 토큰이 없습니다. 다시 로그인해주세요.");
+        setShowReactivateModal(false);
+        return;
+      }
+
+      // 백엔드에 복구 요청 (Body에 토큰 전달)
+      const res = await api.post("/auth/recover", { 
+        recovery_token: recoveryToken 
+      });
+
+      // 백엔드 응답: { status: "account_recovered_and_logged_in", access_token: "...", ... }
+      if (res.data.status === "account_recovered_and_logged_in") {
+        Alert.alert("환영합니다!", "계정이 성공적으로 복구되었습니다.");
+        setShowReactivateModal(false);
+        
+        // 복구 후 받은 토큰으로 즉시 로그인 처리
+        // (리프레시 토큰은 백엔드가 쿠키로 세팅해줌 -> api.ts가 알아서 처리)
+        await login(res.data.access_token); 
+      }
+    } catch (error: any) {
+      console.error("계정 복구 실패:", error);
+      const msg = error.response?.data?.detail || "계정 복구 중 오류가 발생했습니다.";
+      Alert.alert("실패", msg);
+      setShowReactivateModal(false);
+    }
+  };
 
   const handleLogin = async (provider: "kakao" | "google") => {
     try {
@@ -36,59 +70,58 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
         return;
       }
       const authUrl = `${BASE_URL}/auth/${provider}`;
-
-      // 1. 내가 만든 리다이렉트 URL 확인 (이게 백엔드 .env랑 맞아야 함)
       const redirectURL = Linking.createURL("/");
-      console.log(`[DEBUG] 1. 생성된 Redirect URL: ${redirectURL}`);
-      console.log(`[DEBUG] 2. 인증 시작 주소: ${authUrl}`);
 
-      // 2. 브라우저 열기
+      console.log(`[DEBUG] 인증 시작: ${authUrl}`);
+
+      // 브라우저 열기
       const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectURL);
 
-      // 3. 브라우저 닫히고 결과 확인
-      console.log("[DEBUG] 3. WebBrowser 결과 타입:", result.type);
-      console.log("[DEBUG] 4. WebBrowser 전체 결과:", JSON.stringify(result, null, 2));
-
       if (result.type === "success" && result.url) {
-        console.log("[DEBUG] 5. 성공 URL 감지됨:", result.url);
-
         const parsedUrl = Linking.parse(result.url);
-        console.log("[DEBUG] 6. 파싱된 쿼리 파라미터:", parsedUrl.queryParams);
+        console.log("[DEBUG] 파싱된 파라미터:", parsedUrl.queryParams);
 
         const { queryParams } = parsedUrl;
         const status = queryParams?.status;
         const accessToken = queryParams?.access_token as string;
-        const refreshToken = queryParams?.refresh_token as string;
+        const refreshToken = queryParams?.refresh_token as string; // 쿠키로 오면 없을 수도 있음
         const regToken = queryParams?.registration_token as string;
+        
+        // 상태 코드별 분기 처리
+        
+        // 1. 비활성화(탈퇴)된 계정 (409)
+        if (String(status) === "409") {
+           console.log("비활성화 계정 감지. 복구 프로세스 시작.");
+           setRecoveryToken(queryParams?.recovery_token as string);
+           setShowReactivateModal(true);
+           return;
+        }
 
-        // 여기서 status가 문자인지 숫자인지 확인해야 함
-        console.log(`[DEBUG] 7. 상태코드: ${status} (타입: ${typeof status})`);
-
-        // 문자열 비교 확실하게 하기
+        // 2. 신규 회원 (202) -> 회원가입 화면으로
         if (String(status) === "202") {
-          console.log("신규 유저 발견 -> 회원가입 이동");
+          console.log("신규 유저 -> 회원가입 이동");
           navigation.navigate("Register", {
             registrationToken: regToken,
             email: queryParams?.email as string,
             profileImg: queryParams?.profile_img as string,
           });
-        } else if (String(status) === "200") {
-          console.log("기존 유저 발견 -> 로그인 시도");
-
-          if (accessToken && refreshToken) {
-            console.log("login() 함수 호출 직전!");
-            // 여기가 실행되어야 AuthProvider 로그가 뜹니다!!
+          return;
+        } 
+        
+        // 3. 기존 회원 로그인 성공 (200)
+        if (String(status) === "200") {
+          console.log("로그인 성공");
+          if (accessToken) {
             await login(accessToken, refreshToken);
           } else {
-            console.error("토큰 없음! access:", accessToken, "refresh:", refreshToken);
-            Alert.alert("오류", "토큰 정보가 부족합니다.");
+            Alert.alert("오류", "토큰 정보를 받지 못했습니다.");
           }
-        } else {
-          console.log("알 수 없는 상태 코드:", status);
+          return;
         }
-      } else {
-        console.log("WebBrowser가 success가 아님 (취소했거나 에러)");
-      }
+
+        // 그 외 에러
+        console.log("알 수 없는 상태 코드:", status);
+      } 
     } catch (error) {
       console.error("LoginScreen 에러:", error);
     }
@@ -111,6 +144,42 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
             <Image source={require("@/src/assets/img/구글.png")} className="w-full h-17" resizeMode="contain" />
           </Pressable>
         </View>
+
+        {/* 계정 복구 모달 UI */}
+        <Modal
+          transparent={true}
+          visible={showReactivateModal}
+          animationType="fade"
+          onRequestClose={() => setShowReactivateModal(false)}
+        >
+          <View className="flex-1 justify-center items-center bg-black/50">
+            <View className="bg-white w-[85%] p-6 rounded-2xl items-center shadow-lg">
+              <Text className="text-xl font-bold mb-3 text-[#512b8bff]">돌아오신 것을 환영합니다!</Text>
+              <Text className="text-center text-gray-600 mb-8 leading-6 text-base">
+                계정을 복구하시면{'\n'} 
+                사용자님의 기억과 행성이 모두 복구됩니다.{'\n'}
+                복구하시겠습니까?
+              </Text>
+              
+              <View className="flex-row gap-3 w-full">
+                <TouchableOpacity 
+                  onPress={() => setShowReactivateModal(false)}
+                  className="flex-1 bg-gray-200 py-3.5 rounded-xl items-center"
+                >
+                  <Text className="text-gray-600 font-bold text-base">취소</Text>
+                </TouchableOpacity>
+                
+                <TouchableOpacity 
+                  onPress={requestReactivate}
+                  className="flex-1 bg-[#512b8bff] py-3.5 rounded-xl items-center"
+                >
+                  <Text className="text-white font-bold text-base">복구하기</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </Modal>
+
       </SafeAreaView>
     </PurpleGradientBackground>
   );
