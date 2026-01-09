@@ -148,7 +148,7 @@ const getFinalEmotionCode = (ids: number[]): number => {
   return mapping[key] ?? ids[0];
 };
 
-const TRASH_ICON = require("@/src/assets/img/trash.png");
+const TRASH_ICON = require("@/src/assets/img/go_back.png");
 
 /**
  * 3. 라벨 변환 함수
@@ -383,7 +383,7 @@ export default function UploadCompleteScreen({ route }: Props) {
         <View
           style={{
             position: "absolute",
-            left: 24,
+            left: 12,
             top: Math.max(insets.top, 12),
             zIndex: 50,
           }}
