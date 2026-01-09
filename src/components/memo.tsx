@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, Image, ScrollView, ImageBackground } from "react-native";
+import { View, Text, Image, ScrollView, ImageBackground, StyleSheet, Platform } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 interface MemoCardProps {
@@ -17,7 +17,6 @@ const MemoCard: React.FC<MemoCardProps> = ({
   created_at,
   className,
 }) => {
-  // ... (날짜 포맷 함수 동일)
   const formatDate = (dateStr: string) => {
     const date = new Date(dateStr);
     const dayNames = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
@@ -70,33 +69,27 @@ const MemoCard: React.FC<MemoCardProps> = ({
   };
 
   return (
-    <View className={`w-full aspect-[1368/1916] shadow-sm ${className}`}>
+    <View 
+      className={`w-full aspect-[1368/1916] ${className}`}
+      style={styles.customShadow}
+    >
       <ImageBackground
         source={getMemoImage(emotion)}
-        className="flex-1 w-full h-full relative" // relative 필수 (자식들 absolute 기준점)
+        className="flex-1 w-full h-full relative" 
         resizeMode="stretch"
       >
-        {/* 1. Header (날짜): 상단 여백 영역에 배치 
-             top-[8%] : 상단 17.7% 여백의 중간쯤 위치하도록 조정 (필요시 수치 조절)
-             left-[16.6%] : 좌측 라인에 맞춤
-        */}
         <View className="absolute top-[4%] left-[10%] flex-row justify-between items-end z-10">
           <Text className="text-base font-normal text-[#4A5086]">
             {topDate} <Text className="text-xs opacity-70">{topTime}</Text>
           </Text>
         </View>
 
-        {/* 2. ScrollView (본문): 정확히 중앙 913x1239 영역 차지 
-             width: 913 / 1368 ≈ 66.7%
-             height: 1239 / 1916 ≈ 64.6%
-             top: 17.7% (상단 여백만큼 띄움)
-        */}
         <View
           className="absolute self-center"
           style={{
-            width: "66.7%", // 913px
-            height: "64.6%", // 1239px
-            top: "17.7%", // 상단 여백 시작점
+            width: "66.7%", 
+            height: "64.6%", 
+            top: "17.7%", 
           }}
         >
           <ScrollView
@@ -120,5 +113,22 @@ const MemoCard: React.FC<MemoCardProps> = ({
     </View>
   );
 };
+
+const styles = StyleSheet.create({
+  customShadow: {
+    // iOS 그림자 설정 (제공해주신 이미지 값 적용)
+    shadowColor: "#000000",
+    shadowOffset: {
+      width: 2,  // Position X
+      height: 4, // Position Y
+    },
+    shadowOpacity: 0.19, // Color Opacity (19%)
+    shadowRadius: 6,    // Blur
+
+    // 안드로이드 설정 (유사한 느낌을 위해 elevation 적용)
+    elevation: 5,
+    backgroundColor: 'transparent',
+  },
+});
 
 export default MemoCard;
