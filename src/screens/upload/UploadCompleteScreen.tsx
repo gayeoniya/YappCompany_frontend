@@ -37,13 +37,13 @@ type EmotionItem = {
 };
 
 const EMOTIONS: EmotionItem[] = [
-  { id: 0, label: "기쁨", source: require("@/src/assets/img/슬픔.png") },
-  { id: 1, label: "슬픔", source: require("@/src/assets/img/슬픔.png") },
-  { id: 2, label: "웃김", source: require("@/src/assets/img/슬픔.png") },
-  { id: 3, label: "화남", source: require("@/src/assets/img/슬픔.png") },
-  { id: 4, label: "불안", source: require("@/src/assets/img/슬픔.png") },
-  { id: 5, label: "설렘", source: require("@/src/assets/img/슬픔.png") },
-  { id: 6, label: "놀람", source: require("@/src/assets/img/슬픔.png") },
+  { id: 0, label: "기쁨", source: require("@/src/assets/planet/joy_orb.png") },
+  { id: 1, label: "슬픔", source: require("@/src/assets/planet/sad_orb.png") },
+  { id: 2, label: "웃김", source: require("@/src/assets/planet/laugh_orb.png") },
+  { id: 3, label: "화남", source: require("@/src/assets/planet/angry_orb.png") },
+  { id: 4, label: "불안", source: require("@/src/assets/planet/fear_orb.png") },
+  { id: 5, label: "설렘", source: require("@/src/assets/planet/romantic_orb.png") },
+  { id: 6, label: "놀람", source: require("@/src/assets/planet/surprise_orb.png") },
   { id: 7, label: "기쁨, 슬픔", source: require("@/src/assets/img/슬픔.png") },
   { id: 8, label: "기쁨, 웃김", source: require("@/src/assets/img/슬픔.png") },
   { id: 9, label: "기쁨, 화남", source: require("@/src/assets/img/슬픔.png") },
