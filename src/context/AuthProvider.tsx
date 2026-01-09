@@ -17,6 +17,8 @@ interface AuthContextType {
   isLoading: boolean;
   login: (accessToken: string, refreshToken?: string) => Promise<void>;
   logout: () => Promise<void>;
+  updateUserInfo: () => Promise<void>;
+  withdraw: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -37,7 +39,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
         // [디버그] 앱 켜질 때 토큰이 진짜 있는지 확인
         const token = await SecureStore.getItemAsync("accessToken");
-        console.log("[앱 시작] 저장소 토큰 상태:", token ? "있음 (길이: " + token.length + ")" : "없음");
+        console.log(
+          "[앱 시작] 저장소 토큰 상태:",
+          token ? "있음 (길이: " + token.length + ")" : "없음"
+        );
 
         if (token) {
           console.log("자동 로그인 시도...");
@@ -86,6 +91,36 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
+  //유저 정보 수정 업데이트하는 함수
+  const updateUserInfo = async () => {
+    try {
+      console.log("유저 정보 동기화 시작...");
+      const res = await api.get("/auth/me");
+
+      if (res.data) {
+        setUserInfo(res.data);
+        console.log("유저 정보 동기화 완료:", res.data.user_name);
+      }
+    } catch (error) {
+      console.error("유저 정보 동기화 실패:", error);
+    }
+  };
+
+  //탈퇴 부분
+  const withdraw = async () => {
+    try {
+      await api.delete("/auth/delete");
+      console.log("회원 탈퇴 서버 요청 성공");
+    } catch (error) {
+      console.error("회원 탈퇴 서버 요청 실패:", error);
+      throw error;
+    } finally {
+      await SecureStore.deleteItemAsync("accessToken");
+      await SecureStore.deleteItemAsync("refreshToken");
+      setUserInfo(null);
+    }
+  };
+
   // 3. 로그아웃 (★수정됨: 확인 사살 로직 추가★)
   // AuthProvider.tsx 내부의 logout 함수
 
@@ -129,7 +164,13 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
-  return <AuthContext.Provider value={{ userInfo, isLoading, login, logout }}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider
+      value={{ userInfo, isLoading, login, logout, updateUserInfo, withdraw }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 };
 
 export const useAuth = () => {

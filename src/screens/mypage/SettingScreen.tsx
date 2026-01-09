@@ -4,11 +4,33 @@ import { useNavigation } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import CustomHeader from "../../components/ui/CustomHeader";
 import { LeftArrowIcon } from "../../components/icons";
+import { useAuth } from "@/src/context/AuthProvider";
+import { Alert } from "react-native";
 
 export default function SettingScreen() {
   const navigation = useNavigation();
+  const { logout, withdraw } = useAuth();
   const [logoutVisible, setLogoutVisible] = useState(false);
   const [withdrawVisible, setWithdrawVisible] = useState(false);
+
+  const Logout = async () => {
+    try {
+      setLogoutVisible(false);
+      await logout();
+    } catch (error) {
+      console.error("로그아웃 실패:", error);
+    }
+  };
+
+  const handleWithdraw = async () => {
+    try {
+      setWithdrawVisible(false);
+      await withdraw();
+      console.log("회원 탈퇴가 완료되었습니다.");
+    } catch (error) {
+      console.error("탈퇴 실패:", error);
+    }
+  };
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-white">
@@ -68,10 +90,7 @@ export default function SettingScreen() {
               </TouchableOpacity>
 
               <TouchableOpacity
-                onPress={() => {
-                  setLogoutVisible(false);
-                  console.log("로그아웃");
-                }}
+                onPress={Logout}
                 className="w-[120px] py-3 rounded-xl bg-[#A9A3F5] items-center"
               >
                 <Text className="text-white font-medium">네</Text>
@@ -107,10 +126,7 @@ export default function SettingScreen() {
               </TouchableOpacity>
 
               <TouchableOpacity
-                onPress={() => {
-                  setWithdrawVisible(false);
-                  console.log("탈퇴 확정");
-                }}
+                onPress={handleWithdraw}
                 className="w-[130px] py-3 rounded-xl bg-[#A9A3F5] items-center"
               >
                 <Text className="text-white font-medium">네</Text>
