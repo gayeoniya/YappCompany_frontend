@@ -4,74 +4,125 @@ import * as SecureStore from 'expo-secure-store';
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL;
 
 const api: AxiosInstance = axios.create({
-    baseURL: BASE_URL,
-    withCredentials: true,
+  baseURL: BASE_URL,
+  withCredentials: true,
 });
 
-// 요청 인터셉터: 모든 요청 나갈 때 토큰 낚아채서 헤더에 꽂아줌
+// [동시성 처리용 변수]
+let isRefreshing = false;
+let refreshSubscribers: ((token: string) => void)[] = [];
+
+const onRefreshed = (accessToken: string) => {
+  refreshSubscribers.forEach((callback) => callback(accessToken));
+  refreshSubscribers = [];
+};
+
+const addRefreshSubscriber = (callback: (token: string) => void) => {
+  refreshSubscribers.push(callback);
+};
+
+// [1] 요청 인터셉터
 api.interceptors.request.use(
-    async (config: InternalAxiosRequestConfig) => {
-        // SecureStore에서 토큰 꺼내옴
-        const token = await SecureStore.getItemAsync('accessToken');
-        if (token) {
-            config.headers.Authorization = `Bearer ${token}`;
-        }
-        return config;
-    },
-    (error: AxiosError) => Promise.reject(error)
+  async (config: InternalAxiosRequestConfig) => {
+    const token = await SecureStore.getItemAsync('accessToken');
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+  },
+  (error: AxiosError) => Promise.reject(error)
 );
 
-// 응답 인터셉터: 401 에러(토큰 만료) 뜨면 몰래 갱신 시도
+// [2] 응답 인터셉터
 api.interceptors.response.use(
-    (response) => response,
-    async (error: AxiosError | any) => {
-        const originalRequest = error.config;
+  (response) => response,
+  async (error: AxiosError | any) => {
+    const originalRequest = error.config;
 
-        // 401 에러이고, 아직 재시도 안 해본 요청이라면
-        if (error.response?.status === 401 && !originalRequest?._retry) {
-            originalRequest._retry = true; // 재시도 했다 표시 (무한루프 방지)
+    if (error.response?.status === 401 && !originalRequest?._retry) {
+      
+      if (isRefreshing) {
+        return new Promise((resolve) => {
+          addRefreshSubscriber((accessToken: string) => {
+            originalRequest.headers.Authorization = `Bearer ${accessToken}`;
+            resolve(api(originalRequest));
+          });
+        });
+      }
 
-            try {
-                console.log("토큰 만료됨. 자동 갱신 시도...");
-                const storedRefreshToken = await SecureStore.getItemAsync('refreshToken');
-                
-                if (!storedRefreshToken) {
-                    // 리프레시 토큰도 없으면 찐 로그아웃
-                    return Promise.reject(error);
-                }
+      originalRequest._retry = true;
+      isRefreshing = true;
 
-                // 새 토큰 달라고 서버에 요청
-                const res = await axios.post(
-                    `${BASE_URL}/auth/refresh`,
-                    {},
-                    { 
-                        headers: { Cookie: `refresh_token=${storedRefreshToken}` }, // 쿠키 or 헤더 상황에 맞게
-                        withCredentials: true 
-                    }
-                );
+      try {
+        const storedRefreshToken = await SecureStore.getItemAsync('refreshToken');
+        if (!storedRefreshToken) {
+            isRefreshing = false;
+            return Promise.reject(error);
+        }
 
-                const newAccessToken = res.data.access_token;
-                
-                // 새 토큰 저장
-                await SecureStore.setItemAsync('accessToken', newAccessToken);
-                console.log("토큰 갱신 성공!");
+        console.log("토큰 갱신 요청 중...");
+        
+        // 갱신 요청
+        const res = await axios.post(
+          `${BASE_URL}/auth/refresh`,
+          { refresh_token: storedRefreshToken }, 
+          {
+            headers: { 
+              Authorization: `Bearer ${storedRefreshToken}`,
+              Cookie: `refresh_token=${storedRefreshToken}`
+            },
+            withCredentials: true,
+          }
+        );
 
-                // 실패했던 원래 요청의 헤더를 새 토큰으로 갈아끼움
-                originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-                
-                // 원래 요청 다시 실행 (재시도)
-                return api(originalRequest);
+        // 1. 새 액세스 토큰 저장
+        const newAccessToken = res.data.access_token;
+        await SecureStore.setItemAsync('accessToken', newAccessToken);
 
-            } catch (refreshError) {
-                console.error("토큰 갱신 실패 (완전 만료):", refreshError);
-                // 갱신 실패하면 토큰 다 지움 (로그아웃 유도)
-                await SecureStore.deleteItemAsync('accessToken');
-                await SecureStore.deleteItemAsync('refreshToken');
-                return Promise.reject(refreshError);
+        // 새 리프레시 토큰 찾기 (Body 또는 Cookie)
+        let newRefreshToken = res.data.refresh_token;
+
+        // Body에 없으면 헤더(Set-Cookie)를 뒤짐
+        if (!newRefreshToken && res.headers['set-cookie']) {
+            const cookies = res.headers['set-cookie']; // 배열 형태일 수 있음
+            console.log("Set-Cookie 감지됨:", cookies);
+            
+            // 쿠키 문자열에서 'refresh_token=어쩌구;' 패턴을 찾음
+            const cookieStr = Array.isArray(cookies) ? cookies.join(';') : cookies;
+            const match = cookieStr.match(/refresh_token=([^;]+)/);
+            if (match && match[1]) {
+                newRefreshToken = match[1];
+                console.log("🔎 쿠키에서 리프레시 토큰 추출 성공!");
             }
         }
-        return Promise.reject(error);
+
+        // 찾았으면 저장 (이걸 해야 다음 재시작 때 로그인 유지됨)
+        if (newRefreshToken) {
+            await SecureStore.setItemAsync('refreshToken', newRefreshToken);
+            console.log("리프레시 토큰 업데이트 완료 (Rotation 대응)");
+        } else {
+            console.log("새 리프레시 토큰을 못 찾음 (기존 거 유지)");
+        }
+        
+        console.log("갱신 성공!");
+        
+        onRefreshed(newAccessToken);
+        isRefreshing = false;
+
+        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+        return api(originalRequest);
+
+      } catch (refreshError) {
+        console.error("토큰 갱신 실패 (완전 만료)");
+        isRefreshing = false;
+        refreshSubscribers = []; 
+        await SecureStore.deleteItemAsync('accessToken');
+        await SecureStore.deleteItemAsync('refreshToken');
+        return Promise.reject(refreshError);
+      }
     }
+    return Promise.reject(error);
+  }
 );
 
 export default api;
