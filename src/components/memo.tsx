@@ -1,6 +1,12 @@
-import React from "react";
-import { View, Text, Image, ScrollView, ImageBackground, StyleSheet, Platform } from "react-native";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
+import React, { useState } from "react"; // 1. useState 추가
+import { 
+  View, 
+  Text, 
+  Image, 
+  ScrollView, 
+  ImageBackground, 
+  TouchableOpacity 
+} from "react-native";
 
 interface MemoCardProps {
   emotion: number;
@@ -8,6 +14,8 @@ interface MemoCardProps {
   photo_url?: string;
   created_at: string;
   className?: string;
+  onHeartPress?: (isLiked: boolean) => void; // 상태값을 부모에게 넘겨줄 수 있도록 수정
+  onSendPress?: () => void;
 }
 
 const MemoCard: React.FC<MemoCardProps> = ({
@@ -16,7 +24,12 @@ const MemoCard: React.FC<MemoCardProps> = ({
   photo_url,
   created_at,
   className,
+  onHeartPress,
+  onSendPress,
 }) => {
+  // 2. 하트 상태 관리 (false: 빈 하트, true: 꽉 찬 하트)
+  const [isLiked, setIsLiked] = useState(false);
+
   const formatDate = (dateStr: string) => {
     const date = new Date(dateStr);
     const dayNames = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
@@ -32,6 +45,7 @@ const MemoCard: React.FC<MemoCardProps> = ({
     });
     return { topDate: `${y}. ${m}. ${d}. ${day}`, topTime: time };
   };
+
   const { topDate, topTime } = formatDate(created_at);
 
   const getMemoImage = (id: number) => {
@@ -68,17 +82,30 @@ const MemoCard: React.FC<MemoCardProps> = ({
     return memoImages[id] || memoImages[0];
   };
 
+  // 3. 하트 클릭 핸들러
+  const handleHeartToggle = () => {
+    const nextState = !isLiked;
+    setIsLiked(nextState);
+    if (onHeartPress) onHeartPress(nextState);
+  };
+
   return (
     <View 
-      className={`w-full aspect-[1368/1916] ${className}`}
-      style={styles.customShadow}
+      className={`w-full aspect-[1368/1916] bg-transparent ${className}`}
+      style={{
+        shadowColor: "#000",
+        shadowOffset: { width: 2, height: 4 },
+        shadowOpacity: 0.19,
+        shadowRadius: 6,
+        elevation: 5,
+      }}
     >
       <ImageBackground
         source={getMemoImage(emotion)}
         className="flex-1 w-full h-full relative" 
         resizeMode="stretch"
       >
-        <View className="absolute top-[4%] left-[10%] flex-row justify-between items-end z-10">
+        <View className="absolute top-[4%] left-[10%] flex-row items-end z-10">
           <Text className="text-base font-normal text-[#4A5086]">
             {topDate} <Text className="text-xs opacity-70">{topTime}</Text>
           </Text>
@@ -86,11 +113,7 @@ const MemoCard: React.FC<MemoCardProps> = ({
 
         <View
           className="absolute self-center"
-          style={{
-            width: "66.7%", 
-            height: "64.6%", 
-            top: "17.7%", 
-          }}
+          style={{ width: "66.7%", height: "64.6%", top: "17.7%" }}
         >
           <ScrollView
             showsVerticalScrollIndicator={false}
@@ -109,26 +132,54 @@ const MemoCard: React.FC<MemoCardProps> = ({
             )}
           </ScrollView>
         </View>
+
+        {/* 하단 아이콘 버튼 */}
+        <View className="absolute bottom-[3%] flex-row self-center items-center justify-center gap-x-[20px]">
+          {/* 하트 버튼 (토글) */}
+          <TouchableOpacity 
+            onPress={handleHeartToggle} 
+            activeOpacity={0.7}
+          >
+            <Image 
+              source={
+                isLiked 
+                  ? require("../assets/memo/HeartFilled.png") // 꽉 찬 하트 이미지
+                  : require("../assets/memo/Heart.png")       // 빈 하트 이미지
+              } 
+              className="w-[24.88px] h-[24.88px]"
+              style={{ tintColor: '#4A5086' }}
+              resizeMode="contain"
+            />
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            onPress={onSendPress} 
+            activeOpacity={0.7}
+          >
+            <Image 
+              source={require("../assets/memo/Send.png")} 
+              className="w-[24.88px] h-[24.88px]"
+              resizeMode="contain"
+              style={{ tintColor: '#4A5086' }}
+            />
+          </TouchableOpacity>
+
+          {/* 전송 버튼 */}
+          <TouchableOpacity 
+            onPress={onSendPress} 
+            activeOpacity={0.7}
+          >
+            <Image 
+              source={require("../assets/memo/Send.png")} 
+              className="w-[24.88px] h-[24.88px]"
+              resizeMode="contain"
+              style={{ tintColor: '#4A5086' }}
+            />
+          </TouchableOpacity>
+        </View>
       </ImageBackground>
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  customShadow: {
-    // iOS 그림자 설정 (제공해주신 이미지 값 적용)
-    shadowColor: "#000000",
-    shadowOffset: {
-      width: 2,  // Position X
-      height: 4, // Position Y
-    },
-    shadowOpacity: 0.19, // Color Opacity (19%)
-    shadowRadius: 6,    // Blur
-
-    // 안드로이드 설정 (유사한 느낌을 위해 elevation 적용)
-    elevation: 5,
-    backgroundColor: 'transparent',
-  },
-});
 
 export default MemoCard;
