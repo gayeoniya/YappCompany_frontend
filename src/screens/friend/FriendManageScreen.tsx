@@ -5,6 +5,7 @@ import { useNavigation } from "@react-navigation/native";
 import { MaterialIcons } from "@expo/vector-icons";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "@/src/navigation/types";
+import { getFriendList } from "@/src/api/friend";
 
 const ADD = require("@/src/assets/img/add_friend.png");
 const BACK = require("@/src/assets/img/go_back.png");
@@ -31,34 +32,39 @@ export default function FriendManageScreen() {
     navigation.navigate("FriendAddScreen");
   }, [navigation]);
 
-  // 더미 데이터 (추후 API로 교체)
+  //친구목록 api
   useEffect(() => {
     let alive = true;
-    setLoading(true);
 
-    (async () => {
-      await new Promise((r) => setTimeout(r, 150));
+    const loadFriends = async () => {
+      try {
+        setLoading(true);
 
-      const dummyFriends: Friend[] = Array.from({ length: 6 }).map((_, i) => ({
-        id: i + 1,
-        name: "김희수",
-      }));
-      const dummyRequests: FriendRequest[] = Array.from({ length: 2 }).map((_, i) => ({
-        id: 100 + i,
-        name: "김희수",
-      }));
+        const list = await getFriendList();
 
-      if (!alive) return;
+        if (!alive) return;
 
-      setFriends(dummyFriends);
-      setRequests(dummyRequests);
-      setLoading(false);
-    })();
+        setFriends(
+          list.map((x) => ({
+            id: x.id,
+            name: x.name,
+          }))
+        );
+      } catch (e) {
+        console.log("친구 목록 불러오기 실패:", e);
+        if (alive) setFriends([]);
+      } finally {
+        if (alive) setLoading(false);
+      }
+    };
+
+    loadFriends();
 
     return () => {
       alive = false;
     };
   }, []);
+
 
   // 탭에 따른 원본 리스트
   const rawList = useMemo(() => (tab === "friends" ? friends : requests), [tab, friends, requests]);
