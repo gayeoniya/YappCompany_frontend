@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import {
   View,
   Text,
@@ -60,6 +60,14 @@ export default function HomeScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [diaryModalOpen, setDiaryModalOpen] = useState(false);
   const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
+
+  useEffect(() => {
+    if (planets.length === 0) {
+      setCurrentIndex(0);
+      return;
+    }
+    setCurrentIndex((prev) => Math.min(prev, planets.length - 1));
+  }, [planets.length]);
 
   // 2. 데이터 변환 유틸리티
   const toDiaryData = (m: any): DiaryData => ({

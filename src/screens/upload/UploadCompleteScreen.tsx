@@ -95,17 +95,17 @@ const EMOTIONS: EmotionItem[] = [
 const getPlanetImageSource = (imageIndex: number) => {
   switch (imageIndex) {
     case 0:
-      return require("@/src/assets/img/행성1.png");
+      return require("@/src/assets/planet_img/planet_0.png");
     case 1:
-      return require("@/src/assets/img/행성2.png");
+      return require("@/src/assets/planet_img/planet_1.png");
     case 2:
-      return require("@/src/assets/img/행성4.png");
+      return require("@/src/assets/planet_img/planet_2.png");
     case 3:
-      return require("@/src/assets/img/행성5.png");
+      return require("@/src/assets/planet_img/planet_3.png");
     case 4:
-      return require("@/src/assets/img/행성8.png");
+      return require("@/src/assets/planet_img/planet_4.png");
     default:
-      return require("@/src/assets/img/행성9.png"); // fallback
+      return require("@/src/assets/planet_img/planet_5.png"); // fallback
   }
 };
 
