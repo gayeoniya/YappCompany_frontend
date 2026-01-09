@@ -10,6 +10,14 @@ import {
   ScrollView,
   Dimensions,
 } from "react-native";
+import {
+  AddPlanetIcon,
+  TrashIcon,
+  SendIcon,
+  HeartEmptyIcon,
+  HeartFullIcon,
+  CancelIcon,
+} from "@/src/components/icons";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const MODAL_WIDTH = SCREEN_WIDTH * 0.85;
@@ -35,6 +43,7 @@ interface DiaryPopupProps {
   onDelete?: (id: number | string) => void;
   onFavorite?: (id: number | string) => void;
   onSend?: (id: number | string) => void;
+  onAddPlanet?: (id: number | string) => void;
   hideDelete?: boolean;
 }
 
@@ -108,6 +117,7 @@ export default function DiaryPopup({
   onDelete,
   onFavorite,
   onSend,
+  onAddPlanet,
   hideDelete = false,
 }: DiaryPopupProps) {
   const [isBgLoaded, setIsBgLoaded] = useState(false);
@@ -169,11 +179,7 @@ export default function DiaryPopup({
               onPress={handleClose}
               className="absolute top-[3%] right-[5%] w-10 h-10 items-center justify-center"
             >
-              <Image
-                source={require("@/src/assets/img/cancel.png")}
-                style={{ width: "60%", height: "60%" }}
-                resizeMode="contain"
-              />
+              <CancelIcon size={26} color="#252831" />
             </TouchableOpacity>
 
             {/* 3. 본문 영역 */}
@@ -200,7 +206,7 @@ export default function DiaryPopup({
             </View>
 
             {/* 4. 푸터 영역 */}
-            <View className="absolute bottom-[5.5%] left-[7%] right-[7%] items-center">
+            <View className="absolute bottom-[4.5%] left-[7%] right-[7%] items-center">
               {isReceived ? (
                 /* 받은 일기: FROM 표시 */
                 <View className="w-full items-end pr-4">
@@ -211,34 +217,28 @@ export default function DiaryPopup({
               ) : (
                 /* 내 일기: 액션 버튼 그룹 */
                 <View className="flex-row items-center justify-center gap-x-8">
+                  {onAddPlanet && (
+                    <TouchableOpacity onPress={() => onAddPlanet(data.id)}>
+                      <AddPlanetIcon size={24} />
+                    </TouchableOpacity>
+                  )}
+
                   <TouchableOpacity onPress={() => onFavorite?.(data.id)}>
-                    <Image
-                      source={
-                        data.isFavorite
-                          ? require("@/src/assets/img/heart_fill.png")
-                          : require("@/src/assets/img/heart_empty.png")
-                      }
-                      style={{ width: 22, height: 22 }}
-                      resizeMode="contain"
-                    />
+                    {data.isFavorite ? (
+                      <HeartFullIcon color="#252831" size={24} />
+                    ) : (
+                      <HeartEmptyIcon color="#252831" size={24} />
+                    )}
                   </TouchableOpacity>
 
                   {!hideDelete && (
                     <TouchableOpacity onPress={() => onDelete?.(data.id)}>
-                      <Image
-                        source={require("@/src/assets/img/diary_trash.png")}
-                        style={{ width: 22, height: 22 }}
-                        resizeMode="contain"
-                      />
+                      <TrashIcon size={24} color="#252831" />
                     </TouchableOpacity>
                   )}
 
                   <TouchableOpacity onPress={() => onSend?.(data.id)}>
-                    <Image
-                      source={require("@/src/assets/img/send.png")}
-                      style={{ width: 22, height: 22 }}
-                      resizeMode="contain"
-                    />
+                    <SendIcon size={24} color="#252831" />
                   </TouchableOpacity>
                 </View>
               )}
