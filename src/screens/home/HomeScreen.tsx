@@ -32,7 +32,7 @@ const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const PLANET_SIZE = SCREEN_WIDTH * 0.65;
 
 const CORE_PLANET_ID = -1;
-const CORE_NAME = "즐겨찾기";
+const CORE_NAME = "핵심 기억";
 
 const CORE_PLANET = {
   id: CORE_PLANET_ID,
@@ -167,6 +167,7 @@ export default function HomeScreen() {
 
   const prevPlanet = () =>
     currentIndex > 0 && setCurrentIndex(currentIndex - 1);
+
   const nextPlanet = () =>
     currentIndex < planets.length - 1 && setCurrentIndex(currentIndex + 1);
 
