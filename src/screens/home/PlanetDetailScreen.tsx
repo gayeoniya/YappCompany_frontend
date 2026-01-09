@@ -38,7 +38,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
   const {
     planetId,
     typeId = 1,
-    planetName = "즐겨찾기",
+    planetName = "core",
     isCore: isCoreParam,
   } = route.params;
 
