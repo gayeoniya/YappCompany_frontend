@@ -140,7 +140,7 @@ export default function AddPlanetScreen() {
                               isEdit && item.id === route.params?.currentImageId
                             );
                           const isSelected = selectedPlanetId === item.id;
-                          const itemH = scale(80);
+                          const itemH = scale(100);
 
                           return (
                             <TouchableOpacity
@@ -168,8 +168,9 @@ export default function AddPlanetScreen() {
                               <Image
                                 source={item.source}
                                 style={{
-                                  height: itemH,
-                                  aspectRatio: item.aspectRatio,
+                                  // 기본 크기(itemH)에 각 행성별 배율을 곱함
+                                  width: itemH * (item.sizeScale || 1),
+                                  height: itemH * (item.sizeScale || 1),
                                 }}
                                 resizeMode="contain"
                               />
@@ -226,7 +227,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     width: "100%",
     height: "70%",
-    paddingHorizontal: scale(28),
+    paddingHorizontal: scale(25),
     paddingTop: scale(16),
     paddingBottom: scale(40),
   },
@@ -243,9 +244,10 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     marginBottom: scale(12),
     color: "black",
+    marginHorizontal: 1,
   },
   input: {
-    width: "100%",
+    alignSelf: "stretch",
     height: scale(56),
     borderWidth: 2,
     borderColor: "#495B89",
@@ -253,20 +255,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(20),
     fontSize: scale(16),
     marginBottom: scale(30),
+    marginHorizontal: 1,
   },
   planetPickerContainer: {
-    width: "100%",
+    alignSelf: "stretch",
     borderWidth: 2,
     borderColor: "#495B89",
     borderRadius: scale(15),
-    padding: scale(20),
+    padding: scale(10),
     minHeight: scale(150),
   },
   planetGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "center",
-    gap: scale(20),
+    columnGap: scale(20), // 가로 간격
+    rowGap: scale(8),
   },
   planetItem: {
     width: "28%",
@@ -277,7 +281,7 @@ const styles = StyleSheet.create({
   shadowImage: { position: "absolute", bottom: scale(-32), zIndex: 0 },
   ownedText: {
     position: "absolute",
-    bottom: scale(-15),
+    bottom: scale(-10),
     color: "#666",
     fontWeight: "bold",
     fontSize: scale(10),
