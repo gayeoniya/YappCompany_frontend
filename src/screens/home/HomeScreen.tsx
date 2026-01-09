@@ -23,6 +23,7 @@ import { BellIcon, LogoIcon, PlusPlanetIcon } from "@/src/components/icons";
 import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
 import { getPlanetDesign } from "@/src/constants/planet";
 import { getBubbleImage } from "@/src/constants/bubble";
+import PlanetPickerSheet from "@/src/components/ui/PlanetPickerSheet";
 
 import api from "@/src/api/api";
 
@@ -60,6 +61,10 @@ export default function HomeScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [diaryModalOpen, setDiaryModalOpen] = useState(false);
   const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
+
+  const [planetSheetVisible, setPlanetSheetVisible] = useState(false);
+  const [targetDiaryId, setTargetDiaryId] = useState<number | string | null>(null);
+  const [selectedPlanetIds, setSelectedPlanetIds] = useState<number[]>([]);
 
   useEffect(() => {
     if (planets.length === 0) {
@@ -157,6 +162,57 @@ export default function HomeScreen() {
 
   const handleSendDiary = (diaryId: number | string) => {
     console.log(`${diaryId}번 구슬 전송 로직`);
+  };
+
+  const handleAddPlanetFromDiaryPopup = async (diaryId: number | string) => {
+    setDiaryModalOpen(false);
+    setSelectedDiary(null);
+
+    setTargetDiaryId(diaryId);
+
+    try {
+      // 1) 내 행성 목록
+      const planetRes = await api.get("/planet/getMyPlanets");
+      const pList = Array.isArray(planetRes.data)
+        ? planetRes.data
+        : planetRes.data?.planets ?? [];
+
+      const planetIds: number[] = pList
+        .map((p: any) => Number(p.id))
+        .filter((id: number) => !Number.isNaN(id));
+
+      // 2) 각 행성의 memory 목록 조회 (병렬)
+      const results = await Promise.all(
+        planetIds.map(async (pid) => {
+          try {
+            const res = await api.get(`/planet/getEachPlanet/${pid}`);
+            const memories = res.data?.memories ?? [];
+            const has = memories.some((m: any) => String(m.id) === String(diaryId));
+            return has ? pid : null;
+          } catch {
+            return null;
+          }
+        })
+      );
+
+      // 3) 체크해야 할 행성 ids 세팅
+      const checked = results.filter((x): x is number => x != null);
+      setSelectedPlanetIds(checked);
+
+      requestAnimationFrame(() => setPlanetSheetVisible(true));
+      return;
+    } catch (e) {
+      setSelectedPlanetIds([]);
+      requestAnimationFrame(() => setPlanetSheetVisible(true));
+    }
+  };
+
+  const togglePlanetSelect = (planetId: number) => {
+    setSelectedPlanetIds((prev) =>
+      prev.includes(planetId)
+        ? prev.filter((id) => id !== planetId)
+        : [...prev, planetId]
+    );
   };
 
   // 5. 행성에 구슬 추가 핸들러 (새로 추가)
@@ -326,7 +382,31 @@ export default function HomeScreen() {
         onDelete={handleDeleteDiary}
         onFavorite={handleToggleFavorite}
         onSend={handleSendDiary}
-        onAddPlanet={handleAddPlanet}
+        onAddPlanet={handleAddPlanetFromDiaryPopup}
+      />
+
+      <PlanetPickerSheet
+        visible={planetSheetVisible}
+        onClose={() => setPlanetSheetVisible(false)}
+        selectedPlanetIds={selectedPlanetIds}
+        onTogglePlanet={togglePlanetSelect}
+        title="기억 섬에 추가하기"
+        confirmText="선택"
+        onSubmit={async (ids) => {
+          if (!targetDiaryId) return;
+
+          await Promise.all(
+            ids.map((planetId) =>
+              api.post("/planet/addMemoryToPlanet", {
+                planet_id: planetId,
+                memory_id: targetDiaryId,
+              })
+            )
+          );
+
+          setTargetDiaryId(null);
+          setPlanetSheetVisible(false);
+        }}
       />
     </SafeAreaView>
   );
