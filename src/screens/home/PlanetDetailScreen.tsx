@@ -153,6 +153,7 @@ const handleToggleFavorite = async (diaryId: number | string) => {
       setBubbles((prev) =>
         prev.map((b) => (b.id === diaryId ? { ...b, isFavorite: !b.isFavorite } : b))
       );
+
       setSelectedDiary((prev) => (prev ? { ...prev, isFavorite: !prev.isFavorite } : null));
     }
   } catch (e) {
@@ -241,16 +242,24 @@ const handleToggleFavorite = async (diaryId: number | string) => {
       </View>
 
       {/* 행성 이미지 영역 */}
-      <View className="items-center justify-center py-6">
-        <Image
-          source={planetDesign.source}
-          style={{
-            height: PLANET_IMG_HEIGHT,
-            aspectRatio: planetDesign.aspectRatio,
-          }}
-          resizeMode="contain"
-        />
-      </View>
+<View style={{ 
+  height: PLANET_IMG_HEIGHT + 40, // 여유 공간 확보
+  alignItems: "center", 
+  justifyContent: "center",
+  paddingVertical: 10
+}}>
+  <Image
+    source={planetDesign.source}
+    style={{
+      // 1. 고정 높이를 사용하되, 개별 sizeScale이 있다면 곱해줍니다.
+      height: PLANET_IMG_HEIGHT * (planetDesign.sizeScale || 1),
+      // 2. 가로 너비도 높이와 동일하게 맞추거나, 비율 유지형 고정값을 줍니다.
+      width: PLANET_IMG_HEIGHT * (planetDesign.sizeScale || 1),
+    }}
+    // 3. 비율을 유지하며 영역 안에 가둡니다.
+    resizeMode="contain"
+  />
+</View>
 
       {/* 하단 구슬 박스 영역 */}
       <View className="flex-1 bg-[#E6E8F0]">
