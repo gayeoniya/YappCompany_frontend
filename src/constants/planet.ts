@@ -16,31 +16,37 @@ export const PLANET_OPTIONS = [
     id: 1,
     source: require("@/src/assets/img/planet_img/default_planet.png"),
     aspectRatio: 119 / 100,
+    sizeScale: 1.15
   },
   {
     id: 2,
     source: require("@/src/assets/img/planet_img/planet_1.png"),
     aspectRatio: 107 / 100,
+    sizeScale: 1.0,
   },
   {
     id: 3,
     source: require("@/src/assets/img/planet_img/planet_2.png"),
     aspectRatio: 119 / 100,
+    sizeScale: 1.0,
   },
   {
     id: 4,
     source: require("@/src/assets/img/planet_img/planet_3.png"),
     aspectRatio: 106 / 100,
+    sizeScale: 1.0,
   },
   {
     id: 5,
     source: require("@/src/assets/img/planet_img/planet_4.png"),
     aspectRatio: 86 / 90,
+    sizeScale: 0.8,
   },
   {
     id: 6,
     source: require("@/src/assets/img/planet_img/planet_5.png"),
     aspectRatio: 125 / 90,
+    sizeScale: 1.05,
   },
 ];
 

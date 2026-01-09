@@ -42,7 +42,7 @@ const CORE_PLANET = {
   isCore: true,
 };
 
-// 1. 날짜 포맷팅 함수 
+// 1. 날짜 포맷팅 함수
 const getTodayKST = () => {
   const now = new Date();
   const offset = now.getTimezoneOffset() * 60000;
@@ -80,7 +80,7 @@ export default function HomeScreen() {
       // 행성 목록과 오늘의 구슬 병렬 호출
       const [planetRes, diaryRes] = await Promise.all([
         api.get("/planet/getMyPlanets"),
-        api.get(`/memory/showDateMemory/${today}`), // 오늘의 기억 구슬 백엔드 연결 
+        api.get(`/memory/showDateMemory/${today}`), // 오늘의 기억 구슬 백엔드 연결
       ]);
 
       // 행성 데이터 매핑
@@ -212,14 +212,26 @@ export default function HomeScreen() {
                     })
                   }
                 >
-                  <Image
-                    source={currentPlanet.design.source}
+                  <View
                     style={{
+                      width: PLANET_SIZE,
                       height: PLANET_SIZE,
-                      aspectRatio: currentPlanet.design.aspectRatio,
+                      justifyContent: "center",
+                      alignItems: "center",
                     }}
-                    resizeMode="contain"
-                  />
+                  >
+                    <Image
+                      source={currentPlanet.design.source}
+                      style={{
+                        // 기준 크기에 scale 값을 곱함
+                        width:
+                          PLANET_SIZE * (currentPlanet.design.sizeScale || 1),
+                        height:
+                          PLANET_SIZE * (currentPlanet.design.sizeScale || 1),
+                      }}
+                      resizeMode="contain"
+                    />
+                  </View>
                 </TouchableOpacity>
               </View>
 
