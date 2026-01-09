@@ -217,12 +217,6 @@ export default function DiaryPopup({
               ) : (
                 /* 내 일기: 액션 버튼 그룹 */
                 <View className="flex-row items-center justify-center gap-x-8">
-                  {onAddPlanet && (
-                    <TouchableOpacity onPress={() => onAddPlanet(data.id)}>
-                      <AddPlanetIcon size={24} />
-                    </TouchableOpacity>
-                  )}
-
                   <TouchableOpacity onPress={() => onFavorite?.(data.id)}>
                     {data.isFavorite ? (
                       <HeartFullIcon color="#252831" size={24} />
@@ -240,6 +234,12 @@ export default function DiaryPopup({
                   <TouchableOpacity onPress={() => onSend?.(data.id)}>
                     <SendIcon size={24} color="#252831" />
                   </TouchableOpacity>
+
+                  {onAddPlanet && (
+                    <TouchableOpacity onPress={() => onAddPlanet(data.id)}>
+                      <AddPlanetIcon size={24} />
+                    </TouchableOpacity>
+                  )}
                 </View>
               )}
             </View>
