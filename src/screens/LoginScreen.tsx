@@ -67,7 +67,7 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
         // 문자열 비교 확실하게 하기
         if (String(status) === "202") {
           console.log("신규 유저 발견 -> 회원가입 이동");
-          navigation.replace("Register", {
+          navigation.navigate("Register", {
             registrationToken: regToken,
             email: queryParams?.email as string,
             profileImg: queryParams?.profile_img as string,
@@ -96,25 +96,19 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
 
   return (
     <PurpleGradientBackground>
-      <SafeAreaView className="container flex-1 justify-between px-12 py-24">
+      <SafeAreaView className="container flex-1 justify-between px-10 py-24">
         <Image source={require("@/src/assets/img/logo.png")} className="w-32 h-32" resizeMode="contain" />
 
         {/* login button section */}
         <View className="items-center">
           {/* kakao */}
-          <Pressable
-            className="bg-yellow-300 p-4 w-full rounded-3xl m-4 border border-amber-400"
-            onPress={() => handleLogin("kakao")}
-          >
-            <Text className="text-xl text-center font-semibold">카카오톡으로 시작하기</Text>
+          <Pressable className="w-full" onPress={() => handleLogin("kakao")}>
+            <Image source={require("@/src/assets/img/카카오.png")} className="w-full h-17" resizeMode="contain" />
           </Pressable>
 
           {/* google */}
-          <Pressable
-            className="bg-white p-4 w-full rounded-3xl m-4 border border-gray-400"
-            onPress={() => handleLogin("google")}
-          >
-            <Text className="text-xl text-center font-semibold">Google 로 시작하기</Text>
+          <Pressable className="w-full -mt-10" onPress={() => handleLogin("google")}>
+            <Image source={require("@/src/assets/img/구글.png")} className="w-full h-17" resizeMode="contain" />
           </Pressable>
         </View>
       </SafeAreaView>
