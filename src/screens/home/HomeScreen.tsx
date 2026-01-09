@@ -159,6 +159,12 @@ export default function HomeScreen() {
     console.log(`${diaryId}번 구슬 전송 로직`);
   };
 
+  // 5. 행성에 구슬 추가 핸들러 (새로 추가)
+  const handleAddPlanet = (diaryId: number | string) => {
+    console.log(`${diaryId}번 구슬을 행성에 추가하는 로직 실행`);
+    // 행성 선택 모달화면으로 넘어가도록 
+  };
+
   const prevPlanet = () =>
     currentIndex > 0 && setCurrentIndex(currentIndex - 1);
   const nextPlanet = () =>
@@ -319,6 +325,7 @@ export default function HomeScreen() {
         onDelete={handleDeleteDiary}
         onFavorite={handleToggleFavorite}
         onSend={handleSendDiary}
+        onAddPlanet={handleAddPlanet}
       />
     </SafeAreaView>
   );

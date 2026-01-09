@@ -216,7 +216,7 @@ export default function DiaryPopup({
                 </View>
               ) : (
                 /* 내 일기: 액션 버튼 그룹 */
-                <View className="flex-row items-center justify-center gap-x-8">
+                <View className="flex-row items-center justify-center gap-x-6">
                   <TouchableOpacity onPress={() => onFavorite?.(data.id)}>
                     {data.isFavorite ? (
                       <HeartFullIcon color="#252831" size={24} />
@@ -237,7 +237,7 @@ export default function DiaryPopup({
 
                   {onAddPlanet && (
                     <TouchableOpacity onPress={() => onAddPlanet(data.id)}>
-                      <AddPlanetIcon size={24} />
+                      <AddPlanetIcon size={34} />
                     </TouchableOpacity>
                   )}
                 </View>
