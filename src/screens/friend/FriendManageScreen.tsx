@@ -5,7 +5,7 @@ import { useNavigation } from "@react-navigation/native";
 import { MaterialIcons } from "@expo/vector-icons";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "@/src/navigation/types";
-import { getFriendList } from "@/src/api/friend";
+import { getFriendList, acceptFriendRequest, denyFriendRequest } from "@/src/api/friend";
 
 const ADD = require("@/src/assets/img/add_friend.png");
 const BACK = require("@/src/assets/img/go_back.png");
@@ -16,6 +16,72 @@ type TabKey = "friends" | "requests";
 type Friend = { id: number; name: string };
 type FriendRequest = { id: number; name: string };
 type Nav = NativeStackNavigationProp<RootStackParamList>;
+
+//친구 요청 거절 친구 요청 수락
+function RequestRow({
+  id,
+  name,
+  onAcceptDone,
+  onRejectDone,
+}: {
+  id: number;
+  name: string;
+  onAcceptDone: (id: number, name: string) => void;
+  onRejectDone: (id: number) => void;
+}) {
+  const [rowLoading, setRowLoading] = useState(false);
+
+  const onReject = async () => {
+    try {
+      setRowLoading(true);
+      await denyFriendRequest(id);
+      onRejectDone(id);
+    } catch (e) {
+      console.log("친구 요청 거절 실패:", e);
+    } finally {
+      setRowLoading(false);
+    }
+  };
+
+  const onAccept = async () => {
+    try {
+      setRowLoading(true);
+      await acceptFriendRequest(id);
+      onAcceptDone(id, name);
+    } catch (e) {
+      console.log("친구 요청 수락 실패:", e);
+    } finally {
+      setRowLoading(false);
+    }
+  };
+
+  return (
+    <View className="flex-row items-center h-[48px] bg-white">
+      <Image source={PROFILE} className="w-[45px] h-[45px] rounded-full mr-4" resizeMode="cover" />
+      <Text className="flex-1 text-[18px] font-bold text-[#252831]">{name}</Text>
+
+      <View className="flex-row items-center gap-3">
+        <TouchableOpacity
+          onPress={onReject}
+          disabled={rowLoading}
+          className="h-[33px] w-[49px] rounded-[10px] bg-[#D9D9D9] items-center justify-center"
+          activeOpacity={0.8}
+        >
+          <Text className="text-[13px] text-[#252831]">{rowLoading ? "..." : "거절"}</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          onPress={onAccept}
+          disabled={rowLoading}
+          className="h-[33px] w-[49px] rounded-[10px] bg-[#A29AE8] items-center justify-center"
+          activeOpacity={0.8}
+        >
+          <Text className="text-[13px] text-white">{rowLoading ? "..." : "수락"}</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
 
 export default function FriendManageScreen() {
   const insets = useSafeAreaInsets();
@@ -89,51 +155,6 @@ export default function FriendManageScreen() {
     );
   }, []);
 
-  const RequestRow = useCallback(
-    ({
-      id,
-      name,
-    }: {
-      id: number;
-      name: string;
-    }) => {
-      const onReject = () => {
-        setRequests((prev) => prev.filter((x) => x.id !== id));
-      };
-
-      const onAccept = () => {
-        setRequests((prev) => prev.filter((x) => x.id !== id));
-        setFriends((prev) => [{ id, name }, ...prev]);
-      };
-
-      return (
-        <View className="flex-row items-center h-[48px] bg-white">
-          <Image source={PROFILE} className="w-[45px] h-[45px] rounded-full mr-4" resizeMode="cover" />
-          <Text className="flex-1 text-[18px] font-bold text-[#252831]">{name}</Text>
-
-          <View className="flex-row items-center gap-3">
-            <TouchableOpacity
-              onPress={onReject}
-              className="h-[33px] w-[49px] rounded-[10px] bg-[#D9D9D9] items-center justify-center"
-              activeOpacity={0.8}
-            >
-              <Text className="text-[13px] text-[#252831]">거절</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={onAccept} 
-              className="h-[33px] w-[49px] rounded-[10px] bg-[#A29AE8] items-center justify-center"
-              activeOpacity={0.8}
-            >
-              <Text className="text-[13px] text-white">수락</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      );
-    },
-    [setFriends, setRequests]
-    );
-
     const onPressFriend = useCallback((id: number, name: string) => {
         navigation.navigate("FriendDetailScreen", { friendId: id, name });
     }, [navigation]);
@@ -141,8 +162,18 @@ export default function FriendManageScreen() {
     const renderRow = useCallback(
         ({ item }: { item: Friend | FriendRequest }) => {
             if (tab === "requests") {
-            const req = item as FriendRequest;
-            return <RequestRow id={req.id} name={req.name} />;
+              const req = item as FriendRequest;
+              return (
+                <RequestRow
+                  id={req.id}
+                  name={req.name}
+                  onRejectDone={(rid) => setRequests((prev) => prev.filter((x) => x.id !== rid))}
+                  onAcceptDone={(rid, n) => {
+                    setRequests((prev) => prev.filter((x) => x.id !== rid));
+                    setFriends((prev) => [{ id: rid, name: n }, ...prev]);
+                  }}
+                />
+              );
             }
 
             const fr = item as Friend;
