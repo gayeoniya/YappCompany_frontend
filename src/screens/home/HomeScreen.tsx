@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Dimensions,
   FlatList,
   Image,
@@ -23,6 +24,9 @@ import { BellIcon, LogoIcon, PlusPlanetIcon } from "@/src/components/icons";
 import { getBubbleImage } from "@/src/constants/bubble";
 import { getPlanetDesign } from "@/src/constants/planet";
 import { RootStackParamList } from "@/src/navigation/types";
+import FriendShareSheet from "@/src/components/ui/FriendShareSheet";
+
+type Friend = { id: number | string; name: string; avatarUri?: string | null };
 
 type Props = NativeStackScreenProps<RootStackParamList, "Main">;
 
@@ -80,6 +84,16 @@ export default function HomeScreen() {
     null
   );
   const [selectedPlanetIds, setSelectedPlanetIds] = useState<number[]>([]);
+
+  // 보내기 기능
+  const [shareSheetOpen, setShareSheetOpen] = useState(false);
+  const [friends, setFriends] = useState<Friend[]>([]);
+  const [friendsLoading, setFriendsLoading] = useState(false);
+
+  const [selectedFriendIds, setSelectedFriendIds] = useState<Array<number | string>>([]);
+  const [shareSubmitting, setShareSubmitting] = useState(false); // 중복전송 방지
+  const [shareSuccessOpen, setShareSuccessOpen] = useState(false);
+  const [setShareSuccessMsg] = useState("친구에게 보냈어요.");
 
   // 확인 모달용 상태
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
@@ -178,6 +192,85 @@ export default function HomeScreen() {
   const handleSendDiary = (diaryId: number | string) => {
     console.log(`${diaryId}번 구슬 전송 로직`);
   };
+
+  // 친구 리스트 불러오기
+  const fetchFriends = useCallback(async () => {
+    setFriendsLoading(true);
+    try {
+      const res = await api.get("/friend/list");
+      const list = Array.isArray(res.data) ? res.data : [];
+
+      // swagger 응답: id, user_name, profile_img ...
+      const mapped = list.map((f: any) => ({
+        id: f.user_ID ?? f.user_id ?? f.userId ?? f.id,
+        name: f.user_name ?? "친구",
+        avatarUri: f.profile_img ?? null,
+      }));
+
+      setFriends(mapped.filter((x: any) => x.id != null));
+    } catch (e) {
+      console.error(e);
+      setFriends([]);
+    } finally {
+      setFriendsLoading(false);
+    }
+  }, []);
+
+  // 친구 선택 토글
+  const toggleFriend = (friendId: number | string) => {
+    setSelectedFriendIds((prev) =>
+      prev.some((x) => String(x) === String(friendId))
+        ? prev.filter((x) => String(x) !== String(friendId))
+        : [...prev, friendId]
+    );
+  };
+
+  // 공유 시트 열기
+  const openShareSheet = async (diaryId: number | string) => {
+    setDiaryModalOpen(false);
+    setSelectedDiary(null);
+
+    setTargetDiaryId(diaryId);
+    setSelectedFriendIds([]);
+    
+    requestAnimationFrame(() => setShareSheetOpen(true));
+
+    await fetchFriends();
+  };
+
+  // 친구한테 공유 보내기
+  const submitShare = useCallback(
+    async (receiverIds: Array<number | string>) => {
+      if (!targetDiaryId) return;
+      if (shareSubmitting) return;
+
+      setShareSubmitting(true);
+
+      try {
+        // 여러 명 선택했으면 1명씩 share 호출
+        await Promise.all(
+          receiverIds.map((rid) =>
+            api.post("/friend/share", {
+              memory_id: String(targetDiaryId),
+              receiver_id: String(rid),
+            })
+          )
+        );
+
+        setShareSheetOpen(false);
+        setTargetDiaryId(null);
+        setSelectedFriendIds([]);
+
+        setShareSuccessOpen(true);
+      } catch (e) {
+        console.error(e);
+        Alert.alert("오류", "전송에 실패했어요.");
+      } finally {
+        setShareSubmitting(false);
+      }
+    },
+    [targetDiaryId, shareSubmitting]
+  );
 
   // "행성에 추가" 버튼 → 어떤 행성에 들어있는지 체크해서 시트에서 체크된 상태로 열기
   const handleAddPlanetFromDiaryPopup = async (diaryId: number | string) => {
@@ -454,7 +547,7 @@ export default function HomeScreen() {
           setPendingAction("DELETE_MEMORY");
         }}
         onFavorite={handleToggleFavorite}
-        onSend={handleSendDiary}
+        onSend={(id) => openShareSheet(id)}
         onAddPlanet={handleAddPlanetFromDiaryPopup}
       />
 
@@ -530,6 +623,31 @@ export default function HomeScreen() {
           setPendingAction("SEND_TO_PLANETS");
           }}
         />
+
+        {/* 친구 공유 시트 */}
+        <FriendShareSheet
+          visible={shareSheetOpen}
+          onClose={() => setShareSheetOpen(false)}
+          friends={friends}
+          loading={friendsLoading}
+          selectedFriendIds={selectedFriendIds}
+          onToggleFriend={toggleFriend}
+          onSubmit={submitShare}
+        />
+
+        <AlarmModal
+          isVisible={shareSuccessOpen}
+          onClose={() => setShareSuccessOpen(false)}
+          onConfirm={() => setShareSuccessOpen(false)}
+          title={
+            <Text>
+              기억이 <Text style={{ color: "#A29AE8", fontWeight: "800" }}>친구</Text>에게 전해졌어요.
+            </Text>}
+          description="친구와의 추억에서 확인할 수 있어요."
+          confirmText="확인"
+          hideCancel
+        />
+
       </SafeAreaView>
   );
 }
