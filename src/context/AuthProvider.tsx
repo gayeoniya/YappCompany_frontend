@@ -35,23 +35,28 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const loadUser = async () => {
     try {
-      const token = await SecureStore.getItemAsync("accessToken");
-      if (!token) {
-        setIsLoading(false); // 로딩 끝
+      const accessToken = await SecureStore.getItemAsync("accessToken");
+      
+      // 리프레시 토큰이 진짜 있는지 확인하는 로그
+      const refreshToken = await SecureStore.getItemAsync("refreshToken");
+      console.log(`[진단] 앱 시작 - AT 존재: ${!!accessToken}, RT 존재: ${!!refreshToken}`); 
+
+      if (!accessToken) {
+        setIsLoading(false); 
         return;
       }
 
       console.log("[Auth] 자동 로그인 시도...");
       const res = await api.get("/auth/me");
 
-      setUserInfo(res.data); // setUser -> setUserInfo
+      setUserInfo(res.data); 
       setIsLoggedIn(true);
       console.log(`[Auth] 자동 로그인 성공: ${res.data.user_name}`);
     } catch (error: any) {
       console.log(`[Auth] 자동 로그인 실패 (만료/비활성): ${error.message}`);
       await logout();
     } finally {
-      setIsLoading(false); // 로딩 끝
+      setIsLoading(false); 
     }
   };
 
@@ -59,18 +64,36 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     try {
       setIsLoading(true);
 
-      await SecureStore.setItemAsync("accessToken", accessToken);
+      console.log(`[Auth] 로그인 시작 - RT 수신여부: ${!!refreshToken}`);
+
+      // "동시에" 저장해서 저장 누락 방지 (Promise.all)
+      const storageTasks = [
+        SecureStore.setItemAsync("accessToken", accessToken),
+      ];
+
       if (refreshToken) {
-        await SecureStore.setItemAsync("refreshToken", refreshToken);
+        storageTasks.push(SecureStore.setItemAsync("refreshToken", refreshToken));
       }
 
+      // 두 저장이 모두 끝날 때까지 확실히 기다림
+      await Promise.all(storageTasks);
+      console.log("[Auth] 토큰 SecureStore 저장 완료 (AT+RT)");
+
+      // 저장이 잘 됐는지 즉시 검증 (Double Check)
+      const savedRT = await SecureStore.getItemAsync("refreshToken");
+      if (refreshToken && !savedRT) {
+        console.error("🚨 [치명적 오류] 리프레시 토큰 저장 실패! (재시도 필요)");
+        // 필요하다면 여기서 다시 저장을 시도하거나 에러 처리
+      }
+
+      // 유저 정보 가져오기
       const res = await api.get("/auth/me");
-      setUserInfo(res.data); // setUser -> setUserInfo
+      setUserInfo(res.data);
       setIsLoggedIn(true);
 
-      console.log("[Auth] 로그인 처리 완료");
+      console.log("[Auth] 로그인 프로세스 최종 완료");
     } catch (error) {
-      console.log("[Auth] 로그인 중 정보 조회 실패:", error);
+      console.log("[Auth] 로그인 실패:", error);
       await logout();
     } finally {
       setIsLoading(false);
@@ -97,7 +120,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       await SecureStore.deleteItemAsync("accessToken");
       await SecureStore.deleteItemAsync("refreshToken");
 
-      setUserInfo(null); // setUser -> setUserInfo
+      setUserInfo(null); 
       setIsLoggedIn(false);
 
       console.log("[Auth] 로그아웃 프로세스 완료");
@@ -106,31 +129,27 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const updateUserInfo = async () => {
     try {
-      console.log("🔄 유저 정보 동기화 시작...");
+      console.log("유저 정보 동기화 시작...");
       const res = await api.get("/auth/me");
 
       if (res.data) {
         setUserInfo(res.data);
-        console.log("✅ 유저 정보 동기화 완료:", res.data.user_name);
+        console.log("유저 정보 동기화 완료:", res.data.user_name);
       }
     } catch (error) {
-      console.error("❌ 유저 정보 동기화 실패:", error);
+      console.error(" 유저 정보 동기화 실패:", error);
     }
   };
 
   const withdraw = async () => {
     try {
-      // 백엔드 명세서: DELETE /auth/delete
       await api.delete("/auth/delete");
       console.log("회원 탈퇴 서버 요청 성공");
     } catch (error) {
       console.error("회원 탈퇴 서버 요청 실패:", error);
-      throw error;
+      // 탈퇴 실패 시에도 로그아웃은 진행할지 여부는 기획에 따라 다름 (보통 진행함)
     } finally {
-      // 서버 요청 결과와 상관없이 클라이언트 데이터 삭제 (로그아웃 로직 재사용)
-      await SecureStore.deleteItemAsync("accessToken");
-      await SecureStore.deleteItemAsync("refreshToken");
-      setUserInfo(null);
+      await logout();
     }
   };
 

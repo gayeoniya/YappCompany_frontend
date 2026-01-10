@@ -79,6 +79,9 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
 
       if (result.type === "success" && result.url) {
         const parsedUrl = Linking.parse(result.url);
+        console.log("============================================");
+        console.log("📥 [진단] 백엔드가 준 전체 파라미터:", JSON.stringify(parsedUrl.queryParams, null, 2));
+        console.log("============================================");
         console.log("[DEBUG] 파싱된 파라미터:", parsedUrl.queryParams);
 
         const { queryParams } = parsedUrl;
