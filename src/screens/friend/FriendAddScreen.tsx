@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useState, useRef, useMemo } from "react";
 import { MaterialIcons } from "@expo/vector-icons";
 import {
   View,
@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
+import { searchFriendById, sendFriendRequest } from "@/src/api/friend";
 
 const BACK = require("@/src/assets/img/go_back.png");
 const PROFILE = require("@/src/assets/img/friend_profile.png");
@@ -20,13 +21,74 @@ export default function FriendAddScreen() {
     const insets = useSafeAreaInsets();
     const navigation = useNavigation();
 
-    const [query, setQuery] = useState("");
+    const [query, setQuery] = useState("");    
+    const [resultName, setResultName] = useState<string | null>(null);
+    const [loading, setLoading] = useState(false); 
+    const [errorText, setErrorText] = useState(""); 
 
-    // 데모용 검색 결과 추후 api 연결 필요
-    const result = useMemo(() => {
-        if (!query.trim()) return null;
-        return { name: "김희수" };
+    const [requestLoading, setRequestLoading] = useState(false);
+    const [requestMsg, setRequestMsg] = useState("");
+
+    const [resultProfileImg, setResultProfileImg] = useState<string | null>(null);
+
+    const profileSrc = resultProfileImg ? { uri: resultProfileImg } : PROFILE;
+
+    const friendId = query.trim();
+
+    const reqSeq = useRef(0);
+
+    useEffect(() => {
+    const q = query.trim();
+    if (!q) {
+        setResultName(null);
+        setErrorText("");
+        return;
+    }
+
+    const timer = setTimeout(async () => {
+        try {
+        setLoading(true);
+        setErrorText("");
+
+        const data = await searchFriendById(q);
+        if (!data) throw new Error("NO_NAME");
+
+        setResultName(data.user_name);
+        setResultProfileImg(data.profile_img ?? null);
+        
+        } catch (e: any) {
+        setResultName(null);
+        setErrorText("해당 아이디의 사용자를 찾을 수 없어요.");
+        console.log("친구 검색 실패:", e?.response?.status, e?.response?.data ?? e);
+        } finally {
+        setLoading(false);
+        }
+    }, 350);
+
+    return () => clearTimeout(timer);
     }, [query]);
+
+    const onPressAddFriend = async () => {
+        if (!friendId || !resultName || requestLoading) return;
+
+        try {
+        setRequestLoading(true);
+        setRequestMsg("");
+
+        await sendFriendRequest(friendId);
+
+        setRequestMsg("친구 요청을 보냈어요!");
+        } catch (e: any) {
+        console.log("친구 요청 보내기 실패:", e?.response?.status, e?.response?.data ?? e);
+
+        // 상황별로 메시지 다르게(서버 응답에 맞게 조절 가능)
+        if (e?.response?.status === 409) setRequestMsg("이미 요청했거나 이미 친구예요.");
+        else setRequestMsg("친구 요청에 실패했어요. 잠시 후 다시 시도해줘.");
+        } finally {
+        setRequestLoading(false);
+        }
+    };
+
     return (
         <KeyboardAvoidingView
             className="flex-1 bg-white"
@@ -77,20 +139,32 @@ export default function FriendAddScreen() {
                     </View>
 
                     {/* Result Card */}
-                    {query.trim().length > 0 && result && (
+                    {query.trim().length > 0 && resultName && (
                         <View className="px-[30px] mt-6">
                             <View className="bg-[#F3F4F6] rounded-[10px] px-6 py-8 items-center">
-                                <Image
-                                    source={PROFILE}
-                                    style={{ width: 64, height: 64 }}
-                                    resizeMode="cover"
-                                />
+                                <View
+                                    style={{
+                                        width: 64,
+                                        height: 64,
+                                        borderRadius: 32,
+                                        overflow: "hidden",
+                                        backgroundColor: "#E5E7EB",
+                                    }}
+                                    >
+                                    <Image
+                                        source={profileSrc}
+                                        style={{ width: "100%", height: "100%" }}
+                                        resizeMode="cover"
+                                    />
+                                </View>
 
                                 <Text className="text-[18px] font-bold text-[#000000] mt-4">
-                                    {result.name}
+                                    {resultName}
                                 </Text>
 
                                 <TouchableOpacity
+                                    onPress={onPressAddFriend}
+                                    disabled={requestLoading}
                                     activeOpacity={0.85}
                                     className="w-[153px] h-[33px] rounded-[10px] items-center justify-center mt-5 bg-[#A9A7F6]"
                                 >

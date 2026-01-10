@@ -1,20 +1,43 @@
-import React from "react";
-import { View, Text, TouchableOpacity, Image, ScrollView, ImageBackground } from "react-native";
+import React, { useMemo, useState, useCallback } from "react";
+import { View, Text, TouchableOpacity, Image, ScrollView, ImageBackground, Modal, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "@/src/navigation/types";
+import MemoCard from "@/src/components/memo";
 
 const FRIEND = require("@/src/assets/img/friendIcon.png");
 const BEAD = require("@/src/assets/img/marbleAngry.png");
 const BG = require("@/src/assets/img/starball.png");
 
-function BeadStorage({ count = 5} : {count?:number}){
-  return(
+type Bead = {
+  id: number;
+  emotion: number;        // 0~27
+  content: string;
+  created_at: string;     // ISO string
+  fromName: string;
+  photo_url?: string;
+};
+
+function BeadStorage({
+  beads,
+  onPressBead,
+}: {
+  beads: Bead[];
+  onPressBead: (bead: Bead) => void;
+}) {
+  return (
     <View className="w-full bg-white rounded-full px-4 py-3 shadow-sm">
       <View className="flex-row items-center">
-        {Array.from({length:count}).map((_, i)=>(
-          <Image key={i} source={BEAD} style={{width: 55, height: 55, marginRight: 11}} resizeMode="contain"/>
+        {beads.map((bead) => (
+          <TouchableOpacity
+            key={bead.id}
+            activeOpacity={0.85}
+            onPress={() => onPressBead(bead)}
+            className="mr-[11px]"
+          >
+            <Image source={BEAD} style={{ width: 55, height: 55 }} resizeMode="contain" />
+          </TouchableOpacity>
         ))}
       </View>
     </View>
@@ -25,10 +48,45 @@ export default function FriendScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
 
+  // 모달 상태
+  const [open, setOpen] = useState(false);
+  const [selected, setSelected] = useState<Bead | null>(null);
+
   const onPressFriendManage = () => {
     navigation.getParent<NativeStackNavigationProp<RootStackParamList>>()!
       .navigate("FriendManageScreen");
   };
+
+  // 더미 데이터
+  const beads: Bead[] = useMemo(
+    () => [
+      {
+        id: 1,
+        emotion: 11,
+        content: "와 진짜 오늘 농구 찢었다 ㅋㅋ 던지기만 하면 3점슛이 들어가네",
+        created_at: "2025-11-07T20:25:00+09:00",
+        fromName: "서연이",
+      }
+    ],
+    []
+  );
+
+  //보관함 5개씩 끊어서
+  const rows = useMemo(()=>{
+    const out: Bead[][] = [];
+    for (let i = 0; i < beads.length; i += 5) out.push(beads.slice(i, i + 5));
+    return out;
+  }, [beads]);
+
+  const onPressBead =  useCallback((bead: Bead) => {
+    setSelected(bead);
+    setOpen(true);
+  }, []);
+
+  const close = useCallback(() => {
+    setOpen(false);
+    setSelected(null);
+  }, []);
 
   return (
     <View className="flex-1 bg-[#E6E8F0]">
@@ -57,12 +115,55 @@ export default function FriendScreen() {
 
         {/* 친구에게 받은 기억 구슬 */}
         <ScrollView className="flex-1 px-5 pt-2" showsVerticalScrollIndicator={false}>
-          <BeadStorage count={5} />
-          <View className="h-7" />
-          <BeadStorage count={5} />
-          <View className="h-7" />
-          <BeadStorage count={2} />
+          {rows.map((row, idx) => (
+            <View key={idx}>
+              <BeadStorage beads={row} onPressBead={onPressBead} />
+              <View className="h-7" />
+            </View>
+          ))}
         </ScrollView>
+
+        {/* Memo Modal */}
+        <Modal visible={open} transparent onRequestClose={close}>
+          <Pressable 
+            onPress={close}
+            style={{
+              flex: 1,
+              backgroundColor: "rgba(0,0,0,0.35)",
+              alignItems: "center",
+              justifyContent: "center",
+              paddingHorizontal: 18
+            }}
+          >
+            <Pressable onPress={()=>{}} style={{ width: "100%", maxWidth: 360 }}>
+              {/* 닫기 버튼 */}
+              <View style={{ alignItems: "flex-end", marginBottom: 8 }}>
+                <TouchableOpacity onPress={close} activeOpacity={0.8}>
+                  <Text style={{ fontSize: 22, color: "white" }}>✕</Text>
+                </TouchableOpacity>
+              </View>
+
+              {/* Memo Card */}
+              {selected && (
+                <MemoCard
+                  emotion={selected.emotion}
+                  content={selected.content}
+                  created_at={selected.created_at}
+                  photo_url={selected.photo_url}
+                  className="rounded-[18px] overflow-hidden"
+                />
+              )}
+
+              {/* {selected && (
+                <View style={{ marginTop: 10, alignItems: "flex-end" }}>
+                  <Text style={{ color: "white", fontWeight: "700" }}>
+                    FROM. {selected.fromName}
+                  </Text>
+                </View>
+              )} */}
+            </Pressable>
+          </Pressable>
+        </Modal>
       </ImageBackground>
     </View>
     

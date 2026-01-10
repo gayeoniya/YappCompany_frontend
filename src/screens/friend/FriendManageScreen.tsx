@@ -13,7 +13,7 @@ const PROFILE = require("@/src/assets/img/friend_profile.png");
 const MARBLE = require("@/src/assets/img/friend_marble.png");
 
 type TabKey = "friends" | "requests";
-type Friend = { id: number; name: string };
+type Friend = { id: number; name: string; profileImg?: string | null; intro?: string | null; };
 type FriendRequest = { id: number; name: string };
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
@@ -113,7 +113,9 @@ export default function FriendManageScreen() {
         setFriends(
           list.map((x) => ({
             id: x.id,
-            name: x.name,
+            name: x.user_name,
+            profileImg: x.profile_img,
+            intro: x.intro,
           }))
         );
       } catch (e) {
@@ -145,19 +147,28 @@ export default function FriendManageScreen() {
   }, [tab, rawList, query]);
 
   // ---- Row UI ----
-  const FriendRow = useCallback(({ name }: { name: string }) => {
+  const FriendRow = useCallback(({ name, profileImg }: { name: string; profileImg?: string | null }) => {
+    const src = profileImg ? { uri: profileImg } : PROFILE;
     return (
       <View className="flex-row items-center h-[48px] bg-white">
-        <Image source={PROFILE} className="w-[45px] h-[45px] rounded-full mr-4" resizeMode="cover" />
+        <Image source={src} className="w-[45px] h-[45px] rounded-full mr-4" resizeMode="cover" />
         <Text className="flex-1 text-[18px] font-bold text-[#252831]">{name}</Text>
         <Image source={MARBLE} style={{ width: 53, height: 48 }} resizeMode="contain" />
       </View>
     );
   }, []);
 
-    const onPressFriend = useCallback((id: number, name: string) => {
-        navigation.navigate("FriendDetailScreen", { friendId: id, name });
-    }, [navigation]);
+    const onPressFriend = useCallback(
+      (fr: Friend) => {
+        navigation.navigate("FriendDetailScreen", {
+          friendId: fr.id,
+          name: fr.name,
+          profileImg: fr.profileImg ?? null,
+          intro: fr.intro ?? null,
+        });
+      },
+      [navigation]
+    );
 
     const renderRow = useCallback(
         ({ item }: { item: Friend | FriendRequest }) => {
@@ -180,9 +191,9 @@ export default function FriendManageScreen() {
             return (
             <TouchableOpacity
                 activeOpacity={0.8}
-                onPress={() => onPressFriend(fr.id, fr.name)}
+                onPress={() => onPressFriend(fr)}
             >
-                <FriendRow name={fr.name} />
+                <FriendRow name={fr.name} profileImg={fr.profileImg} />
             </TouchableOpacity>
             );
         },

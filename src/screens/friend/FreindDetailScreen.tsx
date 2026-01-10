@@ -22,27 +22,21 @@ type MemoryMarble = {
   title: string;
 };
 
-// 한줄소개 예시 데이터
-const INTRO_BY_FRIEND_ID: Record<number, string> = {
-  1: "비버 좋아하세요? 비버 좋아하세요? 비버 좋아하세요? 비버 좋아하세요? 비버 좋아하세요? 비버 좋아하세요? 비버 좋아하세요? 비버 좋아하세요? 비버 좋아하세요? 비버 좋아하세요?",
-};
-
 export default function FriendDetailScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const route = useRoute<RouteT>();
 
+  const friendId = route.params?.friendId ?? 0;
+  const friendName = route.params?.name ?? "이름 없음";
+  const friendProfileImg = route.params?.profileImg ?? null;
+  const intro = route.params?.intro ?? "소개가 아직 없어요.";
+  const profileSrc = friendProfileImg ? { uri: friendProfileImg } : PROFILE;
+
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   // 임시 더미 (지금은 비어 있음) - 나중에 DB로 교체
   const [memories, setMemories] = useState<MemoryMarble[]>([]);
-
-  const friendName = useMemo(() => route.params?.name ?? "김희수", [route.params]);
-  const friendId = route.params?.friendId ?? 1;
-
-  const intro = useMemo(() => {
-    return INTRO_BY_FRIEND_ID[friendId] ?? "소개가 아직 없어요.";
-  }, [friendId]);
 
   // 추억데이터 (지금은 예시)
   useEffect(() => {
@@ -110,7 +104,17 @@ export default function FriendDetailScreen() {
             paddingLeft: 23,
           }}
         >
-          <Image source={PROFILE} style={{ width: 88, height: 88 }} resizeMode="contain" />
+          <View 
+            style={{
+              width: 88,
+              height: 88,
+              borderRadius: 44,
+              overflow: "hidden",
+              backgroundColor: "white"
+            }}
+          >
+            <Image source={profileSrc} style={{ width: 88, height: 88 }} resizeMode="cover" />
+          </View>
           <Text
             style={{
               marginLeft: 23,
