@@ -2,16 +2,29 @@ import api from "@/src/api/api";
 
 export type FriendDto = {
   id: number;
-  user_id: string
+  user_ID: string
   user_name: string;
   profile_img: string | null;
   intro: string | null;
+};
+
+export type FriendRequestDTO = {
+  request_id: number;
+  user_ID: string;
+  user_name: string;
+  user_img?: string | null;
 };
 
 //친구 목록 불러오기
 export async function getFriendList(): Promise<FriendDto[]> {
   const res = await api.get("/friend/list");
   return res.data; 
+}
+
+//친구 요청 목록 불러오기
+export async function getFriendRequests(): Promise<FriendRequestDTO[]> {
+  const res = await api.get("/friend/requests_list");
+  return res.data;
 }
 
 // 친구 요청 수락
@@ -53,3 +66,21 @@ export async function sendFriendRequest(friendId: string): Promise<string> {
 
   return typeof data === "string" ? data : JSON.stringify(data);
 }
+
+//친구 삭제
+export const deleteFriend = (userId: string) =>
+  api.delete(`/friend/${userId}`);
+
+//친구에게 받은 전체 구슬
+export async function getSharedMemories() {
+  const res = await api.get("/friend/shared");
+  return res.data; 
+}
+
+//친구 개인에게 받은 기억 구슬
+export const getFriendSharedMemories = async (friendId: string) => {
+  const res = await api.get("/friend/friend_shared", {
+    params: { friend_id: friendId },
+  });
+  return res.data; // 배열
+};

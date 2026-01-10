@@ -1,3 +1,4 @@
+import { useFocusEffect } from "@react-navigation/native";
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { View, Text, TouchableOpacity, Image, TextInput, FlatList } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -5,7 +6,7 @@ import { useNavigation } from "@react-navigation/native";
 import { MaterialIcons } from "@expo/vector-icons";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "@/src/navigation/types";
-import { getFriendList, acceptFriendRequest, denyFriendRequest } from "@/src/api/friend";
+import { getFriendList, getFriendRequests, acceptFriendRequest, denyFriendRequest } from "@/src/api/friend";
 
 const ADD = require("@/src/assets/img/add_friend.png");
 const BACK = require("@/src/assets/img/go_back.png");
@@ -13,31 +14,37 @@ const PROFILE = require("@/src/assets/img/friend_profile.png");
 const MARBLE = require("@/src/assets/img/friend_marble.png");
 
 type TabKey = "friends" | "requests";
-type Friend = { id: number; name: string; profileImg?: string | null; intro?: string | null; };
-type FriendRequest = { id: number; name: string };
+type Friend = { id: number; userId: string; name: string; profileImg?: string | null; intro?: string | null; };
+type FriendRequest = {
+  requestId: number;
+  userId: string;
+  name: string;
+  profileImg?: string | null;
+};
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
 //친구 요청 거절 친구 요청 수락
 function RequestRow({
-  id,
+  requestId,
+  profileImg,
   name,
   onAcceptDone,
   onRejectDone,
 }: {
-  id: number;
+  requestId: number;
   name: string;
-  onAcceptDone: (id: number, name: string) => void;
-  onRejectDone: (id: number) => void;
+  profileImg?: string | null;
+  onAcceptDone: (requestId: number, name: string) => void;
+  onRejectDone: (requestId: number) => void;
 }) {
   const [rowLoading, setRowLoading] = useState(false);
+  const src = profileImg ? { uri: profileImg } : PROFILE;
 
   const onReject = async () => {
     try {
       setRowLoading(true);
-      await denyFriendRequest(id);
-      onRejectDone(id);
-    } catch (e) {
-      console.log("친구 요청 거절 실패:", e);
+      await denyFriendRequest(requestId);
+      onRejectDone(requestId);
     } finally {
       setRowLoading(false);
     }
@@ -46,10 +53,8 @@ function RequestRow({
   const onAccept = async () => {
     try {
       setRowLoading(true);
-      await acceptFriendRequest(id);
-      onAcceptDone(id, name);
-    } catch (e) {
-      console.log("친구 요청 수락 실패:", e);
+      await acceptFriendRequest(requestId);
+      onAcceptDone(requestId, name);
     } finally {
       setRowLoading(false);
     }
@@ -57,7 +62,7 @@ function RequestRow({
 
   return (
     <View className="flex-row items-center h-[48px] bg-white">
-      <Image source={PROFILE} className="w-[45px] h-[45px] rounded-full mr-4" resizeMode="cover" />
+      <Image source={src} className="w-[45px] h-[45px] rounded-full mr-4" resizeMode="cover" />
       <Text className="flex-1 text-[18px] font-bold text-[#252831]">{name}</Text>
 
       <View className="flex-row items-center gap-3">
@@ -94,45 +99,69 @@ export default function FriendManageScreen() {
   const [requests, setRequests] = useState<FriendRequest[]>([]);
   const [loading, setLoading] = useState(false);
 
+  //친구 목록
+  const loadFriends = useCallback(async () => {
+    try {
+      setLoading(true);
+      const list = await getFriendList();
+
+      setFriends(
+        list.map((x) => ({
+          id: x.id,
+          userId: x.user_ID,   // 서버 응답 키에 맞춰서
+          name: x.user_name,
+          profileImg: x.profile_img,
+          intro: x.intro,
+        }))
+      );
+    } catch (e) {
+      console.log("친구 목록 불러오기 실패:", e);
+      setFriends([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  //친구 요청 목록
+  const loadRequests = useCallback(async () => {
+    try {
+      setLoading(true);
+
+      const list = await getFriendRequests(); 
+
+      setRequests(
+        list.map((x) => ({
+          requestId: x.request_id,
+          userId: x.user_ID,
+          name: x.user_name,
+          profileImg: x.user_img ?? null,
+        }))
+      );
+    } catch (e) {
+      console.log("친구 요청 목록 불러오기 실패:", e);
+      setRequests([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+
   const onPressFriendAdd = useCallback(() => {
     navigation.navigate("FriendAddScreen");
   }, [navigation]);
 
-  //친구목록 api
   useEffect(() => {
-    let alive = true;
+    if (tab === "friends") loadFriends();
+    else loadRequests();
+  }, [tab, loadFriends, loadRequests]);
 
-    const loadFriends = async () => {
-      try {
-        setLoading(true);
 
-        const list = await getFriendList();
-
-        if (!alive) return;
-
-        setFriends(
-          list.map((x) => ({
-            id: x.id,
-            name: x.user_name,
-            profileImg: x.profile_img,
-            intro: x.intro,
-          }))
-        );
-      } catch (e) {
-        console.log("친구 목록 불러오기 실패:", e);
-        if (alive) setFriends([]);
-      } finally {
-        if (alive) setLoading(false);
-      }
-    };
-
-    loadFriends();
-
-    return () => {
-      alive = false;
-    };
-  }, []);
-
+  useFocusEffect(
+    useCallback(() => {
+      if (tab === "friends") loadFriends();
+      else loadRequests();
+    }, [tab, loadFriends, loadRequests])
+  );
 
   // 탭에 따른 원본 리스트
   const rawList = useMemo(() => (tab === "friends" ? friends : requests), [tab, friends, requests]);
@@ -162,6 +191,7 @@ export default function FriendManageScreen() {
       (fr: Friend) => {
         navigation.navigate("FriendDetailScreen", {
           friendId: fr.id,
+          userId: fr.userId,
           name: fr.name,
           profileImg: fr.profileImg ?? null,
           intro: fr.intro ?? null,
@@ -176,12 +206,24 @@ export default function FriendManageScreen() {
               const req = item as FriendRequest;
               return (
                 <RequestRow
-                  id={req.id}
+                  requestId={req.requestId}
                   name={req.name}
-                  onRejectDone={(rid) => setRequests((prev) => prev.filter((x) => x.id !== rid))}
-                  onAcceptDone={(rid, n) => {
-                    setRequests((prev) => prev.filter((x) => x.id !== rid));
-                    setFriends((prev) => [{ id: rid, name: n }, ...prev]);
+                  profileImg={req.profileImg}
+                  onRejectDone={(rid) => setRequests((prev) => prev.filter((x) => x.requestId !== rid))}
+                  onAcceptDone={async (rid, n) => {
+                    setRequests((prev) => prev.filter((x) => x.requestId !== rid));
+
+                    // 친구목록 다시 로딩
+                    const list = await getFriendList();
+                    setFriends(
+                      list.map((x) => ({
+                        id: x.id,
+                        userId: x.user_ID,
+                        name: x.user_name,
+                        profileImg: x.profile_img,
+                        intro: x.intro,
+                      }))
+                    );
                   }}
                 />
               );
@@ -279,7 +321,11 @@ export default function FriendManageScreen() {
       <View style={{ position: "absolute", top: listTop, left: 30, right: 30, bottom: 0 }}>
         <FlatList
           data={data}
-          keyExtractor={(item) => String(item.id)}
+          keyExtractor={(item) =>
+            tab === "friends"
+              ? String((item as Friend).id)
+              : String((item as FriendRequest).requestId)
+          }
           renderItem={renderRow}
           ItemSeparatorComponent={() => (
             <View className="mx-5">

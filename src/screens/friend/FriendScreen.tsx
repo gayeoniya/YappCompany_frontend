@@ -1,10 +1,11 @@
-import React, { useMemo, useState, useCallback } from "react";
+import React, { useMemo, useState, useCallback, useEffect } from "react";
 import { View, Text, TouchableOpacity, Image, ScrollView, ImageBackground, Modal, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "@/src/navigation/types";
 import MemoCard from "@/src/components/memo";
+import { getSharedMemories } from "@/src/api/friend";
 
 const FRIEND = require("@/src/assets/img/friendIcon.png");
 const BEAD = require("@/src/assets/img/marbleAngry.png");
@@ -19,13 +20,7 @@ type Bead = {
   photo_url?: string;
 };
 
-function BeadStorage({
-  beads,
-  onPressBead,
-}: {
-  beads: Bead[];
-  onPressBead: (bead: Bead) => void;
-}) {
+function BeadStorage({ beads, onPressBead }: { beads: Bead[]; onPressBead: (bead: Bead) => void }) {
   return (
     <View className="w-full bg-white rounded-full px-4 py-3 shadow-sm">
       <View className="flex-row items-center">
@@ -52,23 +47,52 @@ export default function FriendScreen() {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<Bead | null>(null);
 
+  // 서버에서 받은 구슬 상태
+  const [beads, setBeads] = useState<Bead[]>([]);
+  const [loading, setLoading] = useState(false);
+
   const onPressFriendManage = () => {
     navigation.getParent<NativeStackNavigationProp<RootStackParamList>>()!
       .navigate("FriendManageScreen");
   };
 
-  // 더미 데이터
-  const beads: Bead[] = useMemo(
-    () => [
-      {
-        id: 1,
-        emotion: 11,
-        content: "와 진짜 오늘 농구 찢었다 ㅋㅋ 던지기만 하면 3점슛이 들어가네",
-        created_at: "2025-11-07T20:25:00+09:00",
-        fromName: "서연이",
-      }
-    ],
-    []
+  // 서버 fetch
+  const loadShared = useCallback(async () => {
+    try {
+      setLoading(true);
+
+      const raw = await getSharedMemories();
+      // raw가 AxiosResponse일 수도 있고 data일 수도 있으니 둘 다 처리
+      const list = Array.isArray(raw) ? raw : (raw?.data ?? []);
+
+      setBeads(
+        list.map((x: any) => ({
+          id: x.id,
+          emotion: x.emotion,
+          content: x.content,
+          created_at: x.created_at,
+          fromName: x.sender_ID,          
+          photo_url: x.photo_url ? x.photo_url : undefined, 
+        }))
+      );
+    } catch (e: any) {
+      console.log("shared memory 불러오기 실패:", e?.response?.status, e?.response?.data ?? e);
+      setBeads([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+
+  // 처음 진입 + 화면 다시 포커스 될 때 갱신
+  useEffect(() => {
+    loadShared();
+  }, [loadShared]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadShared();
+    }, [loadShared])
   );
 
   //보관함 5개씩 끊어서

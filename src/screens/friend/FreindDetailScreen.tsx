@@ -1,8 +1,9 @@
 import React, { useMemo, useState, useEffect } from "react";
-import { View, Text, TouchableOpacity, Image, Modal, Pressable, FlatList } from "react-native";
+import { View, Text, TouchableOpacity, Image, Modal, Pressable, Alert } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import type { RootStackParamList } from "@/src/navigation/types";
+import { deleteFriend } from "@/src/api/friend";
 
 const BACK = require("@/src/assets/img/go_back.png");
 const LOGO = require("@/src/assets/img/logo_purple.png");
@@ -11,12 +12,11 @@ const PROFILE = require("@/src/assets/img/friend_profile.png");
 
 // 구슬 이미지 + 슬롯 설정
 const MARBLE = require("@/src/assets/img/marbleAngry.png");
-const MARBLE_ROWS = 4; // 줄(슬롯) 개수
-const MARBLES_PER_ROW = 5; // 한 줄 최대 구슬 수 (디자인상 5개)
+const MARBLE_ROWS = 4;
+const MARBLES_PER_ROW = 5;
 
 type RouteT = RouteProp<RootStackParamList, "FriendDetailScreen">;
 
-// 친구와 공유된 구슬 (나중에 DB 연결 시 확장)
 type MemoryMarble = {
   id: number;
   title: string;
@@ -27,21 +27,25 @@ export default function FriendDetailScreen() {
   const navigation = useNavigation();
   const route = useRoute<RouteT>();
 
-  const friendId = route.params?.friendId ?? 0;
-  const friendName = route.params?.name ?? "이름 없음";
-  const friendProfileImg = route.params?.profileImg ?? null;
-  const intro = route.params?.intro ?? "소개가 아직 없어요.";
+  // params는 타입상 존재해야 함 (FriendDetailScreen params 필수)
+  const { friendId, name, profileImg, intro, userId } = route.params;
+
+  useEffect(() => {
+    console.log("FriendDetail params:", route.params);
+    console.log("userId:", route.params.userId);
+  }, [route.params]);
+
+  const friendName = name ?? "이름 없음";
+  const friendProfileImg = profileImg ?? null;
+  const introText = intro ?? "소개가 아직 없어요.";
   const profileSrc = friendProfileImg ? { uri: friendProfileImg } : PROFILE;
 
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
-  // 임시 더미 (지금은 비어 있음) - 나중에 DB로 교체
   const [memories, setMemories] = useState<MemoryMarble[]>([]);
 
-  // 추억데이터 (지금은 예시)
   useEffect(() => {
-    // 지금은 총 구슬 개수만 있다고 가정해서 더미 생성
-    // (나중에 DB 연결 시 setMemories(apiResult)로 바꾸면 끝)
     setMemories(
       Array.from({ length: 12 }).map((_, i) => ({
         id: i + 1,
@@ -50,12 +54,9 @@ export default function FriendDetailScreen() {
     );
   }, [friendId]);
 
-  // 구슬을 "줄 단위(최대 5개씩)"로 배치하기 위한 counts 계산
-  // 예: 구슬 총 12개 -> [5,5,2,0]
   const marbleCountsByRow = useMemo(() => {
     const total = memories.length;
     const counts: number[] = [];
-
     for (let r = 0; r < MARBLE_ROWS; r++) {
       const remaining = total - r * MARBLES_PER_ROW;
       counts.push(Math.max(0, Math.min(MARBLES_PER_ROW, remaining)));
@@ -64,12 +65,46 @@ export default function FriendDetailScreen() {
   }, [memories.length]);
 
   const onPressTrash = () => setDeleteOpen(true);
-  const onCancelDelete = () => setDeleteOpen(false);
-  const onConfirmDelete = () => {
-    setDeleteOpen(false);
-    // TODO: 삭제 API / 상태 업데이트
-    navigation.goBack();
+  const onCancelDelete = () => {
+    if (!deleting) setDeleteOpen(false);
   };
+
+  const onConfirmDelete = async () => {
+    if (!userId || deleting) {
+      Alert.alert("오류", `userId 없음: ${String(userId)}`);
+      return;
+    }
+
+    setDeleteOpen(false);   // 먼저 닫아서 중복 클릭 방지
+    setDeleting(true);
+
+    try {
+      const uid = encodeURIComponent(userId);
+      console.log("DELETE userId:", userId, "encoded:", uid);
+
+      const res = await deleteFriend(uid); // 딱 1번만
+      console.log("DELETE success:", res);
+
+      navigation.goBack();
+    } catch (e: any) {
+      console.log("DELETE failed:", e?.response?.status, e?.response?.data ?? e);
+
+      // 이미 삭제된 상태로 다시 눌렀을 때 404면 조용히 뒤로 가도 됨(선택)
+      if (e?.response?.status === 404) {
+        navigation.goBack();
+        return;
+      }
+
+      Alert.alert(
+        "삭제 실패",
+        `status: ${e?.response?.status ?? "?"}\n` +
+          `${JSON.stringify(e?.response?.data ?? e?.message ?? e, null, 2)}`
+      );
+    } finally {
+      setDeleting(false);
+    }
+  };
+
 
   return (
     <View className="flex-1 bg-white" style={{ paddingTop: insets.top }}>
@@ -95,32 +130,21 @@ export default function FriendDetailScreen() {
           paddingBottom: 21,
         }}
       >
-        {/* Profile Image */}
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            paddingTop: 22,
-            paddingLeft: 23,
-          }}
-        >
-          <View 
+        <View style={{ flexDirection: "row", alignItems: "center", paddingTop: 22, paddingLeft: 23 }}>
+          <View
             style={{
               width: 88,
               height: 88,
               borderRadius: 44,
               overflow: "hidden",
-              backgroundColor: "white"
+              backgroundColor: "white",
             }}
           >
             <Image source={profileSrc} style={{ width: 88, height: 88 }} resizeMode="cover" />
           </View>
+
           <Text
-            style={{
-              marginLeft: 23,
-              fontSize: 22,
-              color: "#000000",
-            }}
+            style={{ marginLeft: 23, fontSize: 22, color: "#000000" }}
             numberOfLines={1}
             className="font-extrabold"
           >
@@ -128,7 +152,6 @@ export default function FriendDetailScreen() {
           </Text>
         </View>
 
-        {/* Speech Bubble */}
         <View
           style={{
             marginTop: 20,
@@ -142,7 +165,6 @@ export default function FriendDetailScreen() {
             paddingVertical: 25,
           }}
         >
-          {/* 꼬리(테두리) */}
           <View
             style={{
               position: "absolute",
@@ -158,7 +180,6 @@ export default function FriendDetailScreen() {
               borderBottomColor: "#252831",
             }}
           />
-          {/* 꼬리(안쪽 흰색) */}
           <View
             style={{
               position: "absolute",
@@ -175,15 +196,8 @@ export default function FriendDetailScreen() {
             }}
           />
 
-          <Text
-            style={{
-              fontSize: 15,
-              fontWeight: "700",
-              color: "#6B7280",
-              lineHeight: 18,
-            }}
-          >
-            {intro}
+          <Text style={{ fontSize: 15, fontWeight: "700", color: "#6B7280", lineHeight: 18 }}>
+            {introText}
           </Text>
         </View>
       </View>
@@ -208,78 +222,78 @@ export default function FriendDetailScreen() {
 
       {/* 삭제 알림창 */}
       <Modal visible={deleteOpen} transparent animationType="fade" onRequestClose={onCancelDelete}>
-        {/* 배경 */}
         <Pressable
-            onPress={onCancelDelete}
-            style={{
-                flex: 1,
-                backgroundColor: "transparent",
-                alignItems: "center",
-                justifyContent: "center",
-                paddingHorizontal: 22
-            }}
+          onPress={onCancelDelete}
+          style={{
+            flex: 1,
+            backgroundColor: "transparent",
+            alignItems: "center",
+            justifyContent: "center",
+            paddingHorizontal: 22,
+          }}
         >
-            {/* Card */}
-            <Pressable
-                onPress={()=>{}}
+          <Pressable
+            onPress={() => {}}
+            style={{
+              width: 302,
+              height: 161,
+              backgroundColor: "#FBFCFF",
+              borderRadius: 15,
+              paddingTop: 35,
+              paddingBottom: 17,
+              paddingHorizontal: 17,
+            }}
+          >
+            <Text style={{ textAlign: "center", fontSize: 18, color: "#252831" }} className="font-bold">
+              <Text style={{ color: "#A29AE8" }}>{friendName}</Text>
+              <Text>님을 친구 목록에서{"\n"}삭제하시겠어요?</Text>
+            </Text>
+
+            <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 31 }}>
+              <TouchableOpacity
+                onPress={onCancelDelete}
+                disabled={deleting}
+                activeOpacity={0.85}
                 style={{
-                    width: 302,
-                    height: 161,
-                    backgroundColor: "#FBFCFF",
-                    borderRadius: 15,
-                    paddingTop: 35,
-                    paddingBottom: 17,
-                    paddingHorizontal: 17,
+                  flex: 1,
+                  height: 38,
+                  backgroundColor: "rgba(37, 40, 49, 0.1)",
+                  borderRadius: 15,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  marginRight: 14,
+                  opacity: deleting ? 0.6 : 1,
                 }}
-            >
-                {/* Message */}
-                <Text style={{textAlign: "center", fontSize: 18, color: "#252831"}} className="font-bold">
-                    <Text style={{color: "#A29AE8"}}>{friendName}</Text>
-                    <Text>님을 친구 목록에서{"\n"}삭제하시겠어요?</Text>
+              >
+                <Text className="text-[13px] font-bold text-[#252831]">취소</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={onConfirmDelete}
+                disabled={deleting}
+                activeOpacity={0.85}
+                style={{
+                  flex: 1,
+                  height: 38,
+                  backgroundColor: "#A29AE8",
+                  borderRadius: 15,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  opacity: deleting ? 0.6 : 1,
+                }}
+              >
+                <Text className="text-[13px] font-bold text-[#FFFFFF]">
+                  {deleting ? "삭제 중..." : "삭제"}
                 </Text>
-
-                {/* Button */}
-                <View style={{flexDirection: "row", justifyContent: "space-between", marginTop: 31 }}>
-                    <TouchableOpacity
-                        onPress={onCancelDelete}
-                        activeOpacity={0.85}
-                        style={{
-                            flex: 1,
-                            height: 38,
-                            backgroundColor: "rgba(37, 40, 49, 0.1)",
-                            borderRadius: 15,
-                            alignItems: "center",
-                            justifyContent: "center",
-                            marginRight: 14
-                        }}
-                    >
-                        <Text className="text-[13px] font-bold text-[#252831]">취소</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                        onPress={onCancelDelete}
-                        activeOpacity={0.85}
-                        style={{
-                            flex: 1,
-                            height: 38,
-                            backgroundColor: "#A29AE8",
-                            borderRadius: 15,
-                            alignItems: "center",
-                            justifyContent: "center",
-                            //marginRight: 17
-                        }}
-                    >
-                        <Text className="text-[13px] font-bold text-[#FFFFFF]">삭제</Text>
-                    </TouchableOpacity>
-                </View>
-            </Pressable>
+              </TouchableOpacity>
+            </View>
+          </Pressable>
         </Pressable>
       </Modal>
     </View>
   );
 }
 
-// 구슬 슬롯 UI: 항상 4줄, 각 줄에 count만큼 가로로 구슬 표시
 function MarbleSlots({ counts }: { counts: number[] }) {
   return (
     <>
@@ -290,23 +304,18 @@ function MarbleSlots({ counts }: { counts: number[] }) {
           <View
             key={rowIdx}
             style={{
-                width: 296,
-                height: 61,
-                backgroundColor: "white",
-                borderRadius: 30.5,
-                paddingHorizontal: 16,
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 12,
+              width: 296,
+              height: 61,
+              backgroundColor: "white",
+              borderRadius: 30.5,
+              paddingHorizontal: 16,
+              flexDirection: "row",
+              alignItems: "center",
+              gap: 12,
             }}
           >
             {Array.from({ length: count }).map((__, i) => (
-              <Image
-                key={`${rowIdx}-${i}`}
-                source={MARBLE}
-                style={{ width: 46, height: 46 }}
-                resizeMode="contain"
-              />
+              <Image key={`${rowIdx}-${i}`} source={MARBLE} style={{ width: 46, height: 46 }} resizeMode="contain" />
             ))}
           </View>
         );
