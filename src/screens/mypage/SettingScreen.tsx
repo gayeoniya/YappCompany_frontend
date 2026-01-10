@@ -114,10 +114,10 @@ export default function SettingScreen() {
             </Text>
 
             <Text className="text-sm text-gray-400 text-center mb-6">
-              계정의 모든 정보가 영구적으로 삭제돼요.
+              계정이 비활성화 계정으로 전환되고{"\n"} 3개월 후 모든 정보가 영구적으로 삭제돼요.
             </Text>
 
-            <View className="flex-row justify-between mt-9">
+            <View className="flex-row justify-between mt-5 mb-5">
               <TouchableOpacity
                 onPress={() => setWithdrawVisible(false)}
                 className="w-[130px] py-3 rounded-xl bg-gray-200 items-center"
