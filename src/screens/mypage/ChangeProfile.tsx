@@ -54,25 +54,48 @@ export default function ChangeProfileScreen() {
 
     setLoading(true);
     try {
+      // -------------------------------------------------------------
+      // 1. 사진이 변경되었는지 확인 (file:// 로 시작하는지)
+      // -------------------------------------------------------------
+      if (profileImage && profileImage.startsWith("file://")) {
+        console.log("새 이미지 감지 -> 업로드 시작");
+        
+        const formData = new FormData();
+        
+        // React Native에서 파일 보낼 때의 약속된 포맷
+        formData.append("file", {
+          uri: profileImage,
+          name: "profile_image.jpg", // 파일명 (확장자 중요)
+          type: "image/jpeg",        // MIME 타입 (중요)
+        } as any); // TypeScript 에러 방지용 as any
+
+        // 사진 전용 업로드 API 호출 (POST /auth/profile/image)
+        await api.post("/auth/profile/image", formData, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
+        
+        console.log("이미지 업로드 완료");
+      }
+
+      // -------------------------------------------------------------
+      // 2. 텍스트 정보 수정 (닉네임, 소개글)
+      // -------------------------------------------------------------
       const requestBody = {
         user_name: nickname,
-        profile_img: profileImage,
         intro: intro,
       };
 
+      console.log("텍스트 정보 수정 요청");
       const response = await api.patch("/auth/profile/me", requestBody);
 
       if (response.status === 200) {
-        await updateUserInfo();
-
+        await updateUserInfo(); // 유저 정보 갱신 (서버에서 바뀐 GCS 주소 받아옴)
         // Alert.alert("성공", "프로필이 수정되었습니다.");
         navigation.goBack();
       }
     } catch (error: any) {
       console.error("프로필 수정 에러:", error.response?.data || error.message);
-      const detail = error.response?.data?.detail;
-      //const errorMsg = typeof detail === "string" ? detail : detail?.[0]?.msg;
-      //Alert.alert("실패", errorMsg || "프로필 수정 중 오류가 발생했습니다.");
+      Alert.alert("실패", "프로필 수정 중 오류가 발생했습니다.");
     } finally {
       setLoading(false);
     }
