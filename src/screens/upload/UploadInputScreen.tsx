@@ -18,13 +18,16 @@ import * as ImagePicker from "expo-image-picker";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { RootStackParamList } from "@/src/navigation/types";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { UploadNavigationProp } from "./uploadTypes";
+import { useNavigation } from "@react-navigation/native";
 import clsx from "clsx";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Upload">;
 
-export default function UploadScreen({ navigation }: Props) {
+export default function UploadScreen() {
   const [text, setText] = useState("");
   const [image, setImage] = useState<string | null>(null);
+  const navigation = useNavigation<UploadNavigationProp>();
 
   // [1] 포커스 상태를 추적하기 위한 State
   const [isFocused, setIsFocused] = useState(false);
@@ -47,6 +50,17 @@ export default function UploadScreen({ navigation }: Props) {
     } else {
       navigation.goBack();
     }
+  };
+
+  const handleUploadStart = () => {
+    Keyboard.dismiss();
+    // 유효성 검사 후 업로딩 화면으로 이동!
+    if (!text.trim()) {
+      Alert.alert("안내", "내용을 입력해주세요.");
+      return;
+    }
+
+    navigation.navigate("Uploading", { text, image });
   };
 
   const handleAddImage = () => {
@@ -82,7 +96,7 @@ export default function UploadScreen({ navigation }: Props) {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-white">
+    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-white">
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         className="flex-1"
@@ -104,13 +118,7 @@ export default function UploadScreen({ navigation }: Props) {
           </Text>
 
           <View className="w-20 items-end">
-            <TouchableOpacity
-              onPress={() => {
-                Keyboard.dismiss();
-                // 저장 로직
-              }}
-              className="p-2 -mr-2"
-            >
+            <TouchableOpacity onPress={handleUploadStart} className="p-2 -mr-2">
               <Text className="text-lg font-bold text-[#4A5086]">완료</Text>
             </TouchableOpacity>
           </View>
@@ -122,10 +130,13 @@ export default function UploadScreen({ navigation }: Props) {
             {/* 1. 이미지 미리보기 */}
             {image && (
               <View className="px-5 pt-5 shrink-0">
-                <View className="h-52 rounded-xl overflow-hidden shadow-sm relative">
+                <View
+                  style={{ width: 208, height: 208 }}
+                  className="rounded-xl overflow-hidden shadow-sm relative self-center"
+                >
                   <Image
                     source={{ uri: image }}
-                    className="w-full h-full"
+                    style={{ width: "100%", height: "100%" }}
                     resizeMode="cover"
                   />
                   <TouchableOpacity
@@ -180,15 +191,13 @@ export default function UploadScreen({ navigation }: Props) {
             </ScrollView>
 
             {/* 3. 카메라 버튼 영역 */}
-            <View className="px-4 py-3 bg-[#e9e9f9]">
-              <TouchableOpacity
-                onPress={handleAddImage}
-                activeOpacity={0.8}
-                className="bg-white rounded-full shadow-sm w-12 h-12 items-center justify-center"
-              >
-                <Ionicons name="image-outline" size={24} color="#555" />
-              </TouchableOpacity>
-            </View>
+            <Pressable
+              onPress={handleAddImage}
+              style={{ position: "absolute", left: 18, bottom: 16, zIndex: 50 }}
+              hitSlop={10}
+            >
+              <Ionicons name="image-outline" size={26} color="#4A5086" />
+            </Pressable>
           </View>
 
           {/* 4. 글자 수 표시 */}
