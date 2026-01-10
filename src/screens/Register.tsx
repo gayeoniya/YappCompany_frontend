@@ -46,7 +46,7 @@ export default function Register() {
   const [isUserIdFocused, setIsUserIdFocused] = useState(false);
   const [isIntroFocused, setIsIntroFocused] = useState(false);
 
-  // ▼▼▼ [수정됨] 에러 타입에 'invalid_format' 추가 ▼▼▼
+  // 에러 타입에 'invalid_format' 추가
   const [userIdError, setUserIdError] = useState<null | "short" | "duplicate" | "invalid_format">(null);
   const [isCheckingId, setIsCheckingId] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -67,14 +67,16 @@ export default function Register() {
 
   // --- 이미지 ---
   const pickImage = async () => {
-    closeModal();
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.8,
     });
-    if (!result.canceled) setProfileImage(result.assets[0].uri);
+    if (!result.canceled) {
+      setProfileImage(result.assets[0].uri);
+      closeModal();
+    }
   };
 
   const resetProfileImage = () => {
@@ -151,46 +153,44 @@ export default function Register() {
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} className="flex-1 bg-white">
       <Pressable className="flex-1 px-6 pt-12 pb-10" onPress={Keyboard.dismiss}>
         <View className="flex-1 bg-white">
-          <TouchableOpacity 
-            onPress={() => {
-              if (navigation.canGoBack()) navigation.goBack();
-              else navigation.navigate("Login");
-            }} 
-            className="w-10 h-10 justify-center"
-          >
-            <Image source={require("@/src/assets/img/go_back.png")} className="w-6 h-6" resizeMode="contain" />
-          </TouchableOpacity>
+          <View className="relative flex-row items-center justify-center w-full mt-6 mb-10 h-10">
+            <TouchableOpacity 
+              onPress={() => {
+                if (navigation.canGoBack()) navigation.goBack();
+                else navigation.navigate("Login");
+              }} 
+              className="absolute left-0 w-10 h-10 justify-center z-10"
+            >
+              <Image source={require("@/src/assets/img/go_back.png")} className="w-6 h-6" resizeMode="contain" />
+            </TouchableOpacity>
 
-          <View className="items-center mt-6 mb-10">
+            {/* 로고: 중앙에 위치 */}
             <Image source={require("@/src/assets/img/logo_puple.png")} className="w-32 h-10" resizeMode="contain" />
           </View>
 
           <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             {/* 프로필 이미지 */}
-            <TouchableOpacity onPress={handleProfileImagePress} className="relative w-24 h-24 self-center mb-8">
-              {profileImage ? (
-                <Image source={{ uri: profileImage }} className="w-full h-full rounded-full border-2 border-[#5B5F9D]" resizeMode="cover"/>
-              ) : (
-                <Image source={require("@/src/assets/img/noneprofile.png")} className="w-full h-full rounded-full border-2 border-[#5B5F9D]" resizeMode="cover" />
-              )}
-               <View className="absolute bottom-0 right-0 bg-white rounded-full p-1.5 border border-gray-300 shadow-sm">
-                 <Ionicons name="camera" size={18} color="#5B5F9D" />
-               </View>
-            </TouchableOpacity>
-
-            {/* 닉네임 입력창 */}
-            <Text className="text-[16px] font-semibold mb-2">닉네임을 설정해주세요</Text>
-            <View className={`border-2 rounded-2xl px-4 py-3 mb-6 ${isNicknameFocused || nickname.length > 0 ? "border-[#5B5F9D]" : "border-[#C8C9E8]"}`}>
-              <Text className="py-1 text-[#5B5F9D] font-semibold">닉네임</Text>
-              <TextInput 
-                value={nickname} 
-                onChangeText={setNickname} 
-                placeholder="닉네임을 입력해주세요" 
-                maxLength={12} 
-                onFocus={() => setIsNicknameFocused(true)} 
-                onBlur={() => setIsNicknameFocused(false)} 
-                className="text-base" 
-              />
+            <View className="items-center mt-5 mb-8">
+              <TouchableOpacity onPress={handleProfileImagePress} activeOpacity={0.8}>
+                <View className="w-28 h-28 rounded-full bg-gray-200 items-center justify-center overflow-hidden border border-gray-100">
+                  {profileImage ? (
+                    <Image
+                      source={{ uri: profileImage }}
+                      className="w-full h-full"
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <Image
+                      source={require("@/src/assets/img/noneprofile.png")}
+                      className="w-full h-full"
+                      resizeMode="cover"
+                    />
+                  )}
+                  <View className="absolute bottom-0 right-0 w-full h-8 bg-black/20 items-center justify-center">
+                      <Ionicons name="camera" size={16} color="white" />
+                  </View>
+                </View>
+              </TouchableOpacity>
             </View>
 
             {/* ID 입력창*/}
@@ -200,7 +200,7 @@ export default function Register() {
                 <View className="flex-1">
                   <View className="flex-row">
                     <Text className="py-1 text-[#5B5F9D] font-semibold">사용자 ID</Text>
-                    <Text className="py-1 text-[#DC5454] font-semibold"> (필수)</Text>
+                    <Text className="py-1 text-[#DC5454] font-semibold"> (변경 불가)</Text>
                   </View>
                   <TextInput 
                     value={userId} 
@@ -225,7 +225,7 @@ export default function Register() {
                 ) : null}
               </View>
 
-              {/* ▼▼▼ 에러 메시지 분기 처리 ▼▼▼ */}
+              {/* 에러 메시지 분기 처리 */}
               {userIdError === "short" && <Text className="text-red-500 text-sm mt-1 ml-1">아이디는 3글자 이상이어야 합니다.</Text>}
               {userIdError === "duplicate" && <Text className="text-red-500 text-sm mt-1 ml-1">이미 사용 중인 아이디입니다.</Text>}
               {userIdError === "invalid_format" && <Text className="text-red-500 text-sm mt-1 ml-1">영문, 숫자, 밑줄(_)만 사용할 수 있습니다.</Text>}
@@ -233,6 +233,22 @@ export default function Register() {
               {/* 성공 메시지 */}
               {userId.length > 0 && !userIdError && !isCheckingId && <Text className="text-[#5B5F9D] text-sm mt-1 ml-1">사용 가능한 아이디입니다.</Text>}
             </View>
+
+            {/* 닉네임 입력창 */}
+            <Text className="text-[16px] font-semibold mb-2">닉네임을 설정해주세요</Text>
+            <View className={`border-2 rounded-2xl px-4 py-3 mb-6 ${isNicknameFocused || nickname.length > 0 ? "border-[#5B5F9D]" : "border-[#C8C9E8]"}`}>
+              <Text className="py-1 text-[#5B5F9D] font-semibold">닉네임</Text>
+              <TextInput 
+                value={nickname} 
+                onChangeText={setNickname} 
+                placeholder="닉네임을 입력해주세요" 
+                maxLength={12} 
+                onFocus={() => setIsNicknameFocused(true)} 
+                onBlur={() => setIsNicknameFocused(false)} 
+                className="text-base" 
+              />
+            </View>
+
 
             {/* 자기소개 입력창 */}
             <Text className="text-[16px] font-semibold mb-2">자기소개</Text>
