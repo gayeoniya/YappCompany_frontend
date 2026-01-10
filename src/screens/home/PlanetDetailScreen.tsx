@@ -55,8 +55,12 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
 
   // 모달 상태
   const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
-  const [isBubbleDeleteVisible, setIsBubbleDeleteVisible] = useState(false);
-  const [bubbleToDelete, setBubbleToDelete] = useState<DiaryData | null>(null);
+
+  const [isRemoveConfirmVisible, setIsRemoveConfirmVisible] = useState(false);
+  const [bubbleToRemove, setBubbleToRemove] = useState<DiaryData | null>(null);
+  const [removeFrom, setRemoveFrom] = useState<"LONG_PRESS" | "POPUP" | null>(
+    null
+  );
 
   const [diaryModalOpen, setDiaryModalOpen] = useState(false);
   const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
@@ -136,11 +140,12 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         await api.delete(`/planet/removeMemoryFromPlanet/${planetId}/${diaryId}`);
       }
 
-      setBubbles((prev) => prev.filter((b) => b.id !== diaryId));
+      setBubbles((prev) => prev.filter((b) => String(b.id) !== String(diaryId)));
 
       if (closeLongPressModal) {
-        setIsBubbleDeleteVisible(false);
-        setBubbleToDelete(null);
+        setIsRemoveConfirmVisible(false);
+        setBubbleToRemove(null);
+        setRemoveFrom(null);
       }
 
       if (closeDiaryPopup) {
@@ -160,18 +165,48 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
     setDiaryModalOpen(true);
   };
 
-  const handleLongPressBubble = (bubble: DiaryData) => {
-    setBubbleToDelete(bubble);
-    setIsBubbleDeleteVisible(true);
+ const handleLongPressBubble = (bubble: DiaryData) => {
+    if (isCore) return;
+    setBubbleToRemove(bubble);
+    setRemoveFrom("LONG_PRESS");
+    setIsRemoveConfirmVisible(true);
   };
 
-  const confirmDeleteBubbleFromPlanet = async () => {
-    if (!bubbleToDelete) return;
-    await removeBubble(bubbleToDelete.id, { closeLongPressModal: true });
+  const requestRemoveFromPopup = (diaryId: number | string) => {
+    if (isCore) return;
+
+    const target =
+      bubbles.find((b) => String(b.id) === String(diaryId)) ?? selectedDiary;
+    if (!target) return;
+
+    setDiaryModalOpen(false);
+    setSelectedDiary(null);
+
+    setBubbleToRemove(target);
+    setRemoveFrom("POPUP");
+
+    requestAnimationFrame(() => {
+      setIsRemoveConfirmVisible(true);
+    });
   };
 
-  const handleDeleteDiary = async (diaryId: number | string) => {
-    await removeBubble(diaryId, { closeDiaryPopup: true });
+  const confirmRemoveFromPlanet = async () => {
+    if (!bubbleToRemove) return;
+
+    const isFromPopup = removeFrom === "POPUP";
+    const isFromLongPress = removeFrom === "LONG_PRESS";
+
+    try {
+      await removeBubble(bubbleToRemove.id, {
+        closeDiaryPopup: isFromPopup,
+        closeLongPressModal: isFromLongPress,
+      });
+    } finally {
+      // 어디서 눌렀든 안전하게 상태 정리
+      setIsRemoveConfirmVisible(false);
+      setBubbleToRemove(null);
+      setRemoveFrom(null);
+    }
   };
 
   /** 즐겨찾기 토글: 코어 화면이면 해제 시 목록에서 제거 */
@@ -238,7 +273,10 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
           />
         </TouchableOpacity>
 
-        <View className="absolute left-0 right-0 items-center -z-10">
+        <View
+          pointerEvents="none"
+          className="absolute left-0 right-0 items-center -z-10"
+        >
           <Text allowFontScaling={false} className="text-[18px] font-bold">
             <Text className="text-[#A29AE8]">{currentPlanetName}</Text>
             <Text className="text-[#4A5086]"> 행성</Text>
@@ -362,7 +400,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         }}
         data={selectedDiary}
         isReceived={false}
-        onDelete={handleDeleteDiary}
+        onDelete={requestRemoveFromPopup}
         onFavorite={handleToggleFavorite}
         onSend={handleSendDiary}
         hideDelete={isCore}
@@ -371,16 +409,20 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
       {/* Delete Modals */}
       {!isCore && (
         <AlarmModal
-          isVisible={isBubbleDeleteVisible}
-          onClose={() => setIsBubbleDeleteVisible(false)}
-          onConfirm={confirmDeleteBubbleFromPlanet}
+          isVisible={isRemoveConfirmVisible}
+          onClose={() => {
+            setIsRemoveConfirmVisible(false);
+            setBubbleToRemove(null);
+            setRemoveFrom(null);
+          }}
+          onConfirm={confirmRemoveFromPlanet}
           title={
-            <Text>
-              이 구슬을{" "}
-              <Text style={{ color: "#A29AE8" }}>행성에서 삭제시킬까요?</Text>
-            </Text>
+          <Text>
+            행성에서{" "}
+            <Text style={{ color: "#A29AE8" }}>기억</Text>을 삭제할까요?
+          </Text>
           }
-          description="일기 자체가 삭제되지는 않아요."
+          description="기억 자체는 삭제되지 않아요."
           confirmText="삭제"
         />
       )}
@@ -392,8 +434,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
           onConfirm={handleDeletePlanet}
           title={
             <Text>
-              <Text style={{ color: "#A29AE8" }}>{currentPlanetName}</Text> 행성을
-              {"\n"}영구적으로 삭제할까요?
+              <Text style={{ color: "#A29AE8" }}>{currentPlanetName} 행성</Text>을 삭제할까요?
             </Text>
           }
           description="행성 속 기억들은 삭제되지 않아요."

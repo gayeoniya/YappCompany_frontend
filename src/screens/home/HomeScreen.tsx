@@ -14,6 +14,7 @@ import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import api from "@/src/api/api";
+import AlarmModal from "@/src/components/ui/AlarmModal";
 import BubbleBox from "@/src/components/ui/BubbleBox";
 import CustomHeader from "@/src/components/ui/CustomHeader";
 import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
@@ -24,6 +25,8 @@ import { getPlanetDesign } from "@/src/constants/planet";
 import { RootStackParamList } from "@/src/navigation/types";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Main">;
+
+type PendingAction = "DELETE_MEMORY" | "SEND_TO_PLANETS" | null;
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const PLANET_SIZE = SCREEN_WIDTH * 0.65;
@@ -77,6 +80,11 @@ export default function HomeScreen() {
     null
   );
   const [selectedPlanetIds, setSelectedPlanetIds] = useState<number[]>([]);
+
+  // 확인 모달용 상태
+  const [pendingAction, setPendingAction] = useState<PendingAction>(null);
+  const [pendingDiary, setPendingDiary] = useState<DiaryData | null>(null);
+  const [pendingPlanets, setPendingPlanets] = useState<number[]>([]);
 
   // planets 길이 바뀔 때 index가 범위를 넘어가지 않도록 보정
   useEffect(() => {
@@ -230,6 +238,11 @@ export default function HomeScreen() {
   const handleBubblePress = (diary: DiaryData) => {
     setSelectedDiary(diary);
     setDiaryModalOpen(true);
+  };
+
+  const closePendingModal = () => {
+    setPendingAction(null);
+    setPendingDiary(null);
   };
 
   const currentPlanet = planets[currentIndex];
@@ -429,10 +442,72 @@ export default function HomeScreen() {
         isVisible={diaryModalOpen}
         onClose={() => setDiaryModalOpen(false)}
         data={selectedDiary}
-        onDelete={handleDeleteDiary}
+        onDelete={(id) => {
+          const d =
+            diaries.find((x) => String(x.id) === String(id)) ?? selectedDiary;
+          if (!d) return;
+
+          setDiaryModalOpen(false);
+          setSelectedDiary(null);
+
+          setPendingDiary(d);
+          setPendingAction("DELETE_MEMORY");
+        }}
         onFavorite={handleToggleFavorite}
         onSend={handleSendDiary}
         onAddPlanet={handleAddPlanetFromDiaryPopup}
+      />
+
+      {/* 확인 모달: 기억 삭제 */}
+      <AlarmModal
+        isVisible={pendingAction === "DELETE_MEMORY"}
+        onClose={closePendingModal}
+        onConfirm={async () => {
+          if (!pendingDiary) return;
+          await handleDeleteDiary(pendingDiary.id);
+          closePendingModal();
+        }}
+        title={
+          <Text>
+            <Text style={{ color: "#A29AE8" }}>기억</Text>을 삭제할까요?
+          </Text>
+        }
+        description="삭제하면 복구할 수 없어요."
+        confirmText="삭제"
+      />
+
+      <AlarmModal
+        isVisible={pendingAction === "SEND_TO_PLANETS"}
+        onClose={() => {
+          setPendingAction(null);
+          setPendingDiary(null);
+          setPendingPlanets([]);
+        }}
+        onConfirm={async () => {
+          if (!targetDiaryId) return;
+
+          await Promise.all(
+            pendingPlanets.map((planetId) =>
+              api.post("/planet/addMemoryToPlanet", {
+                planet_id: planetId,
+                memory_id: targetDiaryId,
+              })
+            )
+          );
+
+          setTargetDiaryId(null);
+          setPendingAction(null);
+          setPendingDiary(null);
+          setPendingPlanets([]);
+        }}
+        title={
+          <Text>
+            기억을{" "}
+            <Text style={{ color: "#A29AE8" }}>선택한 행성</Text>으로 보낼까요?
+          </Text>
+        }
+        description="언제든지 다시 해제할 수 있어요."
+        confirmText="보내기"
       />
 
       {/* 행성 선택 시트 */}
@@ -446,19 +521,15 @@ export default function HomeScreen() {
         onSubmit={async (ids) => {
           if (!targetDiaryId) return;
 
-          await Promise.all(
-            ids.map((planetId) =>
-              api.post("/planet/addMemoryToPlanet", {
-                planet_id: planetId,
-                memory_id: targetDiaryId,
-              })
-            )
-          );
-
-          setTargetDiaryId(null);
+          setPendingPlanets(ids);
           setPlanetSheetVisible(false);
-        }}
-      />
-    </SafeAreaView>
+
+          const diary =
+            diaries.find((d) => String(d.id) === String(targetDiaryId)) ?? null;
+          setPendingDiary(diary);
+          setPendingAction("SEND_TO_PLANETS");
+          }}
+        />
+      </SafeAreaView>
   );
 }
