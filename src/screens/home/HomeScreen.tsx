@@ -30,7 +30,12 @@ type Friend = { id: number | string; name: string; avatarUri?: string | null };
 
 type Props = NativeStackScreenProps<RootStackParamList, "Main">;
 
-type PendingAction = "DELETE_MEMORY" | "SEND_TO_PLANETS" | "SELECT_PLANET_REQUIRED" | null;
+type PendingAction =
+  | "DELETE_MEMORY"
+  | "SEND_TO_PLANETS"
+  | "SELECT_PLANET_REQUIRED"
+  | "ALREADY_ADDED_PLANET"
+  | null;
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const PLANET_SIZE = SCREEN_WIDTH * 0.65;
@@ -76,14 +81,18 @@ export default function HomeScreen() {
   const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
 
   const [planetSheetVisible, setPlanetSheetVisible] = useState(false);
-  const [targetDiaryId, setTargetDiaryId] = useState<number | string | null>(null);
+  const [targetDiaryId, setTargetDiaryId] = useState<number | string | null>(
+    null
+  );
   const [selectedPlanetIds, setSelectedPlanetIds] = useState<number[]>([]);
   const [initialPlanetIds, setInitialPlanetIds] = useState<number[]>([]);
 
   const [shareSheetOpen, setShareSheetOpen] = useState(false);
   const [friends, setFriends] = useState<Friend[]>([]);
   const [friendsLoading, setFriendsLoading] = useState(false);
-  const [selectedFriendIds, setSelectedFriendIds] = useState<Array<number | string>>([]);
+  const [selectedFriendIds, setSelectedFriendIds] = useState<
+    Array<number | string>
+  >([]);
   const [shareSubmitting, setShareSubmitting] = useState(false);
   const [shareSuccessOpen, setShareSuccessOpen] = useState(false);
 
@@ -116,7 +125,9 @@ export default function HomeScreen() {
         api.get(`/memory/showDateMemory/${today}`),
       ]);
 
-      const pList = Array.isArray(planetRes.data) ? planetRes.data : planetRes.data?.planets ?? [];
+      const pList = Array.isArray(planetRes.data)
+        ? planetRes.data
+        : planetRes.data?.planets ?? [];
       const mappedPlanets = pList.map((p: any) => ({
         id: p.id,
         name: p.id === CORE_PLANET_ID ? CORE_NAME : p.name || "행성",
@@ -128,7 +139,9 @@ export default function HomeScreen() {
       const hasCore = mappedPlanets.some((p: any) => p.id === CORE_PLANET_ID);
       setPlanets(hasCore ? mappedPlanets : [CORE_PLANET, ...mappedPlanets]);
 
-      const dList = Array.isArray(diaryRes.data) ? diaryRes.data : diaryRes.data?.data ?? [];
+      const dList = Array.isArray(diaryRes.data)
+        ? diaryRes.data
+        : diaryRes.data?.data ?? [];
       setDiaries(dList.map(toDiaryData));
     } catch (error) {
       console.error("Home Data Fetch Error:", error);
@@ -146,8 +159,14 @@ export default function HomeScreen() {
   const handleToggleFavorite = async (diaryId: number | string) => {
     try {
       await api.patch(`/memory/setCoreMemory/${diaryId}`);
-      setDiaries((prev) => prev.map((d) => (d.id === diaryId ? { ...d, isFavorite: !d.isFavorite } : d)));
-      setSelectedDiary((prev) => (prev ? { ...prev, isFavorite: !prev.isFavorite } : null));
+      setDiaries((prev) =>
+        prev.map((d) =>
+          d.id === diaryId ? { ...d, isFavorite: !d.isFavorite } : d
+        )
+      );
+      setSelectedDiary((prev) =>
+        prev ? { ...prev, isFavorite: !prev.isFavorite } : null
+      );
     } catch (error) {
       console.error("Toggle Favorite Error:", error);
     }
@@ -224,15 +243,21 @@ export default function HomeScreen() {
     setTargetDiaryId(diaryId);
     try {
       const planetRes = await api.get("/planet/getMyPlanets");
-      const pList = Array.isArray(planetRes.data) ? planetRes.data : planetRes.data?.planets ?? [];
-      const planetIds: number[] = pList.map((p: any) => Number(p.id)).filter((id: number) => !Number.isNaN(id));
+      const pList = Array.isArray(planetRes.data)
+        ? planetRes.data
+        : planetRes.data?.planets ?? [];
+      const planetIds: number[] = pList
+        .map((p: any) => Number(p.id))
+        .filter((id: number) => !Number.isNaN(id));
 
       const results = await Promise.all(
         planetIds.map(async (pid) => {
           try {
             const res = await api.get(`/planet/getEachPlanet/${pid}`);
             const memories = res.data?.memories ?? [];
-            return memories.some((m: any) => String(m.id) === String(diaryId)) ? pid : null;
+            return memories.some((m: any) => String(m.id) === String(diaryId))
+              ? pid
+              : null;
           } catch {
             return null;
           }
@@ -250,7 +275,11 @@ export default function HomeScreen() {
   };
 
   const togglePlanetSelect = (planetId: number) => {
-    setSelectedPlanetIds((prev) => (prev.includes(planetId) ? prev.filter((id) => id !== planetId) : [...prev, planetId]));
+    setSelectedPlanetIds((prev) =>
+      prev.includes(planetId)
+        ? prev.filter((id) => id !== planetId)
+        : [...prev, planetId]
+    );
   };
 
   const closePendingModal = () => {
@@ -273,7 +302,10 @@ export default function HomeScreen() {
       <View className="flex-1 items-center justify-center">
         {currentPlanet ? (
           <>
-            <Text allowFontScaling={false} className="text-[24px] font-extrabold mb-6">
+            <Text
+              allowFontScaling={false}
+              className="text-[24px] font-extrabold mb-6"
+            >
               <Text className="text-[#A29AE8]">{currentPlanet.name}</Text>
               <Text className="text-[#4A5086]"> 행성</Text>
             </Text>
@@ -286,13 +318,24 @@ export default function HomeScreen() {
                 pagingEnabled
                 showsHorizontalScrollIndicator={false}
                 keyExtractor={(item) => String(item.id)}
-                getItemLayout={(_, index) => ({ length: SCREEN_WIDTH, offset: SCREEN_WIDTH * index, index })}
+                getItemLayout={(_, index) => ({
+                  length: SCREEN_WIDTH,
+                  offset: SCREEN_WIDTH * index,
+                  index,
+                })}
                 onMomentumScrollEnd={(e) => {
                   const x = e.nativeEvent.contentOffset.x;
                   setCurrentIndex(Math.round(x / SCREEN_WIDTH));
                 }}
                 renderItem={({ item }) => (
-                  <View style={{ width: SCREEN_WIDTH, height: PLANET_SIZE, alignItems: "center", justifyContent: "center" }}>
+                  <View
+                    style={{
+                      width: SCREEN_WIDTH,
+                      height: PLANET_SIZE,
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
                     <TouchableOpacity
                       activeOpacity={0.8}
                       onPress={() =>
@@ -318,24 +361,52 @@ export default function HomeScreen() {
                 )}
               />
               <TouchableOpacity
-                onPress={() => planetListRef.current?.scrollToIndex({ index: currentIndex - 1, animated: true })}
+                onPress={() =>
+                  planetListRef.current?.scrollToIndex({
+                    index: currentIndex - 1,
+                    animated: true,
+                  })
+                }
                 disabled={currentIndex === 0}
-                style={{ position: "absolute", left: 16, top: "50%", marginTop: -16 }}
+                style={{
+                  position: "absolute",
+                  left: 16,
+                  top: "50%",
+                  marginTop: -16,
+                }}
               >
                 <Image
                   source={require("@/src/assets/img/go_back.png")}
-                  style={{ width: 32, height: 32, opacity: currentIndex === 0 ? 0.1 : 1 }}
+                  style={{
+                    width: 32,
+                    height: 32,
+                    opacity: currentIndex === 0 ? 0.1 : 1,
+                  }}
                 />
               </TouchableOpacity>
 
               <TouchableOpacity
-                onPress={() => planetListRef.current?.scrollToIndex({ index: currentIndex + 1, animated: true })}
+                onPress={() =>
+                  planetListRef.current?.scrollToIndex({
+                    index: currentIndex + 1,
+                    animated: true,
+                  })
+                }
                 disabled={currentIndex === planets.length - 1}
-                style={{ position: "absolute", right: 16, top: "50%", marginTop: -16 }}
+                style={{
+                  position: "absolute",
+                  right: 16,
+                  top: "50%",
+                  marginTop: -16,
+                }}
               >
                 <Image
                   source={require("@/src/assets/img/right_arrow.png")}
-                  style={{ width: 32, height: 32, opacity: currentIndex === planets.length - 1 ? 0.1 : 1 }}
+                  style={{
+                    width: 32,
+                    height: 32,
+                    opacity: currentIndex === planets.length - 1 ? 0.1 : 1,
+                  }}
                 />
               </TouchableOpacity>
             </View>
@@ -346,7 +417,10 @@ export default function HomeScreen() {
       </View>
 
       <View className="w-full px-6 pb-10">
-        <Text allowFontScaling={false} className="font-bold text-[16px] mb-4 ml-2 text-[#333]">
+        <Text
+          allowFontScaling={false}
+          className="font-bold text-[16px] mb-4 ml-2 text-[#333]"
+        >
           오늘의 기억 구슬들
         </Text>
         <BubbleBox className="bg-[#E9E9FA] overflow-hidden min-h-[75px]">
@@ -356,16 +430,35 @@ export default function HomeScreen() {
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 15, paddingVertical: 10 }}
+              contentContainerStyle={{
+                flexDirection: "row",
+                alignItems: "center",
+                paddingHorizontal: 15,
+                paddingVertical: 10,
+              }}
             >
               {diaries.length > 0 ? (
                 diaries.map((item) => (
-                  <TouchableOpacity key={item.id} onPress={() => { setSelectedDiary(item); setDiaryModalOpen(true); }} activeOpacity={0.7} style={{ marginRight: 12 }}>
-                    <Image source={getBubbleImage(item.emotion)} style={{ width: 55, height: 55 }} resizeMode="contain" />
+                  <TouchableOpacity
+                    key={item.id}
+                    onPress={() => {
+                      setSelectedDiary(item);
+                      setDiaryModalOpen(true);
+                    }}
+                    activeOpacity={0.7}
+                    style={{ marginRight: 12 }}
+                  >
+                    <Image
+                      source={getBubbleImage(item.emotion)}
+                      style={{ width: 55, height: 55 }}
+                      resizeMode="contain"
+                    />
                   </TouchableOpacity>
                 ))
               ) : (
-                <Text className="text-gray-400 ml-2">오늘의 구슬이 없습니다.</Text>
+                <Text className="text-gray-400 ml-2">
+                  오늘의 구슬이 없습니다.
+                </Text>
               )}
             </ScrollView>
           )}
@@ -377,7 +470,8 @@ export default function HomeScreen() {
         onClose={() => setDiaryModalOpen(false)}
         data={selectedDiary}
         onDelete={(id) => {
-          const d = diaries.find((x) => String(x.id) === String(id)) ?? selectedDiary;
+          const d =
+            diaries.find((x) => String(x.id) === String(id)) ?? selectedDiary;
           if (!d) return;
           setDiaryModalOpen(false);
           setPendingDiary(d);
@@ -399,11 +493,7 @@ export default function HomeScreen() {
           setPendingAction(null);
           setPlanetSheetVisible(true);
         }}
-        title={
-          <Text>
-            아무 행성도 선택되지 않았습니다.
-          </Text>
-        }
+        title={<Text>아무 행성도 선택되지 않았습니다.</Text>}
         description="다시 선택하시겠어요?"
         confirmText="다시 선택"
         cancelText="취소"
@@ -417,7 +507,11 @@ export default function HomeScreen() {
           if (pendingDiary) await handleDeleteDiary(pendingDiary.id);
           closePendingModal();
         }}
-        title={<Text><Text style={{ color: "#A29AE8" }}>기억</Text>을 삭제할까요?</Text>}
+        title={
+          <Text>
+            <Text style={{ color: "#A29AE8" }}>기억</Text>을 삭제할까요?
+          </Text>
+        }
         description="삭제하면 복구할 수 없어요."
         confirmText="삭제"
       />
@@ -425,14 +519,29 @@ export default function HomeScreen() {
       {/* 행성 전송 확인 모달 */}
       <AlarmModal
         isVisible={pendingAction === "SEND_TO_PLANETS"}
-        onClose={() => { setPendingAction(null); setPendingPlanets([]); }}
+        onClose={() => {
+          setPendingAction(null);
+          setPendingPlanets([]);
+        }}
         onConfirm={async () => {
           if (!targetDiaryId) return;
-          await Promise.all(pendingPlanets.map((pid) => api.post("/planet/addMemoryToPlanet", { planet_id: pid, memory_id: targetDiaryId })));
+          await Promise.all(
+            pendingPlanets.map((pid) =>
+              api.post("/planet/addMemoryToPlanet", {
+                planet_id: pid,
+                memory_id: targetDiaryId,
+              })
+            )
+          );
           setTargetDiaryId(null);
           setPendingAction(null);
         }}
-        title={<Text>기억을 <Text style={{ color: "#A29AE8" }}>선택한 행성</Text>으로 보낼까요?</Text>}
+        title={
+          <Text>
+            기억을 <Text style={{ color: "#A29AE8" }}>선택한 행성</Text>으로
+            보낼까요?
+          </Text>
+        }
         description="언제든지 다시 해제할 수 있어요."
         confirmText="보내기"
       />
@@ -447,16 +556,18 @@ export default function HomeScreen() {
         onSubmit={async (ids) => {
           if (!targetDiaryId) return;
 
-          // 아무것도 선택하지 않은 경우
+          // 1. 아무것도 선택하지 않은 경우
           if (ids.length === 0) {
             setPlanetSheetVisible(false);
             setPendingAction("SELECT_PLANET_REQUIRED");
             return;
           }
 
+          // 2. 이미 포함된 행성이 있는 경우 (Alert 대신 상태 변경)
           const alreadyAdded = ids.some((id) => initialPlanetIds.includes(id));
           if (alreadyAdded) {
-            Alert.alert("알림", "이미 속해 있는 행성이 포함되어 있습니다.");
+            setPlanetSheetVisible(false); // 시트를 닫고 모달을 보여줌
+            setPendingAction("ALREADY_ADDED_PLANET");
             return;
           }
 
@@ -465,14 +576,32 @@ export default function HomeScreen() {
           setPendingAction("SEND_TO_PLANETS");
         }}
       />
-
+      <AlarmModal
+        isVisible={pendingAction === "ALREADY_ADDED_PLANET"}
+        onClose={() => {
+          setPendingAction(null);
+          setTargetDiaryId(null);
+        }}
+        onConfirm={() => {
+          setPendingAction(null);
+          setPlanetSheetVisible(true); 
+        }}
+        title={<Text>이미 이 행성에 속해 있어요.</Text>}
+        description="다시 확인하고 선택해 주세요."
+        confirmText="다시 선택"
+        cancelText="취소"
+      />
       <FriendShareSheet
         visible={shareSheetOpen}
         onClose={() => setShareSheetOpen(false)}
         friends={friends}
         loading={friendsLoading}
         selectedFriendIds={selectedFriendIds}
-        onToggleFriend={(id) => setSelectedFriendIds((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id])}
+        onToggleFriend={(id) =>
+          setSelectedFriendIds((prev) =>
+            prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+          )
+        }
         onSubmit={submitShare}
       />
 
@@ -480,7 +609,13 @@ export default function HomeScreen() {
         isVisible={shareSuccessOpen}
         onClose={() => setShareSuccessOpen(false)}
         onConfirm={() => setShareSuccessOpen(false)}
-        title={<Text>기억이 <Text style={{ color: "#A29AE8", fontWeight: "800" }}>친구</Text>에게 전해졌어요.</Text>}
+        title={
+          <Text>
+            기억이{" "}
+            <Text style={{ color: "#A29AE8", fontWeight: "800" }}>친구</Text>
+            에게 전해졌어요.
+          </Text>
+        }
         description="친구와의 추억에서 확인할 수 있어요."
         confirmText="확인"
         hideCancel
