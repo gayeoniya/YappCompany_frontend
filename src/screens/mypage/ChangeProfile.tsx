@@ -17,11 +17,9 @@ import { useAuth } from "@/src/context/AuthProvider";
 import api from "@/src/api/api";
 
 export default function ChangeProfileScreen() {
-  const { updateUserInfo } = useAuth();
-
   const navigation = useNavigation();
   const [loading, setLoading] = useState(false);
-  const { userInfo, login } = useAuth();
+  const { userInfo, updateUserInfo } = useAuth();
   const [profileImage, setProfileImage] = useState<string | null>(
     userInfo?.profile_img || null
   );
@@ -61,19 +59,20 @@ export default function ChangeProfileScreen() {
         profile_img: profileImage,
         intro: intro,
       };
+
       const response = await api.patch("/auth/profile/me", requestBody);
 
       if (response.status === 200) {
         await updateUserInfo();
 
-        Alert.alert("성공", "프로필이 수정되었습니다.");
+        // Alert.alert("성공", "프로필이 수정되었습니다.");
         navigation.goBack();
       }
     } catch (error: any) {
       console.error("프로필 수정 에러:", error.response?.data || error.message);
       const detail = error.response?.data?.detail;
-      const errorMsg = typeof detail === "string" ? detail : detail?.[0]?.msg;
-      Alert.alert("실패", errorMsg || "프로필 수정 중 오류가 발생했습니다.");
+      //const errorMsg = typeof detail === "string" ? detail : detail?.[0]?.msg;
+      //Alert.alert("실패", errorMsg || "프로필 수정 중 오류가 발생했습니다.");
     } finally {
       setLoading(false);
     }
