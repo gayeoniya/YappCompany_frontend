@@ -1,107 +1,131 @@
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import {
   View,
   Text,
   TouchableOpacity,
   Image,
   FlatList,
-  Modal,
-  Pressable,
-  ImageBackground,
-  ScrollView,
+  ActivityIndicator,
+  Alert,
 } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import CustomHeader from "@/src/components/ui/CustomHeader";
 import { LeftArrowIcon } from "@/src/components/icons";
 import { SafeAreaView } from "react-native-safe-area-context";
+import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
 
-// 테스트 데이터
-const INITIAL_ALARM_DATA = [
-  {
-    id: 1,
-    type: "friend_request",
-    name: "김가연",
-    message: "님에게 친구 요청이 왔어요.",
-  },
-  {
-    id: 2,
-    type: "friend_request",
-    name: "김서연",
-    message: "님에게 친구 요청이 왔어요.",
-  },
-  {
-    id: 3,
-    type: "friend_request",
-    name: "장호빈",
-    message: "님에게 친구 요청이 왔어요.",
-  },
-  {
-    id: 4,
-    type: "item_received",
-    name: "장호빈",
-    message: "님이 구슬을 보냈어요.",
-  },
-];
+import api from "@/src/api/api";
 
-type NotificationItem = (typeof INITIAL_ALARM_DATA)[number];
+type AlarmItem = {
+  id: number;
+  type: "friend_request" | "item_received";
+  name: string;
+  message: string;
+  sharedmemory_id?: number;
+  is_read: boolean;
+  date: string;
+};
 
 export default function AlarmScreen() {
   const navigation = useNavigation();
-
-  // 상태 관리
-  const [notifications, setNotifications] = useState(INITIAL_ALARM_DATA);
+  const [notifications, setNotifications] = useState<AlarmItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [clickedId, setClickedId] = useState<number | null>(null);
+  
   const [diaryModalOpen, setDiaryModalOpen] = useState(false);
-  const [selectedDiary, setSelectedDiary] = useState<NotificationItem | null>(
-    null
+  const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
+
+  /* 1. 알림 목록 조회 */
+  const fetchNotifications = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      const res = await api.get("/notification/list");
+      const serverData = Array.isArray(res.data) ? res.data : [];
+
+      const mappedData: AlarmItem[] = serverData.map((item: any) => {
+        // sharedmemory_id 유무에 따라 타입 구분
+        const isDiary = item.sharedmemory_id !== 0 && item.sharedmemory_id !== null;
+
+        return {
+          id: item.id,
+          type: isDiary ? "item_received" : "friend_request",
+          name: isDiary ? "새로운 친구" : "친구", // 수정이 필요함!!!!!!
+          message: isDiary ? " 님이 일기 구슬을 보냈어요." : " 님에게 친구 요청이 왔어요.",
+          sharedmemory_id: item.sharedmemory_id,
+          is_read: item.is_read,
+          date: item.created_at,
+        };
+      });
+
+      setNotifications(mappedData);
+    } catch (error) {
+      console.error("알림 목록 로딩 실패:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchNotifications();
+    }, [fetchNotifications])
   );
-  const [isImageLoaded, setIsImageLoaded] = useState(false);
 
-  const closeDiaryModal = () => {
-    setDiaryModalOpen(false);
-    setSelectedDiary(null);
-    setIsImageLoaded(false);
+  /* 2. 알림 삭제  */
+  const removeNotification = async (id: number) => {
+    try {
+      await api.delete(`/notification/${id}`);
+      setNotifications((prev) => prev.filter((n) => n.id !== id));
+    } catch (error) {
+      console.error("알림 삭제 실패:", error);
+    }
   };
 
-  const removeNotification = (id: number) => {
-    setNotifications((prev) => prev.filter((n) => n.id !== id));
-  };
-
-  const handleAlarmClick = (item: NotificationItem) => {
-    // 클릭 효과 (배경색 변경)
+  /* 3. 알림 클릭 핸들러 */
+  const handleAlarmClick = async (item: AlarmItem) => {
     setClickedId(item.id);
 
-    // 구슬(일기) 도착 알림인 경우
-    if (item.type === "item_received") {
-      setTimeout(() => {
-        setSelectedDiary(item);
-        setDiaryModalOpen(true);
-        removeNotification(item.id);
-        setClickedId(null);
-      }, 300);
-      return;
-    }
+    try {
+      await api.put(`/notification/${item.id}/read`);
 
-    // 일반 알림인 경우
-    setTimeout(() => {
-      removeNotification(item.id);
+      if (item.type === "item_received" && item.sharedmemory_id) {
+        const diaryRes = await api.get(`/memory/showMemory/${item.sharedmemory_id}`);
+        
+        const diaryData: DiaryData = {
+          id: diaryRes.data.id,
+          content: diaryRes.data.content,
+          emotion: diaryRes.data.emotion,
+          date: diaryRes.data.created_at,
+          from: diaryRes.data.from_nickname,
+          isFavorite: diaryRes.data.is_core,
+          diaryImage: diaryRes.data.photo_url ? { uri: diaryRes.data.photo_url } : null,
+        };
+
+        setSelectedDiary(diaryData);
+        setDiaryModalOpen(true);
+      } else {
+        // 친구 요청 목록으로 넘어가는 로직 추가해야함 
+        console.log("친구 요청 처리");
+      }
+      await removeNotification(item.id);
+
+    } catch (error) {
+      console.error("알림 처리 중 오류:", error);
+    } finally {
       setClickedId(null);
-    }, 300);
+    }
   };
 
-  const renderItem = ({ item }: { item: NotificationItem }) => {
+  const renderItem = ({ item }: { item: AlarmItem }) => {
     const isClicked = clickedId === item.id;
-
     return (
       <TouchableOpacity
         activeOpacity={0.9}
         onPress={() => handleAlarmClick(item)}
-        // 조건부 스타일링: 클릭 시 배경색 변경
         className={`flex-row items-center px-6 py-[18px] border-b border-[#F5F5F5] ${
           isClicked ? "bg-[#E8EAF6]" : "bg-white"
         }`}
       >
-        {/* 프로필 이미지 영역 */}
         <View className="w-12 h-12 rounded-full bg-[#EAEAEA] items-center justify-center overflow-hidden">
           <Image
             source={require("@/src/assets/img/profile.png")}
@@ -109,114 +133,50 @@ export default function AlarmScreen() {
             resizeMode="contain"
           />
         </View>
-
-        {/* 텍스트 내용 */}
         <View className="ml-4 flex-1">
           <Text className="text-[15px] text-[#333333] leading-5">
             <Text className="font-bold">{item.name} </Text>
             {item.message}
           </Text>
+          <Text className="text-[11px] text-[#999] mt-1">
+            {new Date(item.date).toLocaleDateString()}
+          </Text>
         </View>
+        {!item.is_read && (
+          <View className="w-2 h-2 rounded-full bg-[#A29AE8]" />
+        )}
       </TouchableOpacity>
     );
   };
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-white">
-      {/* --- [모달] 일기 팝업 --- */}
-      <Modal
-        animationType="fade"
-        transparent
-        visible={diaryModalOpen}
-        onRequestClose={closeDiaryModal}
-      >
-        <View className="flex-1 bg-black/35 justify-center items-center px-6">
-          {/* 바깥 영역 터치 시 닫기 */}
-          <Pressable
-            className="absolute top-0 bottom-0 left-0 right-0"
-            onPress={closeDiaryModal}
-          />
+      <DiaryPopup
+        isVisible={diaryModalOpen}
+        onClose={() => {
+          setDiaryModalOpen(false);
+          setSelectedDiary(null);
+        }}
+        data={selectedDiary}
+        isReceived={true} 
+      />
 
-          <View style={{ opacity: isImageLoaded ? 1 : 0 }}>
-            <ImageBackground
-              source={require("@/src/assets/img/설렘+웃낌.png")}
-              resizeMode="stretch"
-              className="w-[330px] h-[467px]"
-              onLoadEnd={() => setIsImageLoaded(true)} // 이미지 로딩 완료 시 호출
-            >
-              {/* 1. 날짜 및 시간 헤더 */}
-              <View className="absolute top-[18px] left-[22px] flex-row items-baseline gap-2.5">
-                <View className="flex-row items-center gap-2.5">
-                  <Text className="text-base font-semibold text-[#111]">
-                    2025. 11. 7. MON
-                  </Text>
-                  <Text className="text-[11px] font-semibold text-[#222]">
-                    8:25 PM
-                  </Text>
-                </View>
-              </View>
-
-              {/* 2. 닫기 버튼 */}
-              <TouchableOpacity
-                onPress={closeDiaryModal}
-                className="absolute top-[15px] right-[22px] w-7 h-7 rounded-full items-center justify-center"
-              >
-                <Image
-                  source={require("@/src/assets/img/cancel.png")}
-                  className="w-[27px] h-[27px]"
-                />
-              </TouchableOpacity>
-
-              {/* 3. 본문 (스크롤 가능) */}
-              <View className="absolute top-[64px] left-[34px] right-[34px] bottom-[74px] p-2.5">
-                <ScrollView
-                  showsVerticalScrollIndicator={false}
-                  contentContainerClassName="pb-2"
-                  removeClippedSubviews={true}
-                >
-                  <Text className="text-[15px] text-[#111] leading-[22px]">
-                    와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
-                    ㅋㅋ 와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이
-                    들어가네 ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면
-                    3점슛이 들어가네 ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만
-                    하면 3점슛이 들어가네 ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ
-                    던지기만 하면 3점슛이 들어가네 ㅋㅋ와 진짜 오늘 농구 찢었다
-                    ㅏ 던지기만 하면 3점슛이 들어가네 ㅋㅋ와 진짜 오늘 농구
-                    찢었다 ㅏ 던지기만 하면 3점슛이 들어가네 ㅋㅋ와 진짜 오늘
-                    농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네 ㅋㅋ와 진짜
-                    오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네 ㅋㅋ와
-                    진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이 들어가네
-                    ㅋㅋ와 진짜 오늘 농구 찢었다 ㅏ 던지기만 하면 3점슛이
-                    들어가네 ㅋㅋ
-                  </Text>
-                </ScrollView>
-              </View>
-
-              {/* 4. 푸터 (FROM) */}
-              <View className="absolute bottom-[25px] right-[22px]">
-                <Text className="text-[15px] font-semibold text-[#111]">
-                  FROM. 서연이
-                </Text>
-              </View>
-            </ImageBackground>
-          </View>
-        </View>
-      </Modal>
-
-      {/* --- [헤더] --- */}
       <CustomHeader
         left={<LeftArrowIcon />}
         onLeftPress={() => navigation.goBack()}
         title={"알림"}
       />
 
-      {/* --- [리스트] --- */}
-      {notifications.length > 0 ? (
+      {isLoading ? (
+        <View className="flex-1 justify-center">
+          <ActivityIndicator size="large" color="#A29AE8" />
+        </View>
+      ) : notifications.length > 0 ? (
         <FlatList
           data={notifications}
           keyExtractor={(item) => item.id.toString()}
           renderItem={renderItem}
-          contentContainerClassName="pb-5" // paddingBottom: 20
+          contentContainerStyle={{ paddingBottom: 20 }}
         />
       ) : (
         <View className="flex-1 items-center justify-center">
