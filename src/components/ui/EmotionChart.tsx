@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, ActivityIndicator } from "react-native";
 import Svg, { G, Path, Circle } from "react-native-svg";
-import * as SecureStore from "expo-secure-store"; // AsyncStorage 대신 이걸 사용해야 합니다.
+import * as SecureStore from "expo-secure-store";
 
 type BackendEmotion = {
   label: string;
