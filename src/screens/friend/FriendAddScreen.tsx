@@ -87,15 +87,19 @@ export default function FriendAddScreen() {
         // 친구 요청 성공
         setAlarmType("success");
         setAlarmOpen(true);
-        } catch (e: any) {
-        console.log("친구 요청 보내기 실패:", e?.response?.status, e?.response?.data ?? e);
+       } catch (e: any) {
+        const status = e?.response?.status;
+        const detail = e?.response?.data?.detail;
 
-        // 상황별로 메시지 다르게(서버 응답에 맞게 조절 가능)
-        if (e?.response?.status === 409) {
+        console.log("친구 요청 보내기 실패:", status, e?.response?.data ?? e);
+
+        // 서버가 400으로 "이미 친구입니다." 내려주는 케이스 포함
+        if (status === 409 || (status === 400 && detail === "이미 친구입니다.")) {
             setAlarmType("already");
             setAlarmOpen(true);
+        } else {
+            setRequestMsg("친구 요청에 실패했어요. 잠시 후 다시 시도해줘.");
         }
-        else setRequestMsg("친구 요청에 실패했어요. 잠시 후 다시 시도해줘.");
         } finally {
         setRequestLoading(false);
         }
@@ -187,8 +191,9 @@ export default function FriendAddScreen() {
                     )}
 
                 </ScrollView>
+
                 {/* 친구 추가 상태에 따른 모달 */}
-                 <AlarmModal
+                <AlarmModal
                     isVisible={alarmOpen}
                     onClose={() => {
                         setAlarmOpen(false);
@@ -199,7 +204,11 @@ export default function FriendAddScreen() {
                         setAlarmType(null);
                     }}
                     title={
-                        alarmType==="success" ? "친구 요청을 보냈어요!" : "이미 친구 신청을 했어요"
+                        alarmType === "success"
+                            ? "친구 요청을 보냈어요!"
+                            : alarmType === "already"
+                            ? "이미 친구 신청을 했어요"
+                            : ""
                     }
                     description={
                         alarmType==="success" ? "상대가 수락하면 친구가 돼요" : "이미 요청을 보냈거나 이미 친구에요."
@@ -207,6 +216,7 @@ export default function FriendAddScreen() {
                     confirmText="확인"
                     hideCancel
                 />
+
             </View>
         </KeyboardAvoidingView>
     );
