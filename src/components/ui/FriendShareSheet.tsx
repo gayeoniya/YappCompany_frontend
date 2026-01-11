@@ -44,6 +44,8 @@ const ROW_HEIGHT = 104;
 const VISIBLE_ROWS = 2;
 const LIST_HEIGHT = ROW_HEIGHT * VISIBLE_ROWS;
 
+const DEFAULT_PROFILE_IMG = require("@/src/assets/img/profile.png");
+
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
 export default function FriendShareSheet({
@@ -197,28 +199,15 @@ export default function FriendShareSheet({
                           }}
                         >
                           {/* 프로필 */}
-                          {f.avatarUri ? (
-                            <Image
-                              source={{ uri: f.avatarUri }}
-                              style={{
-                                width: 42,
-                                height: 42,
-                                borderRadius: 21,
-                              }}
-                            />
-                          ) : (
-                            // 기본 아이콘(프로젝트 아이콘으로 바꿔도 됨)
-                            <View
-                              style={{
-                                width: 34,
-                                height: 34,
-                                borderRadius: 17,
-                                borderWidth: 2,
-                                borderColor: "#111",
-                              }}
-                            />
-                          )}
-
+                          <Image
+                            source={f.avatarUri ? { uri: f.avatarUri } : DEFAULT_PROFILE_IMG}
+                            style={{
+                              width: 42,
+                              height: 42,
+                              borderRadius: 21,
+                            }}
+                            resizeMode="cover"
+                          />
                           {/* 이름: 박스 내부로 이동 */}
                           <Text
                             className="mt-2 font-bold text-[13px] text-[#111]"

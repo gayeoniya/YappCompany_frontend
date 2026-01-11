@@ -81,6 +81,8 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
 
   const [targetDiaryId, setTargetDiaryId] = useState<number | string | null>(null);
 
+  const [disabledFriendIds, setDisabledFriendIds] = useState<(number | string)[]>([]);
+
   /** API 메모리 객체 → DiaryData 변환 */
   const toDiaryData = (m: any): DiaryData => ({
     id: m.id,
@@ -245,6 +247,19 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
     }
   }, []);
 
+  const fetchFriendsSended = useCallback(async (memoryId: number | string) => {
+    try {
+      const res = await api.get("/friend/friends_sended", {
+        params: { memory_id: String(memoryId) },
+      });
+      const ids = res.data?.friends ?? [];
+      setDisabledFriendIds(Array.isArray(ids) ? ids : []);
+    } catch (e) {
+      console.error(e);
+      setDisabledFriendIds([]);
+    }
+  }, []);
+
   const toggleFriend = (friendId: number | string) => {
     setSelectedFriendIds((prev) =>
       prev.some((x) => String(x) === String(friendId))
@@ -253,18 +268,22 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
     );
   };
 
-  const openShareSheet = useCallback(async (diaryId: number | string) => {
-    setDiaryModalOpen(false);
-    setSelectedDiary(null);
+  const openShareSheet = useCallback(
+    async (diaryId: number | string) => {
+      setDiaryModalOpen(false);
+      setSelectedDiary(null);
 
-    setTargetDiaryId(diaryId);
-    setSelectedFriendIds([]);
+      setTargetDiaryId(diaryId);
+      setSelectedFriendIds([]);
 
-    // 모달 겹침 방지
-    setTimeout(() => setShareSheetOpen(true), 200);
+      setDisabledFriendIds([]);
 
-    await fetchFriends();
-  }, [fetchFriends]);
+      await Promise.all([fetchFriends(), fetchFriendsSended(diaryId)]);
+
+      requestAnimationFrame(() => setShareSheetOpen(true));
+    },
+    [fetchFriends, fetchFriendsSended]
+  );
 
   const submitShare = useCallback(async (receiverIds: Array<number | string>) => {
     if (!targetDiaryId) return;
@@ -535,6 +554,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         selectedFriendIds={selectedFriendIds}
         onToggleFriend={toggleFriend}
         onSubmit={submitShare}
+        disabledFriendIds={disabledFriendIds} 
       />
 
       <AlarmModal
