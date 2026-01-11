@@ -148,7 +148,10 @@ export default function HomeScreen() {
       const dList = Array.isArray(diaryRes.data)
         ? diaryRes.data
         : diaryRes.data?.data ?? [];
-      setDiaries(dList.map(toDiaryData));
+
+      const sortedDiaries = dList.map(toDiaryData).reverse();
+
+      setDiaries(sortedDiaries);
     } catch (error) {
       console.error("Home Data Fetch Error:", error);
     } finally {
@@ -280,15 +283,15 @@ export default function HomeScreen() {
     }
   };
 
-const togglePlanetSelect = (planetId: number) => {
-  if (initialPlanetIds.includes(planetId)) return;
+  const togglePlanetSelect = (planetId: number) => {
+    if (initialPlanetIds.includes(planetId)) return;
 
-  setSelectedPlanetIds((prev) =>
-    prev.includes(planetId)
-      ? prev.filter((id) => id !== planetId)
-      : [...prev, planetId]
-  );
-};
+    setSelectedPlanetIds((prev) =>
+      prev.includes(planetId)
+        ? prev.filter((id) => id !== planetId)
+        : [...prev, planetId]
+    );
+  };
 
   const closePendingModal = () => {
     setPendingAction(null);
@@ -408,8 +411,8 @@ const togglePlanetSelect = (planetId: number) => {
                   size={32}
                   color={
                     currentIndex === planets.length - 1
-                      ? "rgba(74, 80, 134, 0.1)" 
-                      : "#4A5086" 
+                      ? "rgba(74, 80, 134, 0.1)"
+                      : "#4A5086"
                   }
                 />
               </TouchableOpacity>
@@ -571,7 +574,7 @@ const togglePlanetSelect = (planetId: number) => {
           // 2. 이미 포함된 행성이 있는 경우 (Alert 대신 상태 변경)
           const alreadyAdded = ids.some((id) => initialPlanetIds.includes(id));
           if (alreadyAdded) {
-            setPlanetSheetVisible(false); // 시트를 닫고 모달을 보여줌
+            setPlanetSheetVisible(false);
             setPendingAction("ALREADY_ADDED_PLANET");
             return;
           }
@@ -581,21 +584,7 @@ const togglePlanetSelect = (planetId: number) => {
           setPendingAction("SEND_TO_PLANETS");
         }}
       />
-      <AlarmModal
-        isVisible={pendingAction === "ALREADY_ADDED_PLANET"}
-        onClose={() => {
-          setPendingAction(null);
-          setTargetDiaryId(null);
-        }}
-        onConfirm={() => {
-          setPendingAction(null);
-          setPlanetSheetVisible(true);
-        }}
-        title={<Text>이미 이 행성에 속해 있어요.</Text>}
-        description="다시 확인하고 선택해 주세요."
-        confirmText="다시 선택"
-        cancelText="취소"
-      />
+
       <FriendShareSheet
         visible={shareSheetOpen}
         onClose={() => setShareSheetOpen(false)}
