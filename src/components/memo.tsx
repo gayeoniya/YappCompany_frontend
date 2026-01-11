@@ -1,12 +1,5 @@
-import React, { useState } from "react"; // 1. useState 추가
-import {
-  View,
-  Text,
-  Image,
-  ScrollView,
-  ImageBackground,
-  TouchableOpacity,
-} from "react-native";
+import React, { useState } from "react";
+import { View, Text, Image, ScrollView, ImageBackground, TouchableOpacity } from "react-native";
 
 interface MemoCardProps {
   emotion: number;
@@ -14,7 +7,11 @@ interface MemoCardProps {
   photo_url?: string;
   created_at: string;
   className?: string;
-  onHeartPress?: (isLiked: boolean) => void; // 상태값을 부모에게 넘겨줄 수 있도록 수정
+
+  // 아이콘 숨기기 (친구에게 받은 구슬 모달에서 true)
+  hideActions?: boolean;
+
+  onHeartPress?: (isLiked: boolean) => void;
   onPlanetPress?: () => void;
   onSendPress?: () => void;
 }
@@ -25,11 +22,11 @@ const MemoCard: React.FC<MemoCardProps> = ({
   photo_url,
   created_at,
   className,
+  hideActions = false,
   onHeartPress,
   onPlanetPress,
   onSendPress,
 }) => {
-  // 2. 하트 상태 관리 (false: 빈 하트, true: 꽉 찬 하트)
   const [isLiked, setIsLiked] = useState(false);
 
   const formatDate = (dateStr: string) => {
@@ -84,16 +81,15 @@ const MemoCard: React.FC<MemoCardProps> = ({
     return memoImages[id] || memoImages[0];
   };
 
-  // 3. 하트 클릭 핸들러
   const handleHeartToggle = () => {
-    const nextState = !isLiked;
-    setIsLiked(nextState);
-    if (onHeartPress) onHeartPress(nextState);
+    const next = !isLiked;
+    setIsLiked(next);
+    onHeartPress?.(next);
   };
 
   return (
     <View
-      className={`w-full aspect-[1368/1916] bg-transparent ${className}`}
+      className={`w-full aspect-[1368/1916] bg-transparent ${className ?? ""}`}
       style={{
         shadowColor: "#000",
         shadowOffset: { width: 2, height: 4 },
@@ -102,28 +98,18 @@ const MemoCard: React.FC<MemoCardProps> = ({
         elevation: 5,
       }}
     >
-      <ImageBackground
-        source={getMemoImage(emotion)}
-        className="flex-1 w-full h-full relative"
-        resizeMode="stretch"
-      >
+      <ImageBackground source={getMemoImage(emotion)} className="flex-1 w-full h-full relative" resizeMode="stretch">
+        {/* 상단 날짜 */}
         <View className="absolute top-[4%] left-[10%] flex-row items-end z-10">
           <Text className="text-base font-normal text-[#4A5086]">
             {topDate} <Text className="text-xs opacity-70">{topTime}</Text>
           </Text>
         </View>
 
-        <View
-          className="absolute self-center"
-          style={{ width: "66.7%", height: "64.6%", top: "17.7%" }}
-        >
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingBottom: 10 }}
-          >
-            <Text className="text-base text-[#333] leading-6 mb-4 font-[Pretendard-Regular]">
-              {content}
-            </Text>
+        {/* 본문 */}
+        <View className="absolute self-center" style={{ width: "66.7%", height: "64.6%", top: "17.7%" }}>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 10 }}>
+            <Text className="text-base text-[#333] leading-6 mb-4 font-[Pretendard-Regular]">{content}</Text>
 
             {photo_url && (
               <Image
@@ -135,41 +121,31 @@ const MemoCard: React.FC<MemoCardProps> = ({
           </ScrollView>
         </View>
 
-        {/* 하단 아이콘 버튼 */}
-        <View className="absolute bottom-[3%] flex-row self-center items-center justify-center gap-x-[20px]">
-          {/* 하트 버튼 (토글) */}
-          <TouchableOpacity onPress={handleHeartToggle} activeOpacity={0.7}>
-            <Image
-              source={
-                isLiked
-                  ? require("../assets/memo/HeartFilled.png") // 꽉 찬 하트 이미지
-                  : require("../assets/memo/Heart.png") // 빈 하트 이미지
-              }
-              className="w-[24.88px] h-[24.88px]"
-              style={{ tintColor: "#4A5086" }}
-              resizeMode="contain"
-            />
-          </TouchableOpacity>
+        {!hideActions && (
+          <View className="absolute bottom-[3%] flex-row self-center items-center justify-center gap-x-[20px]">
+            {/* 하트 */}
+            <TouchableOpacity onPress={handleHeartToggle} activeOpacity={0.7}>
+              <Image
+                source={
+                  isLiked ? require("../assets/memo/HeartFilled.png") : require("../assets/memo/Heart.png")
+                }
+                className="w-[24.88px] h-[24.88px]"
+                style={{ tintColor: "#4A5086" }}
+                resizeMode="contain"
+              />
+            </TouchableOpacity>
 
-          <TouchableOpacity onPress={onPlanetPress} activeOpacity={0.7}>
-            <Image
-              source={require("../assets/memo/Send.png")}
-              className="w-[24.88px] h-[24.88px]"
-              resizeMode="contain"
-              style={{ tintColor: "#4A5086" }}
-            />
-          </TouchableOpacity>
-
-          {/* 전송 버튼 */}
-          <TouchableOpacity onPress={onSendPress} activeOpacity={0.7}>
-            <Image
-              source={require("../assets/memo/Send.png")}
-              className="w-[24.88px] h-[24.88px]"
-              resizeMode="contain"
-              style={{ tintColor: "#4A5086" }}
-            />
-          </TouchableOpacity>
-        </View>
+            {/* Send */}
+            <TouchableOpacity onPress={onSendPress} activeOpacity={0.7} disabled={!onSendPress} style={{ opacity: onSendPress ? 1 : 0.35 }}>
+              <Image
+                source={require("../assets/memo/Send.png")}
+                className="w-[24.88px] h-[24.88px]"
+                resizeMode="contain"
+                style={{ tintColor: "#4A5086" }}
+              />
+            </TouchableOpacity>
+          </View>
+        )}
       </ImageBackground>
     </View>
   );
