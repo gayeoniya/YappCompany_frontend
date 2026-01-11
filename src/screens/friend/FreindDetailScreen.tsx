@@ -7,6 +7,8 @@ import { deleteFriend } from "@/src/api/friend";
 import { getFriendSharedMemories } from "@/src/api/friend";
 import MemoCard from "@/src/components/memo";
 import { getBubbleImage } from "@/src/constants/bubble";
+import CustomHeader from "@/src/components/ui/CustomHeader";
+import { LogoIcon } from "@/src/components/icons";
 
 const BACK = require("@/src/assets/img/go_back.png");
 const LOGO = require("@/src/assets/img/logo_purple.png");
@@ -140,18 +142,13 @@ export default function FriendDetailScreen() {
   return (
     <View className="flex-1 bg-white" style={{ paddingTop: insets.top }}>
       {/* AppBar */}
-      <View className="h-14 px-5 flex-row items-center justify-center bg-white">
-        <TouchableOpacity onPress={() => navigation.goBack()} className="absolute left-3 p-2">
-          <Image source={BACK} style={{ width: 44, height: 39 }} resizeMode="contain" />
-        </TouchableOpacity>
-
-        <Image source={LOGO} style={{ width: 68, height: 35 }} resizeMode="contain" />
-
-        <TouchableOpacity className="absolute right-3 p-2" onPress={onPressTrash}>
-          <Image source={TRASH} style={{ width: 26, height: 26 }} resizeMode="contain" />
-        </TouchableOpacity>
-      </View>
-
+      <CustomHeader
+        left={<Image source={BACK} style={{ width: 44, height: 39 }} resizeMode="contain" />}
+        onLeftPress={() => navigation.goBack()}
+        title={<LogoIcon size={75} />}
+        right={<Image source={TRASH} style={{ width: 26, height: 26 }} resizeMode="contain" />}
+        onRightPress={onPressTrash}
+      />
       {/* Profile */}
       <View
         style={{

@@ -7,10 +7,13 @@ import type { RootStackParamList } from "@/src/navigation/types";
 import MemoCard from "@/src/components/memo";
 import { getSharedMemories } from "@/src/api/friend";
 import { getBubbleImage } from "@/src/constants/bubble";
+import CustomHeader from "@/src/components/ui/CustomHeader";
+import { LogoIcon } from "@/src/components/icons";
 
 const FRIEND = require("@/src/assets/img/friendIcon.png");
 const BEAD = require("@/src/assets/img/marbleAngry.png");
 const BG = require("@/src/assets/img/starball.png");
+const LOGO = require("@/src/assets/img/logo_purple.png");
 
 type Bead = {
   id: number;
@@ -121,21 +124,22 @@ export default function FriendScreen() {
 
   return (
     <View className="flex-1 bg-[#E6E8F0]">
+      {/* Custom Header */}
+        <View style={{ paddingTop: insets.top }} className="bg-white">
+          <CustomHeader
+            title={<LogoIcon size={75} />}
+            right={<Image source={FRIEND} className="w-7 h-7" resizeMode="contain" />}
+            onRightPress={onPressFriendManage}
+          />
+        </View>
       <ImageBackground source={BG} resizeMode="contain" className="flex-1">
-        {/* AppBar */}
-        <View style={{ paddingTop: insets.top }} className="bg-[#E6E8F0] w-full">
+
+        <View className="bg-[#E6E8F0] w-full">
           <View className="px-5 pt-3 pb-4">
             <View className="relative w-full items-center">
               <Text className="text-[20px] font-extrabold text-[#495B89] mb-3">
                 구슬 보관함
               </Text>
-
-              <TouchableOpacity 
-                className="absolute right-0 top-0 p-2"
-                onPress={onPressFriendManage}
-              >
-                <Image source={FRIEND} className="w-7 h-7" resizeMode="contain" />
-              </TouchableOpacity>
             </View>
 
             <Text className="mt-2 text-center text-[13px] font-bold text-[#252831] opacity-50">
