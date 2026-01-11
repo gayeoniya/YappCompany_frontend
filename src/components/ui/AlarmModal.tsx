@@ -19,6 +19,7 @@ interface AlarmModalProps {
   description?: string;
   confirmText?: string;
   cancelText?: string;
+  hideCancel?: boolean;
 }
 
 export default function AlarmModal({
@@ -29,6 +30,7 @@ export default function AlarmModal({
   description,
   confirmText = "확인",
   cancelText = "취소",
+  hideCancel = false,
 }: AlarmModalProps) {
   return (
     <Modal
@@ -53,16 +55,23 @@ export default function AlarmModal({
           )}
 
           <View style={styles.buttonContainer}>
+            {!hideCancel && (
+              <TouchableOpacity
+                style={[styles.button, styles.cancelBtn]}
+                onPress={onClose}
+              >
+                <Text allowFontScaling={false} style={styles.cancelText}>
+                  {cancelText}
+                </Text>
+              </TouchableOpacity>
+            )}
+
             <TouchableOpacity
-              style={[styles.button, styles.cancelBtn]}
-              onPress={onClose}
-            >
-              <Text allowFontScaling={false} style={styles.cancelText}>
-                {cancelText}
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.button, styles.confirmBtn]}
+              style={[
+                styles.button,
+                styles.confirmBtn,
+                hideCancel && styles.confirmBtnFull,
+              ]}
               onPress={onConfirm}
             >
               <Text allowFontScaling={false} style={styles.confirmText}>
@@ -115,6 +124,9 @@ const styles = StyleSheet.create({
   },
   cancelBtn: { backgroundColor: "#F2F2F2" },
   confirmBtn: { backgroundColor: "#A29AE8" },
+  confirmBtnFull: {
+    flex: 1,
+  },
   cancelText: { fontSize: 13, fontWeight: "bold" },
   confirmText: { fontSize: 13, color: "white", fontWeight: "bold" },
 });

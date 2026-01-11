@@ -21,6 +21,9 @@ import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
 import { getBubbleImage } from "@/src/constants/bubble";
 import { getPlanetDesign } from "@/src/constants/planet";
 import { RootStackParamList } from "../../navigation/types";
+import FriendShareSheet from "@/src/components/ui/FriendShareSheet";
+
+type Friend = { id: number | string; name: string; avatarUri?: string | null };
 
 type Props = NativeStackScreenProps<RootStackParamList, "PlanetDetail">;
 
@@ -66,6 +69,17 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
   const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
 
   const planetDesign = getPlanetDesign(currentTypeId);
+
+  // 보내기 기능
+  const [shareSheetOpen, setShareSheetOpen] = useState(false);
+  const [friends, setFriends] = useState<Friend[]>([]);
+  const [friendsLoading, setFriendsLoading] = useState(false);
+  const [selectedFriendIds, setSelectedFriendIds] = useState<Array<number | string>>([]);
+  const [shareSubmitting, setShareSubmitting] = useState(false);
+  const [shareSuccessOpen, setShareSuccessOpen] = useState(false);
+  const [setShareSuccessMsg] = useState("친구에게 보냈어요.");
+
+  const [targetDiaryId, setTargetDiaryId] = useState<number | string | null>(null);
 
   /** API 메모리 객체 → DiaryData 변환 */
   const toDiaryData = (m: any): DiaryData => ({
@@ -208,6 +222,77 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
       setRemoveFrom(null);
     }
   };
+
+  // 보내기
+  const fetchFriends = useCallback(async () => {
+    setFriendsLoading(true);
+    try {
+      const res = await api.get("/friend/list");
+      const list = Array.isArray(res.data) ? res.data : [];
+
+      const mapped = list.map((f: any) => ({
+        id: f.user_ID ?? f.user_id ?? f.userId ?? f.id,
+        name: f.user_name ?? "친구",
+        avatarUri: f.profile_img ?? null,
+      }));
+
+      setFriends(mapped.filter((x: any) => x.id != null));
+    } catch (e) {
+      console.error(e);
+      setFriends([]);
+    } finally {
+      setFriendsLoading(false);
+    }
+  }, []);
+
+  const toggleFriend = (friendId: number | string) => {
+    setSelectedFriendIds((prev) =>
+      prev.some((x) => String(x) === String(friendId))
+        ? prev.filter((x) => String(x) !== String(friendId))
+        : [...prev, friendId]
+    );
+  };
+
+  const openShareSheet = useCallback(async (diaryId: number | string) => {
+    setDiaryModalOpen(false);
+    setSelectedDiary(null);
+
+    setTargetDiaryId(diaryId);
+    setSelectedFriendIds([]);
+
+    // 모달 겹침 방지
+    setTimeout(() => setShareSheetOpen(true), 200);
+
+    await fetchFriends();
+  }, [fetchFriends]);
+
+  const submitShare = useCallback(async (receiverIds: Array<number | string>) => {
+    if (!targetDiaryId) return;
+    if (shareSubmitting) return;
+
+    setShareSubmitting(true);
+    try {
+      await Promise.all(
+        receiverIds.map((rid) =>
+          api.post("/friend/share", {
+            memory_id: String(targetDiaryId),
+            receiver_id: String(rid),
+          })
+        )
+      );
+
+        setShareSheetOpen(false);
+        setTargetDiaryId(null);
+        setSelectedFriendIds([]);
+
+        setShareSuccessOpen(true);
+    } catch (e) {
+      console.error(e);
+      Alert.alert("오류", "전송에 실패했어요.");
+    } finally {
+      setShareSubmitting(false);
+    }
+  }, [targetDiaryId, shareSubmitting]);
 
   /** 즐겨찾기 토글: 코어 화면이면 해제 시 목록에서 제거 */
   const handleToggleFavorite = async (diaryId: number | string) => {
@@ -402,7 +487,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         isReceived={false}
         onDelete={requestRemoveFromPopup}
         onFavorite={handleToggleFavorite}
-        onSend={handleSendDiary}
+        onSend={(id) => openShareSheet(id)}
         hideDelete={isCore}
       />
 
@@ -441,6 +526,29 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
           confirmText="삭제"
         />
       )}
+
+      <FriendShareSheet
+        visible={shareSheetOpen}
+        onClose={() => setShareSheetOpen(false)}
+        friends={friends}
+        loading={friendsLoading}
+        selectedFriendIds={selectedFriendIds}
+        onToggleFriend={toggleFriend}
+        onSubmit={submitShare}
+      />
+
+      <AlarmModal
+          isVisible={shareSuccessOpen}
+          onClose={() => setShareSuccessOpen(false)}
+          onConfirm={() => setShareSuccessOpen(false)}
+          title={
+            <Text>
+              기억이 <Text style={{ color: "#A29AE8", fontWeight: "800" }}>친구</Text>에게 전해졌어요.
+            </Text>}
+          description="친구와의 추억에서 확인할 수 있어요."
+          confirmText="확인"
+          hideCancel
+        />
     </SafeAreaView>
   );
 }
