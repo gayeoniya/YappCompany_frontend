@@ -106,6 +106,8 @@ export default function HomeScreen() {
   const [pendingDiary, setPendingDiary] = useState<DiaryData | null>(null);
   const [pendingPlanets, setPendingPlanets] = useState<number[]>([]);
 
+  const [disabledFriendIds, setDisabledFriendIds] = useState<(number | string)[]>([]);
+
   useEffect(() => {
     if (planets.length === 0) {
       setCurrentIndex(0);
@@ -211,13 +213,27 @@ export default function HomeScreen() {
     }
   }, []);
 
+  const fetchFriendsSended = useCallback(async (memoryId: number | string) => {
+    try {
+      const res = await api.get("/friend/friends_sended", {
+        params: { memory_id: String(memoryId) },
+      });
+      const ids = res.data?.friends ?? [];
+      setDisabledFriendIds(Array.isArray(ids) ? ids : []);
+    } catch (e) {
+      console.error(e);
+      setDisabledFriendIds([]);
+    }
+  }, []);
+
   const openShareSheet = async (diaryId: number | string) => {
     setDiaryModalOpen(false);
     setSelectedDiary(null);
     setTargetDiaryId(diaryId);
     setSelectedFriendIds([]);
+
+    await Promise.all([fetchFriends(), fetchFriendsSended(diaryId)]); // 같이
     requestAnimationFrame(() => setShareSheetOpen(true));
-    await fetchFriends();
   };
 
   const submitShare = useCallback(
@@ -592,6 +608,7 @@ export default function HomeScreen() {
           )
         }
         onSubmit={submitShare}
+        disabledFriendIds={disabledFriendIds}
       />
 
       <AlarmModal
