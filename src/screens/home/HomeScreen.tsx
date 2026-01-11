@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Animated,
   Dimensions,
+  Easing,
   FlatList,
   Image,
   ScrollView,
@@ -116,6 +118,8 @@ export default function HomeScreen() {
 
   const [disabledFriendIds, setDisabledFriendIds] = useState<(number | string)[]>([]);
 
+  const floatAnim = useRef(new Animated.Value(-1)).current;
+
   useEffect(() => {
     if (planets.length === 0) {
       setCurrentIndex(0);
@@ -131,6 +135,29 @@ export default function HomeScreen() {
       animated: true,
     });
   }, [currentIndex, planets.length]);
+
+  useEffect(() => {
+    const anim = Animated.loop(
+      Animated.sequence([
+        Animated.timing(floatAnim, {
+          toValue: 1,
+          duration: 2600,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(floatAnim, {
+          toValue: -1,
+          duration: 2600,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]),
+      { resetBeforeIteration: false }
+    );
+
+    anim.start();
+    return () => anim.stop();
+  }, []);
 
   const fetchHomeData = useCallback(async () => {
     try {
@@ -387,14 +414,27 @@ export default function HomeScreen() {
                         })
                       }
                     >
-                      <Image
-                        source={item.design.source}
-                        style={{
-                          width: PLANET_SIZE * (item.design.sizeScale || 1),
-                          height: PLANET_SIZE * (item.design.sizeScale || 1),
+                      <Animated.View
+                      style={{
+                          transform: [
+                            {
+                              translateY: floatAnim.interpolate({
+                                inputRange: [-1, 1],
+                                outputRange: [-8, 8],
+                              }),
+                            },
+                          ],
                         }}
-                        resizeMode="contain"
-                      />
+                      >
+                        <Image
+                          source={item.design.source}
+                          style={{
+                            width: PLANET_SIZE * (item.design.sizeScale || 1),
+                            height: PLANET_SIZE * (item.design.sizeScale || 1),
+                          }}
+                          resizeMode="contain"
+                        />
+                      </Animated.View>
                     </TouchableOpacity>
                   </View>
                 )}
@@ -695,6 +735,7 @@ export default function HomeScreen() {
         confirmText="확인"
         hideCancel
       />
+      
     </SafeAreaView>
   );
 }
