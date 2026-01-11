@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { View, Text, ActivityIndicator } from "react-native";
+import React, { useEffect, useState, useRef } from "react";
+import { View, Text, ActivityIndicator, Animated, Easing } from "react-native";
 import Svg, { G, Path, Circle } from "react-native-svg";
 import * as SecureStore from "expo-secure-store";
 
@@ -145,12 +145,30 @@ export default function EmotionPieChart() {
               currentAngle += angle;
               return <Path key={index} d={path} fill={emotion.color} />;
             })}
-            <Circle cx={CENTER} cy={CENTER} r={32} fill="white" />
+            <Circle cx={CENTER} cy={CENTER} r={38} fill="white" />
           </G>
         </Svg>
 
-        <View className="absolute items-center justify-center">
-          <Text className="text-2xl">
+        <View
+          className="absolute items-center justify-center"
+          style={{
+            width: 100,
+            height: 100,
+            overflow: "visible",
+          }}
+        >
+          <Text
+            className="text-6xl"
+            style={{
+              includeFontPadding: false,
+              textAlign: "center",
+              textAlignVertical: "center",
+              lineHeight: 65,
+              height: 70,
+              marginTop: 4,
+              marginLeft: 2,
+            }}
+          >
             {EMOTION_CONFIG[dominantEmotion.label]?.emoji || "😶"}
           </Text>
         </View>
