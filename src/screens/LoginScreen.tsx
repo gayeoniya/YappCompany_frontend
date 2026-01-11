@@ -41,19 +41,32 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
         return;
       }
 
-      // 백엔드에 복구 요청 (Body에 토큰 전달)
+      console.log("🛠 [DEBUG] 계정 복구 요청 보냄...");
+      
+      // 백엔드에 복구 요청
       const res = await api.post("/auth/recover", { 
         recovery_token: recoveryToken 
       });
 
-      // 백엔드 응답: { status: "account_recovered_and_logged_in", access_token: "...", ... }
+      // 백엔드가 뭘 보내줬는지 확인
+      console.log("====================================");
+      console.log("진단] 복구 응답 데이터:", JSON.stringify(res.data, null, 2));
+      console.log("====================================");
+
       if (res.data.status === "account_recovered_and_logged_in") {
         Alert.alert("환영합니다!", "계정이 성공적으로 복구되었습니다.");
         setShowReactivateModal(false);
         
-        // 복구 후 받은 토큰으로 즉시 로그인 처리
-        // (리프레시 토큰은 백엔드가 쿠키로 세팅해줌 -> api.ts가 알아서 처리)
-        await login(res.data.access_token); 
+        // 여기서 변수명을 잘 보세요. 백엔드는 snake_case로 줍니다.
+        const access_token = res.data.access_token;
+        const refresh_token = res.data.refresh_token; // 👈 여기가 비어있는지 확인
+
+        if (!refresh_token) {
+             console.error("백엔드가 RT를 안 줬습니다 (서버 재시작 했나요?)");
+        }
+
+        // 로그인 처리 (이제 RT가 있으면 true가 뜰 겁니다)
+        await login(access_token, refresh_token); 
       }
     } catch (error: any) {
       console.error("계정 복구 실패:", error);
@@ -79,6 +92,9 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
 
       if (result.type === "success" && result.url) {
         const parsedUrl = Linking.parse(result.url);
+        console.log("============================================");
+        console.log("📥 [진단] 백엔드가 준 전체 파라미터:", JSON.stringify(parsedUrl.queryParams, null, 2));
+        console.log("============================================");
         console.log("[DEBUG] 파싱된 파라미터:", parsedUrl.queryParams);
 
         const { queryParams } = parsedUrl;
@@ -154,8 +170,8 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
         >
           <View className="flex-1 justify-center items-center bg-black/50">
             <View className="bg-white w-[85%] p-6 rounded-2xl items-center shadow-lg">
-              <Text className="text-xl font-bold mb-3 text-[#512b8bff]">돌아오신 것을 환영합니다!</Text>
-              <Text className="text-center text-gray-600 mb-8 leading-6 text-base">
+              <Text className="text-xl font-bold mb-3 text-[#4A5086]">돌아오신 것을 환영합니다!</Text>
+              <Text className="text-center text-gray-400 mb-8 leading-6 text-base">
                 계정을 복구하시면{'\n'} 
                 사용자님의 기억과 행성이 모두 복구됩니다.{'\n'}
                 복구하시겠습니까?
@@ -171,7 +187,7 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
                 
                 <TouchableOpacity 
                   onPress={requestReactivate}
-                  className="flex-1 bg-[#512b8bff] py-3.5 rounded-xl items-center"
+                  className="flex-1 bg-[#A9A3F5] py-3.5 rounded-xl items-center"
                 >
                   <Text className="text-white font-bold text-base">복구하기</Text>
                 </TouchableOpacity>
