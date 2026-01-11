@@ -24,26 +24,23 @@ type PlanetItem = {
 type Props = {
   visible: boolean;
   onClose: () => void;
-
-  // 선택 상태는 부모가 들고, 이 컴포넌트는 UI만 담당
   selectedPlanetIds: number[];
+  disabledPlanetIds?: number[]; // 👈 이미 구슬이 포함된 행성 ID 목록 추가
   onTogglePlanet: (planetId: number) => void;
-
-  // "선택만 하고 닫기"면 생략 가능
   onSubmit?: (selectedPlanetIds: number[]) => void | Promise<void>;
-
   title?: string;
   confirmText?: string;
   emptyText?: string;
   maxSelect?: number;
 };
 
-const SCREEN_H_FOR_ANIM = 800; // 애니메이션용 대략값 (실제 높이 계산 불필요)
+const SCREEN_H_FOR_ANIM = 800;
 
 export default function PlanetPickerSheet({
   visible,
   onClose,
   selectedPlanetIds,
+  disabledPlanetIds = [], // 👈 기본값 빈 배열 설정
   onTogglePlanet,
   onSubmit,
   title = "기억 섬에 추가하기",
@@ -52,11 +49,9 @@ export default function PlanetPickerSheet({
   maxSelect,
 }: Props) {
   const insets = useSafeAreaInsets();
-
   const [planets, setPlanets] = useState<PlanetItem[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // 시트 높이/애니메이션
   const sheetH = Math.min(420, Math.floor(SCREEN_H_FOR_ANIM * 0.48));
   const translateY = useRef(new Animated.Value(sheetH)).current;
 
@@ -89,7 +84,6 @@ export default function PlanetPickerSheet({
     }).start(() => onClose());
   }, [translateY, sheetH, onClose]);
 
-  // visible 켜질 때: 데이터 fetch + 시트 열기 애니메이션
   useEffect(() => {
     if (!visible) return;
     fetchMyPlanets();
@@ -103,36 +97,26 @@ export default function PlanetPickerSheet({
 
   const handlePlanetPress = useCallback(
     (planetId: number, isOn: boolean) => {
+      // 👈 이미 선택된(비활성화된) 행성이면 클릭 무시
+      if (disabledPlanetIds.includes(planetId)) return;
+      
       if (maxSelect && !isOn && selectedPlanetIds.length >= maxSelect) return;
       onTogglePlanet(planetId);
     },
-    [maxSelect, onTogglePlanet, selectedPlanetIds.length]
+    [maxSelect, onTogglePlanet, selectedPlanetIds.length, disabledPlanetIds]
   );
 
   const handleConfirm = useCallback(async () => {
     if (!canSubmit) return;
-
     if (onSubmit) {
       await onSubmit(selectedPlanetIds);
     }
-
     closeAnim();
   }, [canSubmit, onSubmit, selectedPlanetIds, closeAnim]);
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="none"
-      onRequestClose={closeAnim}
-    >
-      {/* 바깥 영역 탭 시 닫기 */}
-      <Pressable
-        className="flex-1"
-        style={{ backgroundColor: "rgba(0,0,0,0.2)" }}
-        onPress={closeAnim}
-      />
-
+    <Modal visible={visible} transparent animationType="none" onRequestClose={closeAnim}>
+      <Pressable className="flex-1" style={{ backgroundColor: "rgba(0,0,0,0.2)" }} onPress={closeAnim} />
       <Animated.View
         style={{
           position: "absolute",
@@ -142,21 +126,13 @@ export default function PlanetPickerSheet({
           transform: [{ translateY }],
         }}
       >
-        <View
-          style={{ paddingBottom: Math.max(insets.bottom, 16) }}
-          className="bg-white rounded-t-[32px] px-6 pt-4"
-        >
-          {/* 핸들 */}
+        <View style={{ paddingBottom: Math.max(insets.bottom, 16) }} className="bg-white rounded-t-[32px] px-6 pt-4">
           <View className="items-center pb-5">
             <View className="w-12 h-1.5 rounded-full bg-[#E6E6E6]" />
           </View>
 
-          {/* 타이틀 */}
-          <Text className="text-[#495B89] text-xl font-bold text-center">
-            {title}
-          </Text>
+          <Text className="text-[#495B89] text-xl font-bold text-center">{title}</Text>
 
-          {/* 행성 리스트 */}
           <View className="mt-10">
             {loading ? (
               <ActivityIndicator />
@@ -166,6 +142,7 @@ export default function PlanetPickerSheet({
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 <View className="flex-row">
                   {planets.map((p) => {
+                    const isDisabled = disabledPlanetIds.includes(p.id); 
                     const isOn = selectedPlanetIds.includes(p.id);
                     const planetSource = getPlanetDesign(p.image || 1).source;
 
@@ -173,16 +150,15 @@ export default function PlanetPickerSheet({
                       <Pressable
                         key={p.id}
                         onPress={() => handlePlanetPress(p.id, isOn)}
+                        disabled={isDisabled} 
                         style={{
                           width: 110,
                           alignItems: "center",
                           marginRight: 18,
+                          opacity: isDisabled ? 0.25 : 1, 
                         }}
                       >
-                        <Text
-                          className="text-2xs text-[#4B4B4B] font-bold"
-                          numberOfLines={1}
-                        >
+                        <Text className="text-2xs text-[#4B4B4B] font-bold" numberOfLines={1}>
                           {p.name}
                         </Text>
 
@@ -192,6 +168,7 @@ export default function PlanetPickerSheet({
                           resizeMode="contain"
                         />
 
+                        {/* 체크박스 UI 부분 */}
                         <View
                           style={{
                             marginTop: 10,
@@ -199,8 +176,10 @@ export default function PlanetPickerSheet({
                             height: 14,
                             borderRadius: 7,
                             borderWidth: 2,
-                            borderColor: "#BFBFBF",
-                            backgroundColor: isOn ? "#BFBFBF" : "transparent",
+                            borderColor: isDisabled ? "#E0E0E0" : "#BFBFBF",
+                            backgroundColor: isDisabled 
+                              ? "#E0E0E0" 
+                              : (isOn ? "#BFBFBF" : "transparent"),
                           }}
                         />
                       </Pressable>
@@ -211,7 +190,6 @@ export default function PlanetPickerSheet({
             )}
           </View>
 
-          {/* 확인 버튼 */}
           <TouchableOpacity
             onPress={handleConfirm}
             disabled={!canSubmit}

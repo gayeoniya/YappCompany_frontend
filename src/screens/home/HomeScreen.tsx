@@ -280,13 +280,15 @@ export default function HomeScreen() {
     }
   };
 
-  const togglePlanetSelect = (planetId: number) => {
-    setSelectedPlanetIds((prev) =>
-      prev.includes(planetId)
-        ? prev.filter((id) => id !== planetId)
-        : [...prev, planetId]
-    );
-  };
+const togglePlanetSelect = (planetId: number) => {
+  if (initialPlanetIds.includes(planetId)) return;
+
+  setSelectedPlanetIds((prev) =>
+    prev.includes(planetId)
+      ? prev.filter((id) => id !== planetId)
+      : [...prev, planetId]
+  );
+};
 
   const closePendingModal = () => {
     setPendingAction(null);
@@ -552,6 +554,7 @@ export default function HomeScreen() {
         visible={planetSheetVisible}
         onClose={() => setPlanetSheetVisible(false)}
         selectedPlanetIds={selectedPlanetIds}
+        disabledPlanetIds={initialPlanetIds}
         onTogglePlanet={togglePlanetSelect}
         title="기억 섬에 추가하기"
         confirmText="선택"
