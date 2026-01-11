@@ -1,5 +1,12 @@
 import React, { useState } from "react";
-import { View, Text, Image, ScrollView, ImageBackground, TouchableOpacity } from "react-native";
+import {
+  View,
+  Text,
+  Image,
+  ScrollView,
+  ImageBackground,
+  TouchableOpacity,
+} from "react-native";
 
 interface MemoCardProps {
   emotion: number;
@@ -98,7 +105,11 @@ const MemoCard: React.FC<MemoCardProps> = ({
         elevation: 5,
       }}
     >
-      <ImageBackground source={getMemoImage(emotion)} className="flex-1 w-full h-full relative" resizeMode="stretch">
+      <ImageBackground
+        source={getMemoImage(emotion)}
+        className="flex-1 w-full h-full relative"
+        resizeMode="stretch"
+      >
         {/* 상단 날짜 */}
         <View className="absolute top-[4%] left-[10%] flex-row items-end z-10">
           <Text className="text-base font-normal text-[#4A5086]">
@@ -107,9 +118,17 @@ const MemoCard: React.FC<MemoCardProps> = ({
         </View>
 
         {/* 본문 */}
-        <View className="absolute self-center" style={{ width: "66.7%", height: "64.6%", top: "17.7%" }}>
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 10 }}>
-            <Text className="text-base text-[#333] leading-6 mb-4 font-[Pretendard-Regular]">{content}</Text>
+        <View
+          className="absolute self-center"
+          style={{ width: "66.7%", height: "64.6%", top: "17.7%" }}
+        >
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 10 }}
+          >
+            <Text className="text-base text-[#333] leading-6 mb-4 font-[Pretendard-Regular]">
+              {content}
+            </Text>
 
             {photo_url && (
               <Image
@@ -127,7 +146,9 @@ const MemoCard: React.FC<MemoCardProps> = ({
             <TouchableOpacity onPress={handleHeartToggle} activeOpacity={0.7}>
               <Image
                 source={
-                  isLiked ? require("../assets/memo/HeartFilled.png") : require("../assets/memo/Heart.png")
+                  isLiked
+                    ? require("../assets/memo/HeartFilled.png")
+                    : require("../assets/memo/Heart.png")
                 }
                 className="w-[24.88px] h-[24.88px]"
                 style={{ tintColor: "#4A5086" }}
@@ -135,8 +156,22 @@ const MemoCard: React.FC<MemoCardProps> = ({
               />
             </TouchableOpacity>
 
+            <TouchableOpacity onPress={onPlanetPress} activeOpacity={0.7}>
+              <Image
+                source={require("../assets/memo/Send.png")}
+                className="w-[24.88px] h-[24.88px]"
+                resizeMode="contain"
+                style={{ tintColor: "#4A5086" }}
+              />
+            </TouchableOpacity>
+
             {/* Send */}
-            <TouchableOpacity onPress={onSendPress} activeOpacity={0.7} disabled={!onSendPress} style={{ opacity: onSendPress ? 1 : 0.35 }}>
+            <TouchableOpacity
+              onPress={onSendPress}
+              activeOpacity={0.7}
+              disabled={!onSendPress}
+              style={{ opacity: onSendPress ? 1 : 0.35 }}
+            >
               <Image
                 source={require("../assets/memo/Send.png")}
                 className="w-[24.88px] h-[24.88px]"

@@ -17,17 +17,17 @@ import {
   Image,
   Alert,
   ActivityIndicator,
-  ScrollView, // ✅ ADD
+  ScrollView,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { UploadStackParamList, UploadNavigationProp } from "./uploadTypes"; //
+import { UploadStackParamList, UploadNavigationProp } from "./uploadTypes";
 import MemoCard from "@/src/components/memo";
 import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
-import api from "@/src/api/api"; //
+import api from "@/src/api/api";
 
 type Props = NativeStackScreenProps<UploadStackParamList, "Complete">;
 
@@ -37,12 +37,21 @@ type EmotionItem = {
   source: any;
 };
 
-// ✅ ADD: Planet type (Swagger 기준)
+// ✅ Planet type (Swagger 기준)
 type PlanetItem = {
   id: number;
   name: string;
   image: number;
   created_at: string;
+};
+
+// ✅ Friend type (Swagger 캡쳐 기준)
+type FriendItem = {
+  id: number; // 친구 관계 id(추정)
+  user_ID: string; // receiver_id로 사용할 값(캡쳐에 user_ID)
+  user_name: string;
+  profile_img?: string | null;
+  intro?: string | null;
 };
 
 const EMOTIONS: EmotionItem[] = [
@@ -69,6 +78,8 @@ const EMOTIONS: EmotionItem[] = [
     label: "놀람",
     source: require("@/src/assets/planet/surprise_orb.png"),
   },
+
+  // (0~27 매핑용 더미들 유지)
   { id: 7, label: "기쁨, 슬픔", source: require("@/src/assets/img/슬픔.png") },
   { id: 8, label: "기쁨, 웃김", source: require("@/src/assets/img/슬픔.png") },
   { id: 9, label: "기쁨, 화남", source: require("@/src/assets/img/슬픔.png") },
@@ -105,22 +116,15 @@ const getPlanetImageSource = (imageIndex: number) => {
     case 4:
       return require("@/src/assets/planet_img/planet_4.png");
     default:
-      return require("@/src/assets/planet_img/planet_5.png"); // fallback
+      return require("@/src/assets/planet_img/planet_5.png");
   }
 };
 
-/**
- * 2. 복합 감정 매핑 함수 (0~27)
- * 선택된 기본 감정들을 조합하여 최종 정수 코드를 반환합니다.
- */
 const getFinalEmotionCode = (ids: number[]): number => {
   if (ids.length === 0) return 0;
   if (ids.length === 1) return ids[0];
-
-  // 순서와 상관없이 매핑하기 위해 정렬 (예: [1, 0] -> "0,1")
   const sorted = [...ids].sort((a, b) => a - b);
   const key = sorted.join(",");
-
   const mapping: { [key: string]: number } = {
     "0,1": 7,
     "0,2": 8,
@@ -144,18 +148,28 @@ const getFinalEmotionCode = (ids: number[]): number => {
     "4,6": 26,
     "5,6": 27,
   };
-
   return mapping[key] ?? ids[0];
 };
 
 const TRASH_ICON = require("@/src/assets/img/go_back.png");
 
-/**
- * 3. 라벨 변환 함수
- * 사용자가 어떤 순서로 선택하든 항상 기쁨->슬픔 순서(ID 순서)로 표시합니다.
- */
+const ROW_HEIGHT = 104;
+const VISIBLE_ROWS = 2;
+const LIST_HEIGHT = ROW_HEIGHT * VISIBLE_ROWS;
+
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
+
+const COLS = 4;
+const GAP_X = 14;
+const ITEM_W = Math.floor(
+  (SCREEN_WIDTH - 48 /* px-6*2 */ - GAP_X * (COLS - 1)) / COLS
+);
+
+// 카드(아이콘+이름) 크기: 이름이 박스 안에 들어가도록
+const CARD_W = 80;
+const CARD_PAD_Y = 10;
+
 function idsToLabel(ids: number[]) {
-  // 선택된 ID들을 오름차순으로 정렬하여 텍스트 순서를 고정함
   const sortedIds = [...ids].sort((a, b) => a - b);
   const labels = sortedIds
     .map((id) => EMOTIONS.find((e) => e.id === id)?.label)
@@ -168,46 +182,58 @@ export default function UploadCompleteScreen({ route }: Props) {
   const insets = useSafeAreaInsets();
   const { text, image, emotion_code } = route.params;
 
-  // 상태 관리: 기본 감정 ID(0~6) 배열을 저장함
   const [savedEmotionIds, setSavedEmotionIds] = useState<number[]>([
     emotion_code,
   ]);
   const [selected, setSelected] = useState<number[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // 감정 바텀시트
   const [sheetVisible, setSheetVisible] = useState(false);
 
-  // ✅ ADD: is_core 상태 (빈하트=0, 꽉찬하트=1)
+  // is_core
   const [isCore, setIsCore] = useState<0 | 1>(0);
 
-  // ✅ ADD: 행성 바텀시트 상태
+  // 행성 바텀시트
   const [planetSheetVisible, setPlanetSheetVisible] = useState(false);
   const [planetsLoading, setPlanetsLoading] = useState(false);
   const [planets, setPlanets] = useState<PlanetItem[]>([]);
   const [selectedPlanetIds, setSelectedPlanetIds] = useState<number[]>([]);
 
-  // 애니메이션 관련
+  // ✅ 친구 바텀시트
+  const [friendSheetVisible, setFriendSheetVisible] = useState(false);
+  const [friendsLoading, setFriendsLoading] = useState(false);
+  const [friends, setFriends] = useState<FriendItem[]>([]);
+  const [selectedFriendIds, setSelectedFriendIds] = useState<string[]>([]); // user_ID들
+
+  // 애니메이션
   const screenH = Dimensions.get("window").height;
+
   const SHEET_H = Math.min(460, Math.floor(screenH * 0.55));
   const translateY = useRef(new Animated.Value(SHEET_H)).current;
 
-  // ✅ ADD: 행성 바텀시트 애니메이션
   const PLANET_SHEET_H = Math.min(420, Math.floor(screenH * 0.48));
   const translateYPlanet = useRef(new Animated.Value(PLANET_SHEET_H)).current;
 
-  // ✅ UI 및 서버 전송에 쓰일 최종 매핑 코드 (0~27) 계산
+  // ✅ 친구 시트 애니메이션
+  const FRIEND_SHEET_H = Math.min(520, Math.floor(screenH * 0.62));
+  const translateYFriend = useRef(new Animated.Value(FRIEND_SHEET_H)).current;
+
   const finalEmotionCode = useMemo(
     () => getFinalEmotionCode(savedEmotionIds),
     [savedEmotionIds]
   );
 
-  // 상단에 표시될 감정 텍스트 (정렬된 순서)
   const emotionLabelText = useMemo(
     () => idsToLabel(savedEmotionIds),
     [savedEmotionIds]
   );
 
+  // ---------------------------
+  // 감정 시트 open/close
+  // ---------------------------
   const openSheet = () => {
-    setSelected([]); // 열 때는 항상 초기화
+    setSelected([]);
     setSheetVisible(true);
     Animated.timing(translateY, {
       toValue: 0,
@@ -224,7 +250,9 @@ export default function UploadCompleteScreen({ route }: Props) {
     }).start(() => setSheetVisible(false));
   };
 
-  // ✅ ADD: 내 행성 목록 불러오기
+  // ---------------------------
+  // 행성 목록
+  // ---------------------------
   const fetchMyPlanets = useCallback(async () => {
     setPlanetsLoading(true);
     try {
@@ -237,9 +265,8 @@ export default function UploadCompleteScreen({ route }: Props) {
     }
   }, []);
 
-  // ✅ ADD: 행성 바텀시트 open/close
   const openPlanetSheet = useCallback(async () => {
-    await fetchMyPlanets(); // 열 때 최신 목록
+    await fetchMyPlanets();
     setPlanetSheetVisible(true);
     Animated.timing(translateYPlanet, {
       toValue: 0,
@@ -256,7 +283,6 @@ export default function UploadCompleteScreen({ route }: Props) {
     }).start(() => setPlanetSheetVisible(false));
   }, [translateYPlanet]);
 
-  // ✅ ADD: 행성 복수 선택 토글
   const togglePlanetSelect = useCallback((planetId: number) => {
     setSelectedPlanetIds((prev) =>
       prev.includes(planetId)
@@ -265,6 +291,53 @@ export default function UploadCompleteScreen({ route }: Props) {
     );
   }, []);
 
+  // ---------------------------
+  // ✅ 친구 목록
+  // ---------------------------
+  const fetchFriendList = useCallback(async () => {
+    setFriendsLoading(true);
+    try {
+      // ✅ swagger 기준: /friend/list
+      const res = await api.get("/friend/list");
+      const arr = Array.isArray(res.data) ? (res.data as FriendItem[]) : [];
+      setFriends(arr);
+    } catch (e) {
+      setFriends([]);
+    } finally {
+      setFriendsLoading(false);
+    }
+  }, []);
+
+  const openFriendSheet = useCallback(async () => {
+    await fetchFriendList();
+
+    setFriendSheetVisible(true);
+    Animated.timing(translateYFriend, {
+      toValue: 0,
+      duration: 220,
+      useNativeDriver: true,
+    }).start();
+  }, [fetchFriendList, translateYFriend]);
+
+  const closeFriendSheet = useCallback(() => {
+    Animated.timing(translateYFriend, {
+      toValue: FRIEND_SHEET_H,
+      duration: 200,
+      useNativeDriver: true,
+    }).start(() => setFriendSheetVisible(false));
+  }, [translateYFriend]);
+
+  const toggleFriendSelect = useCallback((receiverId: string) => {
+    setSelectedFriendIds((prev) =>
+      prev.includes(receiverId)
+        ? prev.filter((id) => id !== receiverId)
+        : [...prev, receiverId]
+    );
+  }, []);
+
+  // ---------------------------
+  // 감정 선택 토글/적용
+  // ---------------------------
   const toggleSelect = useCallback((id: number) => {
     setSelected((prev) => {
       if (prev.includes(id)) return prev.filter((item) => item !== id);
@@ -279,54 +352,90 @@ export default function UploadCompleteScreen({ route }: Props) {
     closeSheet();
   };
 
+  // ---------------------------
+  // ✅ 공통: 기억 생성 -> memoryId 반환
+  // ---------------------------
+  const createMemoryReturnId = useCallback(async (): Promise<number> => {
+    const formData = new FormData();
+    formData.append("emotion", finalEmotionCode.toString());
+    formData.append("content", text);
+    formData.append("is_core", isCore.toString());
+
+    if (image) {
+      formData.append("photo", {
+        uri: image,
+        name: "memory.jpg",
+        type: "image/jpeg",
+      } as any);
+    }
+
+    const response = await api.post("/memory/create", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+
+    const memoryId =
+      response?.data?.memory?.id ??
+      response?.data?.id ??
+      response?.data?.memory_id;
+
+    if (!memoryId) throw new Error("MEMORY_ID_NOT_FOUND");
+    return Number(memoryId);
+  }, [finalEmotionCode, text, isCore, image]);
+
+  // ✅ 공통: 행성 추가
+  const addMemoryToSelectedPlanets = useCallback(
+    async (memoryId: number) => {
+      if (selectedPlanetIds.length === 0) return;
+      await Promise.all(
+        selectedPlanetIds.map((planetId) =>
+          api.post("/planet/addMemoryToPlanet", {
+            planet_id: planetId,
+            memory_id: memoryId,
+          })
+        )
+      );
+    },
+    [selectedPlanetIds]
+  );
+
+  // ✅ 공통: 친구 공유
+  const shareMemoryToFriends = useCallback(
+    async (memoryId: number, receiverIds: string[]) => {
+      if (receiverIds.length === 0) return;
+      // swagger 예시: { memory_id: "string", receiver_id: "string" }
+      await Promise.all(
+        receiverIds.map((rid) =>
+          api.post("/friend/share", {
+            memory_id: String(memoryId),
+            receiver_id: rid,
+          })
+        )
+      );
+    },
+    []
+  );
+
+  // ---------------------------
+  // 하단 확인(내 저장)
+  // ---------------------------
   const handleSaveMemory = async () => {
     if (isSubmitting) return;
     setIsSubmitting(true);
+
     try {
-      const formData = new FormData();
-      // ✅ 최종 매핑된 정수 코드를 서버로 전송
-      formData.append("emotion", finalEmotionCode.toString());
-      formData.append("content", text);
+      const memoryId = await createMemoryReturnId();
 
-      // ✅ ADD: is_core 전송
-      formData.append("is_core", isCore.toString());
+      // 1) 행성 추가
+      await addMemoryToSelectedPlanets(memoryId);
 
-      if (image) {
-        formData.append("photo", {
-          uri: image,
-          name: "memory.jpg",
-          type: "image/jpeg",
-        } as any);
+      // 2) 친구 선택이 있으면 공유까지
+      if (selectedFriendIds.length > 0) {
+        await shareMemoryToFriends(memoryId, selectedFriendIds);
       }
 
-      const response = await api.post("/memory/create", formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
+      Alert.alert("성공", "기억이 저장되었습니다.");
 
-      // ✅ ADD: memory_id 추출 (백엔드 응답에 따라 1개만 맞춰도 됨)
-      const memoryId =
-        response?.data?.memory?.id ??
-        response?.data?.id ??
-        response?.data?.memory_id;
-
-      // ✅ ADD: 선택한 행성들에 추가 (기억 생성 후)
-      if (selectedPlanetIds.length > 0) {
-        if (!memoryId) throw new Error("MEMORY_ID_NOT_FOUND");
-
-        await Promise.all(
-          selectedPlanetIds.map((planetId) =>
-            api.post("/planet/addMemoryToPlanet", {
-              planet_id: planetId,
-              memory_id: memoryId,
-            })
-          )
-        );
-      }
-
-      if (response.status === 200 || response.status === 201) {
-        Alert.alert("성공", "기억이 저장되었습니다.");
-        navigation.getParent()?.goBack();
-      }
+      navigation.getParent()?.goBack();
     } catch (error) {
       Alert.alert("오류", "저장에 실패했습니다.");
     } finally {
@@ -334,6 +443,9 @@ export default function UploadCompleteScreen({ route }: Props) {
     }
   };
 
+  // ---------------------------
+  // 휴지통(임시 삭제)
+  // ---------------------------
   const handleDiscard = () => {
     if (isSubmitting) return;
     Alert.alert(
@@ -345,7 +457,6 @@ export default function UploadCompleteScreen({ route }: Props) {
           text: "삭제",
           style: "destructive",
           onPress: () => {
-            // ✅ 확인 눌렀을 때와 동일한 네비게이션
             navigation.getParent()?.goBack();
           },
         },
@@ -353,9 +464,15 @@ export default function UploadCompleteScreen({ route }: Props) {
     );
   };
 
+  // ---------------------------
+  // 안드로이드 뒤로가기 처리(시트 우선 닫기)
+  // ---------------------------
   useEffect(() => {
     const backAction = () => {
-      // ✅ ADD: 행성 시트가 먼저 닫히도록
+      if (friendSheetVisible) {
+        closeFriendSheet();
+        return true;
+      }
       if (planetSheetVisible) {
         closePlanetSheet();
         return true;
@@ -372,7 +489,14 @@ export default function UploadCompleteScreen({ route }: Props) {
       backAction
     );
     return () => backHandler.remove();
-  }, [sheetVisible, planetSheetVisible, closePlanetSheet]);
+  }, [
+    sheetVisible,
+    planetSheetVisible,
+    friendSheetVisible,
+    closePlanetSheet,
+    closeFriendSheet,
+    navigation,
+  ]);
 
   return (
     <>
@@ -380,6 +504,7 @@ export default function UploadCompleteScreen({ route }: Props) {
         edges={["top", "bottom"]}
         className="flex-1 bg-white px-6 justify-between"
       >
+        {/* 뒤로/삭제 */}
         <View
           style={{
             position: "absolute",
@@ -411,6 +536,7 @@ export default function UploadCompleteScreen({ route }: Props) {
           </TouchableOpacity>
         </View>
 
+        {/* 상단 문구 */}
         <View className="items-center pt-10">
           <Text className="text-2xl font-bold text-[#4A5086] text-center">
             이 찰나에서 느껴진 감정은{"\n"}
@@ -428,7 +554,7 @@ export default function UploadCompleteScreen({ route }: Props) {
           </TouchableOpacity>
         </View>
 
-        {/* ✅ 메모 카드: 단일 ID가 아닌 최종 매핑 코드(0~27)를 전달하여 색상을 변경함 */}
+        {/* 메모 카드 */}
         <View className="flex-1 justify-center items-center w-full">
           <View className="w-full -mt-4">
             <MemoCard
@@ -436,14 +562,15 @@ export default function UploadCompleteScreen({ route }: Props) {
               content={text}
               photo_url={image ?? undefined}
               created_at={new Date().toISOString()}
-              // ✅ ADD: 하트 토글 -> is_core 세팅
               onHeartPress={(liked: boolean) => setIsCore(liked ? 1 : 0)}
-              // ✅ ADD: 메모지 하단 중앙 아이콘 클릭 -> 행성 바텀시트 오픈
               onPlanetPress={openPlanetSheet}
+              // ✅ ADD: 메모 하단 오른쪽 아이콘(공유) -> 친구 바텀시트 오픈
+              onSendPress={openFriendSheet}
             />
           </View>
         </View>
 
+        {/* 하단 확인 버튼(내 저장) */}
         <View className="pb-4">
           <TouchableOpacity
             onPress={handleSaveMemory}
@@ -571,7 +698,7 @@ export default function UploadCompleteScreen({ route }: Props) {
         </Animated.View>
       </Modal>
 
-      {/* ===================== ✅ ADD: 행성 바텀시트 ===================== */}
+      {/* ===================== 행성 바텀시트 ===================== */}
       <Modal
         visible={planetSheetVisible}
         transparent
@@ -659,12 +786,144 @@ export default function UploadCompleteScreen({ route }: Props) {
               )}
             </View>
 
-            {/* 여기 버튼은 "선택 완료(시트 닫기)"만. 실제 저장은 화면 하단 '확인'에서 수행 */}
             <TouchableOpacity
               onPress={closePlanetSheet}
               className="mt-10 w-full py-4 rounded-2xl items-center bg-[#A29AE8]"
             >
               <Text className="text-white text-lg font-bold">선택</Text>
+            </TouchableOpacity>
+          </View>
+        </Animated.View>
+      </Modal>
+
+      {/* ===================== ✅ 친구에게 보내기 바텀시트 ===================== */}
+      <Modal
+        visible={friendSheetVisible}
+        transparent
+        animationType="none"
+        onRequestClose={closeFriendSheet}
+      >
+        {/* 바깥 영역 탭 시 닫기 */}
+        <Pressable
+          className="flex-1"
+          style={{ backgroundColor: "rgba(0,0,0,0.25)" }}
+          onPress={closeFriendSheet}
+        />
+
+        <Animated.View
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            bottom: 0,
+            transform: [{ translateY: translateYFriend }],
+          }}
+        >
+          <View
+            style={{ paddingBottom: Math.max(insets.bottom, 16) }}
+            className="bg-white rounded-t-[32px] px-6 pt-4"
+          >
+            {/* 핸들 */}
+            <View className="items-center pb-4">
+              <View className="w-12 h-1.5 rounded-full bg-[#E6E6E6]" />
+            </View>
+
+            {/* 타이틀/서브 */}
+            <Text className="text-[#495B89] text-xl font-extrabold text-center">
+              친구에게 보내기
+            </Text>
+            <Text className="text-[#B2B2B2] text-[13px] font-bold text-center mt-2">
+              함께 기억할 친구를 선택해주세요.
+            </Text>
+
+            {/* 목록 (4열, 2줄 높이 제한) */}
+            <View className="mt-6" style={{ height: LIST_HEIGHT }}>
+              {friendsLoading ? (
+                <View className="flex-1 items-center justify-center">
+                  <ActivityIndicator />
+                </View>
+              ) : friends.length === 0 ? (
+                <View className="flex-1 items-center justify-center">
+                  <Text className="text-[#9A9A9A] font-bold">
+                    친구가 없어요.
+                  </Text>
+                </View>
+              ) : (
+                <ScrollView showsVerticalScrollIndicator={false}>
+                  <View
+                    className="flex-row flex-wrap"
+                    style={{ columnGap: GAP_X, rowGap: 18 }}
+                  >
+                    {friends.map((f) => {
+                      const isOn = selectedFriendIds.includes(f.user_ID);
+
+                      return (
+                        <TouchableOpacity
+                          key={`${f.user_ID}-${f.id}`}
+                          onPress={() => toggleFriendSelect(f.user_ID)}
+                          activeOpacity={0.8}
+                          style={{ width: ITEM_W, alignItems: "center" }}
+                        >
+                          {/* 아이콘 + 이름을 같은 박스 안에 */}
+                          <View
+                            className={`items-center justify-center rounded-3xl ${
+                              isOn ? "bg-[#EFEFEF]" : "bg-transparent"
+                            }`}
+                            style={{
+                              width: CARD_W,
+                              paddingVertical: CARD_PAD_Y,
+                            }}
+                          >
+                            {/* 프로필 */}
+                            {f.profile_img ? (
+                              <Image
+                                source={{ uri: f.profile_img }}
+                                style={{
+                                  width: 42,
+                                  height: 42,
+                                  borderRadius: 21,
+                                }}
+                              />
+                            ) : (
+                              // 기본 아이콘(원하면 프로젝트 기본 프로필 이미지로 교체 가능)
+                              <View
+                                style={{
+                                  width: 34,
+                                  height: 34,
+                                  borderRadius: 17,
+                                  borderWidth: 2,
+                                  borderColor: "#111",
+                                }}
+                              />
+                            )}
+
+                            {/* 이름: 박스 내부 */}
+                            <Text
+                              className="mt-2 font-bold text-[13px] text-[#111]"
+                              numberOfLines={1}
+                            >
+                              {f.user_name}
+                            </Text>
+                          </View>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </ScrollView>
+              )}
+            </View>
+
+            {/* 보내기 버튼 (디자인만 동일 / 동작은 '선택완료') */}
+            <TouchableOpacity
+              onPress={closeFriendSheet}
+              disabled={selectedFriendIds.length === 0}
+              className={`mt-6 w-full py-4 rounded-2xl items-center ${
+                selectedFriendIds.length > 0 ? "bg-[#A29AE8]" : "bg-[#D7D3F3]"
+              }`}
+            >
+              <Text className="text-white text-[16px] font-extrabold">
+                보내기
+              </Text>
             </TouchableOpacity>
           </View>
         </Animated.View>
