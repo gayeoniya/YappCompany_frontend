@@ -22,7 +22,7 @@ import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
 import PlanetPickerSheet from "@/src/components/ui/PlanetPickerSheet";
 import { BellIcon, LogoIcon, PlusPlanetIcon } from "@/src/components/icons";
 import { getBubbleImage } from "@/src/constants/bubble";
-import { getPlanetDesign } from "@/src/constants/planet";
+import { getPlanetDesign } from "@/src/constants/planet_blur";
 import { RootStackParamList } from "@/src/navigation/types";
 import FriendShareSheet from "@/src/components/ui/FriendShareSheet";
 
