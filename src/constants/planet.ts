@@ -40,7 +40,7 @@ export const PLANET_OPTIONS = [
     id: 5,
     source: require("@/src/assets/planet_img/planet_4.png"),
     aspectRatio: 86 / 90,
-    sizeScale: 0.8,
+    sizeScale: 1.0,
   },
   {
     id: 6,
