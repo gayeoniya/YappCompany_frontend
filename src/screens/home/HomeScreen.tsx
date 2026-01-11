@@ -20,7 +20,13 @@ import BubbleBox from "@/src/components/ui/BubbleBox";
 import CustomHeader from "@/src/components/ui/CustomHeader";
 import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
 import PlanetPickerSheet from "@/src/components/ui/PlanetPickerSheet";
-import { BellIcon, LogoIcon, PlusPlanetIcon } from "@/src/components/icons";
+import {
+  BellIcon,
+  LogoIcon,
+  PlusPlanetIcon,
+  LeftArrowIcon,
+  RightArrowIcon,
+} from "@/src/components/icons";
 import { getBubbleImage } from "@/src/constants/bubble";
 import { getPlanetDesign } from "@/src/constants/planet_blur";
 import { RootStackParamList } from "@/src/navigation/types";
@@ -375,13 +381,9 @@ export default function HomeScreen() {
                   marginTop: -16,
                 }}
               >
-                <Image
-                  source={require("@/src/assets/img/go_back.png")}
-                  style={{
-                    width: 32,
-                    height: 32,
-                    opacity: currentIndex === 0 ? 0.1 : 1,
-                  }}
+                <LeftArrowIcon
+                  size={32}
+                  color={currentIndex === 0 ? "#D1D1D1" : "#4A5086"}
                 />
               </TouchableOpacity>
 
@@ -400,13 +402,13 @@ export default function HomeScreen() {
                   marginTop: -16,
                 }}
               >
-                <Image
-                  source={require("@/src/assets/img/right_arrow.png")}
-                  style={{
-                    width: 32,
-                    height: 32,
-                    opacity: currentIndex === planets.length - 1 ? 0.1 : 1,
-                  }}
+                <RightArrowIcon
+                  size={32}
+                  color={
+                    currentIndex === planets.length - 1
+                      ? "rgba(74, 80, 134, 0.1)" 
+                      : "#4A5086" 
+                  }
                 />
               </TouchableOpacity>
             </View>
@@ -584,7 +586,7 @@ export default function HomeScreen() {
         }}
         onConfirm={() => {
           setPendingAction(null);
-          setPlanetSheetVisible(true); 
+          setPlanetSheetVisible(true);
         }}
         title={<Text>이미 이 행성에 속해 있어요.</Text>}
         description="다시 확인하고 선택해 주세요."

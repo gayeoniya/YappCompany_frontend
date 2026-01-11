@@ -211,7 +211,29 @@ export const FriendIcon = React.memo(
     );
   }
 );
-
+// > 아이콘 
+// > 아이콘 (오른쪽 화살표)
+export const RightArrowIcon = React.memo(
+  ({ color = "#4A5086", size = 23, ...props }: IconProps) => {
+    return (
+      <Svg
+        fill="none"
+        viewBox="0 0 24 24"
+        strokeWidth={2.5}
+        stroke={color}
+        width={size}
+        height={size}
+        {...props}
+      >
+        <Path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          d="M8.25 4.5l7.5 7.5-7.5 7.5"
+        />
+      </Svg>
+    );
+  }
+);
 // 내 페이지 아이콘
 export const MyPageIcon = React.memo(
   ({ color, size = 24, ...props }: IconProps) => {
@@ -297,7 +319,7 @@ export const TrashIcon = React.memo(
     );
   }
 );
-
+// 보내기 아이콘 
 export const SendIcon = React.memo(
   ({ color = "#252831", size = 25, ...props }: IconProps) => {
     const ratio = 1; 
@@ -321,6 +343,7 @@ export const SendIcon = React.memo(
     );
   }
 );
+// 즐겨찾기 아이콘 
 export const HeartEmptyIcon = React.memo(
   ({ color = "#252831", size = 24, ...props }: IconProps) => {
     // viewBox가 24x24이므로 가로세로 비율은 1입니다.
@@ -345,7 +368,7 @@ export const HeartEmptyIcon = React.memo(
     );
   }
 );
-
+// 즐겨찾기 된 아이콘 
 export const HeartFullIcon = React.memo(
   ({ color = "#252831", size = 23, ...props }: IconProps) => {
     const ratio = 20 / 23;
@@ -370,7 +393,7 @@ export const HeartFullIcon = React.memo(
     );
   }
 );
-
+// x 표시 아이콘 
 export const CancelIcon = React.memo(
   ({ color = "#252831", size = 27, ...props }: IconProps) => {
     const ratio = 1;
