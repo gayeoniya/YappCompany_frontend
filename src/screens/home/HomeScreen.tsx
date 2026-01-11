@@ -20,7 +20,13 @@ import BubbleBox from "@/src/components/ui/BubbleBox";
 import CustomHeader from "@/src/components/ui/CustomHeader";
 import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
 import PlanetPickerSheet from "@/src/components/ui/PlanetPickerSheet";
-import { BellIcon, LogoIcon, PlusPlanetIcon } from "@/src/components/icons";
+import {
+  BellIcon,
+  LogoIcon,
+  PlusPlanetIcon,
+  LeftArrowIcon,
+  RightArrowIcon,
+} from "@/src/components/icons";
 import { getBubbleImage } from "@/src/constants/bubble";
 import { getPlanetDesign } from "@/src/constants/planet_blur";
 import { RootStackParamList } from "@/src/navigation/types";
@@ -142,7 +148,10 @@ export default function HomeScreen() {
       const dList = Array.isArray(diaryRes.data)
         ? diaryRes.data
         : diaryRes.data?.data ?? [];
-      setDiaries(dList.map(toDiaryData));
+
+      const sortedDiaries = dList.map(toDiaryData).reverse();
+
+      setDiaries(sortedDiaries);
     } catch (error) {
       console.error("Home Data Fetch Error:", error);
     } finally {
@@ -275,6 +284,8 @@ export default function HomeScreen() {
   };
 
   const togglePlanetSelect = (planetId: number) => {
+    if (initialPlanetIds.includes(planetId)) return;
+
     setSelectedPlanetIds((prev) =>
       prev.includes(planetId)
         ? prev.filter((id) => id !== planetId)
@@ -375,13 +386,9 @@ export default function HomeScreen() {
                   marginTop: -16,
                 }}
               >
-                <Image
-                  source={require("@/src/assets/img/go_back.png")}
-                  style={{
-                    width: 32,
-                    height: 32,
-                    opacity: currentIndex === 0 ? 0.1 : 1,
-                  }}
+                <LeftArrowIcon
+                  size={32}
+                  color={currentIndex === 0 ? "#D1D1D1" : "#4A5086"}
                 />
               </TouchableOpacity>
 
@@ -400,13 +407,13 @@ export default function HomeScreen() {
                   marginTop: -16,
                 }}
               >
-                <Image
-                  source={require("@/src/assets/img/right_arrow.png")}
-                  style={{
-                    width: 32,
-                    height: 32,
-                    opacity: currentIndex === planets.length - 1 ? 0.1 : 1,
-                  }}
+                <RightArrowIcon
+                  size={32}
+                  color={
+                    currentIndex === planets.length - 1
+                      ? "rgba(74, 80, 134, 0.1)"
+                      : "#4A5086"
+                  }
                 />
               </TouchableOpacity>
             </View>
@@ -423,7 +430,7 @@ export default function HomeScreen() {
         >
           오늘의 기억 구슬들
         </Text>
-        <BubbleBox className="bg-[#E9E9FA] overflow-hidden min-h-[75px]">
+        <BubbleBox className="bg-[#E9E9FA] overflow-hidden min-h-[81px]">
           {isLoading ? (
             <ActivityIndicator color="#A29AE8" style={{ marginTop: 10 }} />
           ) : (
@@ -487,7 +494,6 @@ export default function HomeScreen() {
         isVisible={pendingAction === "SELECT_PLANET_REQUIRED"}
         onClose={() => {
           setPendingAction(null);
-          setTargetDiaryId(null);
         }}
         onConfirm={() => {
           setPendingAction(null);
@@ -550,47 +556,30 @@ export default function HomeScreen() {
         visible={planetSheetVisible}
         onClose={() => setPlanetSheetVisible(false)}
         selectedPlanetIds={selectedPlanetIds}
+        disabledPlanetIds={initialPlanetIds}
         onTogglePlanet={togglePlanetSelect}
         title="기억 섬에 추가하기"
         confirmText="선택"
         onSubmit={async (ids) => {
           if (!targetDiaryId) return;
 
-          // 1. 아무것도 선택하지 않은 경우
-          if (ids.length === 0) {
-            setPlanetSheetVisible(false);
-            setPendingAction("SELECT_PLANET_REQUIRED");
-            return;
-          }
+          const newIds = ids.filter((id) => !initialPlanetIds.includes(id));
 
-          // 2. 이미 포함된 행성이 있는 경우 (Alert 대신 상태 변경)
-          const alreadyAdded = ids.some((id) => initialPlanetIds.includes(id));
-          if (alreadyAdded) {
-            setPlanetSheetVisible(false); // 시트를 닫고 모달을 보여줌
-            setPendingAction("ALREADY_ADDED_PLANET");
-            return;
-          }
-
-          setPendingPlanets(ids);
           setPlanetSheetVisible(false);
-          setPendingAction("SEND_TO_PLANETS");
+
+          // 1) 새로 선택한 게 0개면 = 아무것도 새로 추가 안 한 것
+          requestAnimationFrame(() => {
+            if (newIds.length === 0) {
+              setPendingAction("SELECT_PLANET_REQUIRED");
+              return;
+            }
+
+            setPendingPlanets(newIds);
+            setPendingAction("SEND_TO_PLANETS");
+          });
         }}
       />
-      <AlarmModal
-        isVisible={pendingAction === "ALREADY_ADDED_PLANET"}
-        onClose={() => {
-          setPendingAction(null);
-          setTargetDiaryId(null);
-        }}
-        onConfirm={() => {
-          setPendingAction(null);
-          setPlanetSheetVisible(true); 
-        }}
-        title={<Text>이미 이 행성에 속해 있어요.</Text>}
-        description="다시 확인하고 선택해 주세요."
-        confirmText="다시 선택"
-        cancelText="취소"
-      />
+
       <FriendShareSheet
         visible={shareSheetOpen}
         onClose={() => setShareSheetOpen(false)}

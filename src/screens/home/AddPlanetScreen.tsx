@@ -171,7 +171,7 @@ export default function AddPlanetScreen() {
                                     styles.shadowImage,
                                     {
                                       width: scale(90),
-                                      height: itemH + scale(20),
+                                      height: itemH + scale(15),
                                     },
                                   ]}
                                   resizeMode="contain"
