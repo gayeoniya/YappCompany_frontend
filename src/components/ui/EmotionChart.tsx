@@ -1,103 +1,167 @@
-import React from "react";
-import { View, Text } from "react-native";
+import React, { useEffect, useState } from "react";
+import { View, Text, ActivityIndicator } from "react-native";
 import Svg, { G, Path, Circle } from "react-native-svg";
+import * as SecureStore from "expo-secure-store"; // AsyncStorage 대신 이걸 사용해야 합니다.
 
-type Emotion = {
-    label: string;
-    value: number;
-    color: string;
+// 감정 데이터 타입
+type BackendEmotion = {
+  label: string;
+  count: number;
 };
 
-//백엔드 연결 전에 테스트를 위한 임시 값임
-    const EMOTIONS: Emotion[] = [
-    { label: "기쁨", value: 30, color: "#FFF6A5" },
-    { label: "평온", value: 20, color: "#DFF5C8" },
-    { label: "설렘", value: 15, color: "#D7F7FF" },
-    { label: "슬픔", value: 15, color: "#CFE0FF" },
-    { label: "분노", value: 50, color: "#FBD0D0" },
-    { label: "불안", value: 10, color: "#F1D8FF" },
-    ];
+type ChartData = {
+  label: string;
+  value: number;
+  color: string;
+};
 
-//높은 감정 비율에 따라 바뀜. 지금은 이모지로 해놨는데 나중에 이미지로 바꾸든지 자유롭게
-const EMOTION_EMOJI: Record<string, string> = {
-    기쁨: "😊",
-    평온: "😌",
-    설렘: "😍",
-    슬픔: "😢",
-    분노: "😡",
-    불안: "😰",
-    };
+// 감정 설정 (요청하신 7개 감정)
+const EMOTION_CONFIG: Record<string, { color: string; emoji: string }> = {
+  기쁨: { color: "#FFF6A5", emoji: "😊" },
+  슬픔: { color: "#CFE0FF", emoji: "😢" },
+  웃김: { color: "#FFD1A5", emoji: "😂" },
+  화남: { color: "#FBD0D0", emoji: "😡" },
+  불안: { color: "#F1D8FF", emoji: "😰" },
+  설렘: { color: "#D7F7FF", emoji: "😍" },
+  놀람: { color: "#DFF5C8", emoji: "😲" },
+};
 
 const SIZE = 220;
 const RADIUS = SIZE / 2;
 const CENTER = SIZE / 2;
 
+// SVG 좌표 계산 함수
 function polarToCartesian(cx: number, cy: number, r: number, angle: number) {
   const rad = ((angle - 90) * Math.PI) / 180;
-    return {
-        x: cx + r * Math.cos(rad),
-        y: cy + r * Math.sin(rad),
-    };
-    }
-
-    function describeArc(startAngle: number, endAngle: number) {
-    const start = polarToCartesian(CENTER, CENTER, RADIUS, endAngle);
-    const end = polarToCartesian(CENTER, CENTER, RADIUS, startAngle);
-    const largeArcFlag = endAngle - startAngle > 180 ? 1 : 0;
-
-    return `
-        M ${CENTER} ${CENTER}
-        L ${start.x} ${start.y}
-        A ${RADIUS} ${RADIUS} 0 ${largeArcFlag} 0 ${end.x} ${end.y}
-        Z
-    `;
+  return {
+    x: cx + r * Math.cos(rad),
+    y: cy + r * Math.sin(rad),
+  };
 }
 
-const currentMonth = new Date().getMonth() + 1;
+function describeArc(startAngle: number, endAngle: number) {
+  const start = polarToCartesian(CENTER, CENTER, RADIUS, endAngle);
+  const end = polarToCartesian(CENTER, CENTER, RADIUS, startAngle);
+  const largeArcFlag = endAngle - startAngle > 180 ? 1 : 0;
 
+  return `
+    M ${CENTER} ${CENTER}
+    L ${start.x} ${start.y}
+    A ${RADIUS} ${RADIUS} 0 ${largeArcFlag} 0 ${end.x} ${end.y}
+    Z
+  `;
+}
 
 export default function EmotionPieChart() {
-    const dominantEmotion = EMOTIONS.reduce((prev, current) =>
-    current.value > prev.value ? current : prev
-    );
+  const [emotions, setEmotions] = useState<ChartData[]>([]);
+  const [loading, setLoading] = useState(true);
+  const currentMonth = new Date().getMonth() + 1;
 
-    const total = EMOTIONS.reduce((s, e) => s + e.value, 0);
-    let currentAngle = 0;
+  useEffect(() => {
+    const fetchEmotions = async () => {
+      try {
+        setLoading(true);
 
+        // 1. AuthContext에서 사용하는 키 이름 "accessToken"으로 가져오기
+        const token = await SecureStore.getItemAsync("accessToken");
+
+        if (!token) {
+          console.error("토큰을 찾을 수 없습니다. 로그인이 필요합니다.");
+          setLoading(false);
+          return;
+        }
+
+        // 2. 백엔드 API 호출
+        const response = await fetch(
+          "http://43.201.98.107:8000/memory/emotionStatics",
+          {
+            method: "GET",
+            headers: {
+              Accept: "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        const json = await response.json();
+        console.log("받은 데이터:", json);
+
+        // 응답이 배열인지 확인 (사진 데이터 기반)
+        const rawData = Array.isArray(json) ? json : json.data || [];
+
+        const formattedData = rawData
+          .map((item: BackendEmotion) => ({
+            label: item.label,
+            value: item.count,
+            color: EMOTION_CONFIG[item.label]?.color || "#EEEEEE",
+          }))
+          .filter((item: ChartData) => item.value > 0);
+
+        setEmotions(formattedData);
+      } catch (error) {
+        console.error("차트 데이터 로딩 에러:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchEmotions();
+  }, []);
+
+  if (loading) {
     return (
-        <View className="items-center justify-center mt-7">
-        <Text className="text-[20px] font-bold mb-3 text-[#4A5086]">
-            {currentMonth}월의 감정
-        </Text>
-        <Text className="text-[15px] text-gray-500 mb-6 text-center">
-            이번 달에 가장 많이 느낀 감정은{" "}
-            <Text className="text-[#7B7CFF]">
-            {dominantEmotion.label}
-            </Text>
-            이에요.
-        </Text>
-
-        <View className="items-center justify-center mt-5">
-            <Svg width={SIZE} height={SIZE}>
-            <G>
-                {EMOTIONS.map((emotion, index) => {
-                const angle = (emotion.value / total) * 360;
-                const path = describeArc(currentAngle, currentAngle + angle);
-                currentAngle += angle;
-
-                return <Path key={index} d={path} fill={emotion.color} />;
-                })}
-
-                <Circle cx={CENTER} cy={CENTER} r={32} fill="white" />
-            </G>
-            </Svg>
-
-            <View className="absolute items-center justify-center">
-            <Text className="text-2xl">
-                {EMOTION_EMOJI[dominantEmotion.label]}
-            </Text>
-            </View>
-        </View>
-        </View>
+      <View className="items-center justify-center mt-7">
+        <ActivityIndicator size="large" color="#7B7CFF" />
+      </View>
     );
-    }
+  }
+
+  // 데이터가 아예 없거나 모든 감정 count가 0일 때
+  if (emotions.length === 0) {
+    return (
+      <View className="items-center justify-center mt-7">
+        <Text className="text-gray-400">이번 달 기록된 감정이 없습니다.</Text>
+      </View>
+    );
+  }
+
+  const dominantEmotion = emotions.reduce((prev, current) =>
+    current.value > prev.value ? current : prev
+  );
+
+  const total = emotions.reduce((s, e) => s + e.value, 0);
+  let currentAngle = 0;
+
+  return (
+    <View className="items-center justify-center mt-7">
+      <Text className="text-[20px] font-bold mb-3 text-[#4A5086]">
+        {currentMonth}월의 감정
+      </Text>
+      <Text className="text-[15px] text-gray-500 mb-6 text-center">
+        이번 달에 가장 많이 느낀 감정은{" "}
+        <Text className="text-[#7B7CFF]">{dominantEmotion.label}</Text>
+        이에요.
+      </Text>
+
+      <View className="items-center justify-center mt-5">
+        <Svg width={SIZE} height={SIZE}>
+          <G>
+            {emotions.map((emotion, index) => {
+              const angle = (emotion.value / total) * 360;
+              const path = describeArc(currentAngle, currentAngle + angle);
+              currentAngle += angle;
+              return <Path key={index} d={path} fill={emotion.color} />;
+            })}
+            <Circle cx={CENTER} cy={CENTER} r={32} fill="white" />
+          </G>
+        </Svg>
+
+        <View className="absolute items-center justify-center">
+          <Text className="text-2xl">
+            {EMOTION_CONFIG[dominantEmotion.label]?.emoji || "😶"}
+          </Text>
+        </View>
+      </View>
+    </View>
+  );
+}
