@@ -19,7 +19,7 @@ import api from "@/src/api/api";
 import AlarmModal from "@/src/components/ui/AlarmModal";
 import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
 import { getBubbleImage } from "@/src/constants/bubble";
-import { getPlanetDesign } from "@/src/constants/planet";
+import { getPlanetDesign } from "@/src/constants/planet_blur";
 import { RootStackParamList } from "../../navigation/types";
 import FriendShareSheet from "@/src/components/ui/FriendShareSheet";
 
@@ -28,7 +28,7 @@ type Friend = { id: number | string; name: string; avatarUri?: string | null };
 type Props = NativeStackScreenProps<RootStackParamList, "PlanetDetail">;
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const PLANET_IMG_HEIGHT = 180;
+const PLANET_IMG_HEIGHT = 200;
 
 /** 구슬 목록을 5개 단위로 끊어서 행(row) 배열로 변환 */
 const chunkArray = (arr: any[], size: number) =>
