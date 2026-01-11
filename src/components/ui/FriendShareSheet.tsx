@@ -34,6 +34,7 @@ type Props = {
   confirmText?: string;
 
   loading?: boolean; // 친구목록 로딩 표시
+  disabledFriendIds?: Array<number | string>; // 이미 보낸 친구들
 };
 
 const SCREEN_H_FOR_ANIM = 800;
@@ -56,12 +57,18 @@ export default function FriendShareSheet({
   subtitle = "함께 기억할 친구를 선택해주세요.",
   confirmText = "보내기",
   loading = false,
+  disabledFriendIds = [],
 }: Props) {
   const insets = useSafeAreaInsets();
 
   // 시트 높이/애니메이션
   const sheetH = Math.min(560, Math.floor(SCREEN_H_FOR_ANIM * 0.68));
   const translateY = useRef(new Animated.Value(sheetH)).current;
+
+  const disabledSet = useMemo(
+    () => new Set((disabledFriendIds ?? []).map(String)),
+    [disabledFriendIds]
+  );
 
   const openAnim = useCallback(() => {
     Animated.timing(translateY, {
@@ -165,16 +172,19 @@ export default function FriendShareSheet({
                   style={{ columnGap: GAP_X, rowGap: 18 }}
                 >
                   {friends.map((f) => {
-                    const isOn = selectedFriendIds.some(
-                      (id) => String(id) === String(f.id)
-                    );
+                    const isDisabled = disabledSet.has(String(f.id));
+                    const isOn = selectedFriendIds.some((id) => String(id) === String(f.id));
 
                     return (
                       <TouchableOpacity
                         key={String(f.id)}
-                        onPress={() => onToggleFriend(f.id)}
+                        onPress={() => {
+                          if (isDisabled) return; // 이미 보낸 친구면 선택 불가
+                          onToggleFriend(f.id);
+                        }}
                         activeOpacity={0.8}
-                        style={{ width: ITEM_W, alignItems: "center" }}
+                        disabled={isDisabled}
+                        style={{ width: ITEM_W, alignItems: "center", opacity: isDisabled ? 0.25 : 1 }}
                       >
                         {/* 아이콘 + 이름을 "같은 박스" 안에 넣기 */}
                         <View
