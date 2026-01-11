@@ -10,7 +10,7 @@ import { getFriendList, getFriendRequests, acceptFriendRequest, denyFriendReques
 
 const ADD = require("@/src/assets/img/add_friend.png");
 const BACK = require("@/src/assets/img/go_back.png");
-const PROFILE = require("@/src/assets/img/friend_profile.png");
+const PROFILE = require("@/src/assets/img/noneprofile.png");
 const MARBLE = require("@/src/assets/img/friend_marble.png");
 
 type TabKey = "friends" | "requests";

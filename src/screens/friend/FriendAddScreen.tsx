@@ -15,7 +15,7 @@ import { useNavigation } from "@react-navigation/native";
 import { searchFriendById, sendFriendRequest } from "@/src/api/friend";
 
 const BACK = require("@/src/assets/img/go_back.png");
-const PROFILE = require("@/src/assets/img/friend_profile.png");
+const PROFILE = require("@/src/assets/img/noneprofile.png");
 
 export default function FriendAddScreen() {
     const insets = useSafeAreaInsets();

@@ -6,14 +6,12 @@ import type { RootStackParamList } from "@/src/navigation/types";
 import { deleteFriend } from "@/src/api/friend";
 import { getFriendSharedMemories } from "@/src/api/friend";
 import MemoCard from "@/src/components/memo";
+import { getBubbleImage } from "@/src/constants/bubble";
 
 const BACK = require("@/src/assets/img/go_back.png");
 const LOGO = require("@/src/assets/img/logo_purple.png");
 const TRASH = require("@/src/assets/img/trash.png");
-const PROFILE = require("@/src/assets/img/friend_profile.png");
-
-// 구슬 이미지 + 슬롯 설정
-const MARBLE = require("@/src/assets/img/marbleAngry.png");
+const PROFILE = require("@/src/assets/img/noneprofile.png");
 
 type RouteT = RouteProp<RootStackParamList, "FriendDetailScreen">;
 
@@ -389,6 +387,7 @@ export default function FriendDetailScreen() {
                 created_at={selected.created_at}
                 photo_url={selected.photo_url}
                 className="rounded-[18px] overflow-hidden"
+                hideActions
               />
             )}
           </Pressable>
@@ -437,7 +436,7 @@ function MarbleSlots({
               onPress={() => onPressBead(b)}
             >
               <Image
-                source={MARBLE}
+                source={getBubbleImage(b.emotion)}
                 style={{ width: 46, height: 46 }}
                 resizeMode="contain"
               />

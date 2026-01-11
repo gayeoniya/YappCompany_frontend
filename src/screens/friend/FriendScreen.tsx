@@ -6,6 +6,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "@/src/navigation/types";
 import MemoCard from "@/src/components/memo";
 import { getSharedMemories } from "@/src/api/friend";
+import { getBubbleImage } from "@/src/constants/bubble";
 
 const FRIEND = require("@/src/assets/img/friendIcon.png");
 const BEAD = require("@/src/assets/img/marbleAngry.png");
@@ -31,7 +32,13 @@ function BeadStorage({ beads, onPressBead }: { beads: Bead[]; onPressBead: (bead
             onPress={() => onPressBead(bead)}
             className="mr-[11px]"
           >
-            <Image source={BEAD} style={{ width: 55, height: 55 }} resizeMode="contain" />
+
+            <Image
+              source={getBubbleImage(bead.emotion)}
+              style={{ width: 55, height: 55 }}
+              resizeMode="contain"
+            />
+
           </TouchableOpacity>
         ))}
       </View>
@@ -149,45 +156,83 @@ export default function FriendScreen() {
 
         {/* Memo Modal */}
         <Modal visible={open} transparent onRequestClose={close}>
-          <Pressable 
+          <Pressable
             onPress={close}
             style={{
               flex: 1,
               backgroundColor: "rgba(0,0,0,0.35)",
               alignItems: "center",
               justifyContent: "center",
-              paddingHorizontal: 18
+              paddingHorizontal: 18,
             }}
           >
-            <Pressable onPress={()=>{}} style={{ width: "100%", maxWidth: 360 }}>
-              {/* 닫기 버튼 */}
-              <View style={{ alignItems: "flex-end", marginBottom: 8 }}>
-                <TouchableOpacity onPress={close} activeOpacity={0.8}>
-                  <Text style={{ fontSize: 22, color: "white" }}>✕</Text>
+            {/* 바깥 클릭 방지 */}
+            <Pressable
+              onPress={() => {}}
+              style={{
+                width: "100%",
+                maxWidth: 360,
+              }}
+            >
+              {/* 카드 래퍼 */}
+              <View
+                style={{
+                  borderRadius: 18,
+                  overflow: "hidden",
+                  position: "relative",
+                }}
+              >
+                {/* Memo Card */}
+                {selected && (
+                  <MemoCard
+                    emotion={selected.emotion}
+                    content={selected.content}
+                    created_at={selected.created_at}
+                    photo_url={selected.photo_url}
+                    className="rounded-[18px] overflow-hidden"
+                    hideActions 
+                  />
+                )}
+
+                {/* X 버튼 */}
+                <TouchableOpacity
+                  onPress={close}
+                  activeOpacity={0.8}
+                  style={{
+                    position: "absolute",
+                    top: 14,
+                    right: 14,
+                    zIndex: 50,
+                    width: 34,
+                    height: 34,
+                    borderRadius: 17,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Text style={{ fontSize: 28, color: "#252831" }}>✕</Text>
                 </TouchableOpacity>
+
+                {/* FROM */}
+                {selected?.fromName ? (
+                  <View
+                    style={{
+                      position: "absolute",
+                      right: 23,
+                      bottom: 18,
+                      zIndex: 50,
+                    }}
+                  >
+                    <Text style={{ fontSize: 15, fontWeight: "600", color: "#000000" }}>
+                      FROM. {selected.fromName}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
-
-              {/* Memo Card */}
-              {selected && (
-                <MemoCard
-                  emotion={selected.emotion}
-                  content={selected.content}
-                  created_at={selected.created_at}
-                  photo_url={selected.photo_url}
-                  className="rounded-[18px] overflow-hidden"
-                />
-              )}
-
-              {selected && (
-                <View style={{ marginTop: 10, alignItems: "flex-end" }}>
-                  <Text style={{ color: "white", fontWeight: "700" }}>
-                    FROM. {selected.fromName}
-                  </Text>
-                </View>
-              )}
             </Pressable>
           </Pressable>
         </Modal>
+
       </ImageBackground>
     </View>
     
