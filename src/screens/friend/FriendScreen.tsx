@@ -178,13 +178,13 @@ export default function FriendScreen() {
                 />
               )}
 
-              {/* {selected && (
+              {selected && (
                 <View style={{ marginTop: 10, alignItems: "flex-end" }}>
                   <Text style={{ color: "white", fontWeight: "700" }}>
                     FROM. {selected.fromName}
                   </Text>
                 </View>
-              )} */}
+              )}
             </Pressable>
           </Pressable>
         </Modal>

@@ -4,6 +4,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import type { RootStackParamList } from "@/src/navigation/types";
 import { deleteFriend } from "@/src/api/friend";
+import { getFriendSharedMemories } from "@/src/api/friend";
+import MemoCard from "@/src/components/memo";
 
 const BACK = require("@/src/assets/img/go_back.png");
 const LOGO = require("@/src/assets/img/logo_purple.png");
@@ -12,14 +14,30 @@ const PROFILE = require("@/src/assets/img/friend_profile.png");
 
 // 구슬 이미지 + 슬롯 설정
 const MARBLE = require("@/src/assets/img/marbleAngry.png");
-const MARBLE_ROWS = 4;
-const MARBLES_PER_ROW = 5;
 
 type RouteT = RouteProp<RootStackParamList, "FriendDetailScreen">;
 
 type MemoryMarble = {
   id: number;
   title: string;
+};
+
+type SharedMemory = {
+  id: number;
+  sender_ID: string;
+  emotion: number;
+  content: string;
+  created_at: string;
+  photo_url: string;
+  shared_at: string;
+};
+
+type Bead = {
+  id: number;
+  emotion: number;
+  content: string;
+  created_at: string;
+  photo_url?: string;
 };
 
 export default function FriendDetailScreen() {
@@ -45,29 +63,39 @@ export default function FriendDetailScreen() {
 
   const [memories, setMemories] = useState<MemoryMarble[]>([]);
 
+  const [beads, setBeads] = useState<Bead[]>([]);
+  const [beadLoading, setBeadLoading] = useState(false);
+
+  const [open, setOpen] = useState(false);
+  const [selected, setSelected] = useState<Bead | null>(null);
+
   useEffect(() => {
-    setMemories(
-      Array.from({ length: 12 }).map((_, i) => ({
-        id: i + 1,
-        title: "",
-      }))
-    );
-  }, [friendId]);
+    const load = async () => {
+      if (!userId) return; // friend_id에 넣을 값 (지금 params의 userId가 친구의 user_ID임)
+      try {
+        setBeadLoading(true);
+        const list: SharedMemory[] = await getFriendSharedMemories(userId);
 
-  const marbleCountsByRow = useMemo(() => {
-    const total = memories.length;
-    const counts: number[] = [];
-    for (let r = 0; r < MARBLE_ROWS; r++) {
-      const remaining = total - r * MARBLES_PER_ROW;
-      counts.push(Math.max(0, Math.min(MARBLES_PER_ROW, remaining)));
-    }
-    return counts;
-  }, [memories.length]);
+        setBeads(
+          list.map((x) => ({
+            id: x.id,
+            emotion: Number(x.emotion) || 0,
+            content: x.content ?? "",
+            created_at: x.created_at,
+            photo_url: x.photo_url ? x.photo_url : undefined,
+          }))
+        );
+      } catch (e) {
+        console.log("friend_shared 불러오기 실패:", e);
+        setBeads([]);
+      } finally {
+        setBeadLoading(false);
+      }
+    };
 
-  const onPressTrash = () => setDeleteOpen(true);
-  const onCancelDelete = () => {
-    if (!deleting) setDeleteOpen(false);
-  };
+    load();
+  }, [userId]);
+
 
   const onConfirmDelete = async () => {
     if (!userId || deleting) {
@@ -103,6 +131,11 @@ export default function FriendDetailScreen() {
     } finally {
       setDeleting(false);
     }
+  };
+
+  const onPressTrash = () => setDeleteOpen(true);
+    const onCancelDelete = () => {
+      if (!deleting) setDeleteOpen(false);
   };
 
 
@@ -208,17 +241,48 @@ export default function FriendDetailScreen() {
           {friendName} 님과 나의 추억
         </Text>
 
-        <View
-          style={{
-            backgroundColor: "#E6E9F0",
-            borderRadius: 15,
-            padding: 16,
-            gap: 14,
-          }}
-        >
-          <MarbleSlots counts={marbleCountsByRow} />
-        </View>
+        {beads.length === 0 ? (
+          // 비어 있을 때
+          <View
+            style={{
+              backgroundColor: "#F3F4F6",
+              borderRadius: 15,
+              paddingVertical: 36,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <Text
+              style={{
+                fontSize: 14,
+                fontWeight: "700",
+                color: "#9CA3AF",
+              }}
+            >
+              친구가 공유한 기억 구슬이 없어요
+            </Text>
+          </View>
+        ) : (
+          // 구슬 있을 때
+          <View
+            style={{
+              backgroundColor: "#E6E9F0",
+              borderRadius: 15,
+              padding: 16,
+              gap: 14
+            }}
+          >
+            <MarbleSlots
+              beads={beads}
+              onPressBead={(b) => {
+                setSelected(b);
+                setOpen(true);
+              }}
+            />
+          </View>
+        )}
       </View>
+
 
       {/* 삭제 알림창 */}
       <Modal visible={deleteOpen} transparent animationType="fade" onRequestClose={onCancelDelete}>
@@ -290,36 +354,98 @@ export default function FriendDetailScreen() {
           </Pressable>
         </Pressable>
       </Modal>
+      
+      {/* Memo Card */}
+      <Modal visible={open} transparent onRequestClose={() => setOpen(false)}>
+        <Pressable
+          onPress={() => setOpen(false)}
+          style={{
+            flex: 1,
+            backgroundColor: "rgba(0,0,0,0.35)",
+            alignItems: "center",
+            justifyContent: "center",
+            paddingHorizontal: 18,
+          }}
+        >
+          <Pressable onPress={() => {}} style={{ width: "100%", maxWidth: 360 }}>
+            {/* 닫기 */}
+            <View style={{ alignItems: "flex-end", marginBottom: 8 }}>
+              <TouchableOpacity
+                onPress={() => {
+                  setOpen(false);
+                  setSelected(null);
+                }}
+                activeOpacity={0.8}
+              >
+                <Text style={{ fontSize: 22, color: "white" }}>✕</Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* 카드 */}
+            {selected && (
+              <MemoCard
+                emotion={selected.emotion}
+                content={selected.content}
+                created_at={selected.created_at}
+                photo_url={selected.photo_url}
+                className="rounded-[18px] overflow-hidden"
+              />
+            )}
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
 
-function MarbleSlots({ counts }: { counts: number[] }) {
+function MarbleSlots({
+  beads,
+  onPressBead,
+}: {
+  beads: Bead[];
+  onPressBead: (b: Bead) => void;
+}) {
+  // 5개 기준 슬라이싱
+  const rows = useMemo(() => {
+    const out: Bead[][] = [];
+    for (let i = 0; i < beads.length; i += 5) {
+      out.push(beads.slice(i, i + 5));
+    }
+    return out;
+  }, [beads]);
+
   return (
     <>
-      {Array.from({ length: MARBLE_ROWS }).map((_, rowIdx) => {
-        const count = counts[rowIdx] ?? 0;
-
-        return (
-          <View
-            key={rowIdx}
-            style={{
-              width: 296,
-              height: 61,
-              backgroundColor: "white",
-              borderRadius: 30.5,
-              paddingHorizontal: 16,
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 12,
-            }}
-          >
-            {Array.from({ length: count }).map((__, i) => (
-              <Image key={`${rowIdx}-${i}`} source={MARBLE} style={{ width: 46, height: 46 }} resizeMode="contain" />
-            ))}
-          </View>
-        );
-      })}
+      {rows.map((row, rowIdx) => (
+        <View
+          key={rowIdx}
+          style={{
+            width: 296,
+            height: 61,
+            backgroundColor: "white",
+            borderRadius: 30.5,
+            paddingHorizontal: 16,
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between"
+          }}
+        >
+          {row.map((b) => (
+            <TouchableOpacity
+              key={b.id}
+              activeOpacity={0.85}
+              onPress={() => onPressBead(b)}
+            >
+              <Image
+                source={MARBLE}
+                style={{ width: 46, height: 46 }}
+                resizeMode="contain"
+              />
+            </TouchableOpacity>
+          ))}
+        </View>
+      ))}
     </>
   );
 }
+
