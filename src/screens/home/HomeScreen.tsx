@@ -327,7 +327,11 @@ export default function HomeScreen() {
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-white">
       <CustomHeader
-        left={<BellIcon />}
+        left={
+          <View style={{ marginLeft: 3}}>
+            <BellIcon />
+          </View>
+        }
         onLeftPress={() => navigation.navigate("Alarm")}
         title={<LogoIcon size={75} />}
         right={<PlusPlanetIcon />}
