@@ -494,7 +494,6 @@ export default function HomeScreen() {
         isVisible={pendingAction === "SELECT_PLANET_REQUIRED"}
         onClose={() => {
           setPendingAction(null);
-          setTargetDiaryId(null);
         }}
         onConfirm={() => {
           setPendingAction(null);
@@ -564,24 +563,20 @@ export default function HomeScreen() {
         onSubmit={async (ids) => {
           if (!targetDiaryId) return;
 
-          // 1. 아무것도 선택하지 않은 경우
-          if (ids.length === 0) {
-            setPlanetSheetVisible(false);
-            setPendingAction("SELECT_PLANET_REQUIRED");
-            return;
-          }
+          const newIds = ids.filter((id) => !initialPlanetIds.includes(id));
 
-          // 2. 이미 포함된 행성이 있는 경우 (Alert 대신 상태 변경)
-          const alreadyAdded = ids.some((id) => initialPlanetIds.includes(id));
-          if (alreadyAdded) {
-            setPlanetSheetVisible(false);
-            setPendingAction("ALREADY_ADDED_PLANET");
-            return;
-          }
-
-          setPendingPlanets(ids);
           setPlanetSheetVisible(false);
-          setPendingAction("SEND_TO_PLANETS");
+
+          // 1) 새로 선택한 게 0개면 = 아무것도 새로 추가 안 한 것
+          requestAnimationFrame(() => {
+            if (newIds.length === 0) {
+              setPendingAction("SELECT_PLANET_REQUIRED");
+              return;
+            }
+
+            setPendingPlanets(newIds);
+            setPendingAction("SEND_TO_PLANETS");
+          });
         }}
       />
 
