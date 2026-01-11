@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -31,6 +32,7 @@ import { getBubbleImage } from "@/src/constants/bubble";
 import { getPlanetDesign } from "@/src/constants/planet_blur";
 import { RootStackParamList } from "@/src/navigation/types";
 import FriendShareSheet from "@/src/components/ui/FriendShareSheet";
+import { LinearGradient } from "expo-linear-gradient";
 
 type Friend = { id: number | string; name: string; avatarUri?: string | null };
 
@@ -446,44 +448,83 @@ export default function HomeScreen() {
         >
           오늘의 기억 구슬들
         </Text>
-        <BubbleBox className="bg-[#E9E9FA] overflow-hidden min-h-[81px]">
+
+        <BubbleBox
+          className="bg-[#E9E9FA] overflow-hidden min-h-[81px]"
+          style={{ position: "relative" }}
+        >
           {isLoading ? (
             <ActivityIndicator color="#A29AE8" style={{ marginTop: 10 }} />
           ) : (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{
-                flexDirection: "row",
-                alignItems: "center",
-                paddingHorizontal: 15,
-                paddingVertical: 10,
-              }}
-            >
-              {diaries.length > 0 ? (
-                diaries.map((item) => (
-                  <TouchableOpacity
-                    key={item.id}
-                    onPress={() => {
-                      setSelectedDiary(item);
-                      setDiaryModalOpen(true);
-                    }}
-                    activeOpacity={0.7}
-                    style={{ marginRight: 12 }}
-                  >
-                    <Image
-                      source={getBubbleImage(item.emotion)}
-                      style={{ width: 55, height: 55 }}
-                      resizeMode="contain"
-                    />
-                  </TouchableOpacity>
-                ))
-              ) : (
-                <Text className="text-gray-400 ml-2">
-                  오늘의 구슬이 없습니다.
-                </Text>
-              )}
-            </ScrollView>
+            <>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  paddingHorizontal: 15,
+                  paddingVertical: 10,
+                }}
+              >
+                {diaries.length > 0 ? (
+                  diaries.map((item) => (
+                    <TouchableOpacity
+                      key={String(item.id)}
+                      onPress={() => {
+                        setSelectedDiary(item);
+                        setDiaryModalOpen(true);
+                      }}
+                      activeOpacity={0.7}
+                      style={{ marginRight: 12 }}
+                    >
+                      <Image
+                        source={getBubbleImage(item.emotion)}
+                        style={{ width: 55, height: 55 }}
+                        resizeMode="contain"
+                      />
+                    </TouchableOpacity>
+                  ))
+                ) : (
+                  <Text className="text-gray-400 ml-2">오늘의 구슬이 없습니다.</Text>
+                )}
+              </ScrollView>
+              <View
+                pointerEvents="none"
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: 28,
+                }}
+              >
+                <LinearGradient
+                  colors={["#E9E9FA", "rgba(233,233,250,0)"]}
+                  start={{ x: 0, y: 0.5 }}
+                  end={{ x: 1, y: 0.5 }}
+                  style={{ flex: 1 }}
+                />
+              </View>
+
+              <View
+                pointerEvents="none"
+                style={{
+                  position: "absolute",
+                  right: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: 28,
+                }}
+              >
+                <LinearGradient
+                  colors={["rgba(233,233,250,0)", "#E9E9FA"]}
+                  start={{ x: 0, y: 0.5 }}
+                  end={{ x: 1, y: 0.5 }}
+                  style={{ flex: 1 }}
+                />
+              </View>
+            </>
           )}
         </BubbleBox>
       </View>
