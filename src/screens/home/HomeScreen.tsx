@@ -430,7 +430,7 @@ export default function HomeScreen() {
         >
           오늘의 기억 구슬들
         </Text>
-        <BubbleBox className="bg-[#E9E9FA] overflow-hidden min-h-[75px]">
+        <BubbleBox className="bg-[#E9E9FA] overflow-hidden min-h-[81px]">
           {isLoading ? (
             <ActivityIndicator color="#A29AE8" style={{ marginTop: 10 }} />
           ) : (
