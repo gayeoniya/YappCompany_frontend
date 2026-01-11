@@ -51,6 +51,12 @@ const PLANET_SIZE = SCREEN_WIDTH * 0.65;
 const CORE_PLANET_ID = -1;
 const CORE_NAME = "핵심 기억";
 
+const BOX_H = 81;
+const R = BOX_H / 2;
+
+const EDGE_W = 30;
+const MID_ALPHA = 0.32;
+
 const CORE_PLANET = {
   id: CORE_PLANET_ID,
   name: CORE_NAME,
@@ -451,7 +457,7 @@ export default function HomeScreen() {
 
         <BubbleBox
           className="bg-[#E9E9FA] overflow-hidden min-h-[81px]"
-          style={{ position: "relative" }}
+          style={{ position: "relative", paddingVertical: 2  }}
         >
           {isLoading ? (
             <ActivityIndicator color="#A29AE8" style={{ marginTop: 10 }} />
@@ -489,6 +495,7 @@ export default function HomeScreen() {
                   <Text className="text-gray-400 ml-2">오늘의 구슬이 없습니다.</Text>
                 )}
               </ScrollView>
+              {/* 왼쪽 */}
               <View
                 pointerEvents="none"
                 style={{
@@ -496,17 +503,26 @@ export default function HomeScreen() {
                   left: 0,
                   top: 0,
                   bottom: 0,
-                  width: 28,
+                  width: EDGE_W,
+
+                  borderTopLeftRadius: R,
+                  borderBottomLeftRadius: R,
+                  overflow: "hidden",
                 }}
               >
                 <LinearGradient
-                  colors={["#E9E9FA", "rgba(233,233,250,0)"]}
+                  colors={[
+                    `rgba(226,226,246,0.95)`,
+                    `rgba(226,226,246,${MID_ALPHA})`,
+                    `rgba(226,226,246,0)`,
+                  ]}
                   start={{ x: 0, y: 0.5 }}
                   end={{ x: 1, y: 0.5 }}
                   style={{ flex: 1 }}
                 />
               </View>
 
+              {/* 오른쪽 */}
               <View
                 pointerEvents="none"
                 style={{
@@ -514,13 +530,21 @@ export default function HomeScreen() {
                   right: 0,
                   top: 0,
                   bottom: 0,
-                  width: 28,
+                  width: EDGE_W,
+
+                  borderTopRightRadius: R,
+                  borderBottomRightRadius: R,
+                  overflow: "hidden",
                 }}
               >
                 <LinearGradient
-                  colors={["rgba(233,233,250,0)", "#E9E9FA"]}
-                  start={{ x: 0, y: 0.5 }}
-                  end={{ x: 1, y: 0.5 }}
+                  colors={[
+                    `rgba(226,226,246,0.95)`,
+                    `rgba(226,226,246,${MID_ALPHA})`,
+                    `rgba(226,226,246,0)`,
+                  ]}
+                  start={{ x: 1, y: 0.5 }}
+                  end={{ x: 0, y: 0.5 }}
                   style={{ flex: 1 }}
                 />
               </View>
