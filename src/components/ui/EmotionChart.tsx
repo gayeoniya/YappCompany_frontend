@@ -3,7 +3,6 @@ import { View, Text, ActivityIndicator } from "react-native";
 import Svg, { G, Path, Circle } from "react-native-svg";
 import * as SecureStore from "expo-secure-store"; // AsyncStorage 대신 이걸 사용해야 합니다.
 
-// 감정 데이터 타입
 type BackendEmotion = {
   label: string;
   count: number;
@@ -15,7 +14,6 @@ type ChartData = {
   color: string;
 };
 
-// 감정 설정 (요청하신 7개 감정)
 const EMOTION_CONFIG: Record<string, { color: string; emoji: string }> = {
   기쁨: { color: "#FFF6A5", emoji: "😊" },
   슬픔: { color: "#CFE0FF", emoji: "😢" },
@@ -30,7 +28,6 @@ const SIZE = 220;
 const RADIUS = SIZE / 2;
 const CENTER = SIZE / 2;
 
-// SVG 좌표 계산 함수
 function polarToCartesian(cx: number, cy: number, r: number, angle: number) {
   const rad = ((angle - 90) * Math.PI) / 180;
   return {
@@ -62,7 +59,6 @@ export default function EmotionPieChart() {
       try {
         setLoading(true);
 
-        // 1. AuthContext에서 사용하는 키 이름 "accessToken"으로 가져오기
         const token = await SecureStore.getItemAsync("accessToken");
 
         if (!token) {
@@ -71,7 +67,6 @@ export default function EmotionPieChart() {
           return;
         }
 
-        // 2. 백엔드 API 호출
         const response = await fetch(
           "http://43.201.98.107:8000/memory/emotionStatics",
           {
@@ -86,7 +81,6 @@ export default function EmotionPieChart() {
         const json = await response.json();
         console.log("받은 데이터:", json);
 
-        // 응답이 배열인지 확인 (사진 데이터 기반)
         const rawData = Array.isArray(json) ? json : json.data || [];
 
         const formattedData = rawData
@@ -116,7 +110,6 @@ export default function EmotionPieChart() {
     );
   }
 
-  // 데이터가 아예 없거나 모든 감정 count가 0일 때
   if (emotions.length === 0) {
     return (
       <View className="items-center justify-center mt-7">
