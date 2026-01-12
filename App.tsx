@@ -65,7 +65,14 @@ function RootStack() {
             />
 
             {/* 홈스크린 알림 / 행성 내용 / 행성추가 모달 */}
-            <Stack.Screen name="Alarm" component={AlarmScreen} />
+            <Stack.Screen 
+              name="Alarm" 
+              component={AlarmScreen}
+              options={{
+                presentation: 'card',
+                animation: 'slide_from_left',
+              }}
+            />
             <Stack.Screen name="PlanetDetail" component={PlanetDetailScreen} />
             <Stack.Screen
               name="PlanetAddModal"
