@@ -42,7 +42,6 @@ type Props = NativeStackScreenProps<RootStackParamList, "Main">;
 
 type PendingAction =
   | "DELETE_MEMORY"
-  | "SEND_TO_PLANETS"
   | "SELECT_PLANET_REQUIRED"
   | "ALREADY_ADDED_PLANET"
   | null;
@@ -92,6 +91,8 @@ export default function HomeScreen() {
   const [planets, setPlanets] = useState<any[]>([CORE_PLANET]);
   const [diaries, setDiaries] = useState<DiaryData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [lastSelectedPlanetNames, setLastSelectedPlanetNames] =
+    useState<string>("");
 
   const [diaryModalOpen, setDiaryModalOpen] = useState(false);
   const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
@@ -112,11 +113,15 @@ export default function HomeScreen() {
   const [shareSubmitting, setShareSubmitting] = useState(false);
   const [shareSuccessOpen, setShareSuccessOpen] = useState(false);
 
+  // 행성 전송 성공 모달 상태 추가
+  const [planetAddSuccessOpen, setPlanetAddSuccessOpen] = useState(false);
+
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
   const [pendingDiary, setPendingDiary] = useState<DiaryData | null>(null);
-  const [pendingPlanets, setPendingPlanets] = useState<number[]>([]);
 
-  const [disabledFriendIds, setDisabledFriendIds] = useState<(number | string)[]>([]);
+  const [disabledFriendIds, setDisabledFriendIds] = useState<
+    (number | string)[]
+  >([]);
 
   const floatAnim = useRef(new Animated.Value(-1)).current;
 
@@ -267,7 +272,7 @@ export default function HomeScreen() {
     setTargetDiaryId(diaryId);
     setSelectedFriendIds([]);
 
-    await Promise.all([fetchFriends(), fetchFriendsSended(diaryId)]); // 같이
+    await Promise.all([fetchFriends(), fetchFriendsSended(diaryId)]);
     requestAnimationFrame(() => setShareSheetOpen(true));
   };
 
@@ -355,7 +360,7 @@ export default function HomeScreen() {
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-white">
       <CustomHeader
         left={
-          <View style={{ marginLeft: 3}}>
+          <View style={{ marginLeft: 3 }}>
             <BellIcon />
           </View>
         }
@@ -414,10 +419,10 @@ export default function HomeScreen() {
                         })
                       }
                     >
-                    <Animated.View
-                      renderToHardwareTextureAndroid
-                      shouldRasterizeIOS
-                      style={{
+                      <Animated.View
+                        renderToHardwareTextureAndroid
+                        shouldRasterizeIOS
+                        style={{
                           transform: [
                             {
                               translateY: floatAnim.interpolate({
@@ -430,12 +435,13 @@ export default function HomeScreen() {
                       >
                         <View style={{ overflow: "hidden" }}>
                           <Image
-                          resizeMode="contain"
-                          source={item.design.source}
-                          style={{
-                            width: PLANET_SIZE * (item.design.sizeScale || 1),
-                            height: PLANET_SIZE * (item.design.sizeScale || 1),
-                          }}
+                            resizeMode="contain"
+                            source={item.design.source}
+                            style={{
+                              width: PLANET_SIZE * (item.design.sizeScale || 1),
+                              height:
+                                PLANET_SIZE * (item.design.sizeScale || 1),
+                            }}
                           />
                         </View>
                       </Animated.View>
@@ -505,7 +511,7 @@ export default function HomeScreen() {
 
         <BubbleBox
           className="bg-[#E9E9FA] overflow-hidden min-h-[81px]"
-          style={{ position: "relative", paddingVertical: 2  }}
+          style={{ position: "relative", paddingVertical: 2 }}
         >
           {isLoading ? (
             <ActivityIndicator color="#A29AE8" style={{ marginTop: 10 }} />
@@ -540,10 +546,12 @@ export default function HomeScreen() {
                     </TouchableOpacity>
                   ))
                 ) : (
-                  <Text className="text-gray-400 ml-2">오늘의 구슬이 없습니다.</Text>
+                  <Text className="text-gray-400 ml-2">
+                    오늘의 구슬이 없습니다.
+                  </Text>
                 )}
               </ScrollView>
-              {/* 왼쪽 */}
+              {/* 왼쪽 그래디언트 */}
               <View
                 pointerEvents="none"
                 style={{
@@ -552,7 +560,6 @@ export default function HomeScreen() {
                   top: 0,
                   bottom: 0,
                   width: EDGE_W,
-
                   borderTopLeftRadius: R,
                   borderBottomLeftRadius: R,
                   overflow: "hidden",
@@ -570,7 +577,7 @@ export default function HomeScreen() {
                 />
               </View>
 
-              {/* 오른쪽 */}
+              {/* 오른쪽 그래디언트 */}
               <View
                 pointerEvents="none"
                 style={{
@@ -579,7 +586,6 @@ export default function HomeScreen() {
                   top: 0,
                   bottom: 0,
                   width: EDGE_W,
-
                   borderTopRightRadius: R,
                   borderBottomRightRadius: R,
                   overflow: "hidden",
@@ -621,9 +627,7 @@ export default function HomeScreen() {
       {/* 1. 행성 미선택 알림 모달 */}
       <AlarmModal
         isVisible={pendingAction === "SELECT_PLANET_REQUIRED"}
-        onClose={() => {
-          setPendingAction(null);
-        }}
+        onClose={() => setPendingAction(null)}
         onConfirm={() => {
           setPendingAction(null);
           setPlanetSheetVisible(true);
@@ -634,7 +638,7 @@ export default function HomeScreen() {
         cancelText="취소"
       />
 
-      {/* 기억 삭제 모달 */}
+      {/* 2. 기억 삭제 모달 */}
       <AlarmModal
         isVisible={pendingAction === "DELETE_MEMORY"}
         onClose={closePendingModal}
@@ -651,36 +655,7 @@ export default function HomeScreen() {
         confirmText="삭제"
       />
 
-      {/* 행성 전송 확인 모달 */}
-      <AlarmModal
-        isVisible={pendingAction === "SEND_TO_PLANETS"}
-        onClose={() => {
-          setPendingAction(null);
-          setPendingPlanets([]);
-        }}
-        onConfirm={async () => {
-          if (!targetDiaryId) return;
-          await Promise.all(
-            pendingPlanets.map((pid) =>
-              api.post("/planet/addMemoryToPlanet", {
-                planet_id: pid,
-                memory_id: targetDiaryId,
-              })
-            )
-          );
-          setTargetDiaryId(null);
-          setPendingAction(null);
-        }}
-        title={
-          <Text>
-            기억을 <Text style={{ color: "#A29AE8" }}>선택한 행성</Text>으로
-            보낼까요?
-          </Text>
-        }
-        description="언제든지 다시 해제할 수 있어요."
-        confirmText="보내기"
-      />
-
+      {/* 3. 행성 선택 시트 */}
       <PlanetPickerSheet
         visible={planetSheetVisible}
         onClose={() => setPlanetSheetVisible(false)}
@@ -688,27 +663,54 @@ export default function HomeScreen() {
         disabledPlanetIds={initialPlanetIds}
         onTogglePlanet={togglePlanetSelect}
         title="기억 섬에 추가하기"
-        confirmText="선택"
+        confirmText="추가하기"
         onSubmit={async (ids) => {
           if (!targetDiaryId) return;
 
+          // 1. 새로 추가될 행성들 필터링
           const newIds = ids.filter((id) => !initialPlanetIds.includes(id));
 
-          setPlanetSheetVisible(false);
+          if (newIds.length === 0) {
+            setPlanetSheetVisible(false);
+            requestAnimationFrame(() =>
+              setPendingAction("SELECT_PLANET_REQUIRED")
+            );
+            return;
+          }
 
-          // 1) 새로 선택한 게 0개면 = 아무것도 새로 추가 안 한 것
-          requestAnimationFrame(() => {
-            if (newIds.length === 0) {
-              setPendingAction("SELECT_PLANET_REQUIRED");
-              return;
-            }
+          // 2. 선택된 행성들의 이름 찾기 (추가된 부분)
+          const selectedNames = planets
+            .filter((p) => newIds.includes(p.id))
+            .map((p) => p.name)
+            .join(", "); // 여러 개일 경우 "지구, 화성" 형태로 표시
 
-            setPendingPlanets(newIds);
-            setPendingAction("SEND_TO_PLANETS");
-          });
+          setLastSelectedPlanetNames(selectedNames);
+
+          try {
+            await Promise.all(
+              newIds.map((pid) =>
+                api.post("/planet/addMemoryToPlanet", {
+                  planet_id: pid,
+                  memory_id: targetDiaryId,
+                })
+              )
+            );
+
+            setPlanetSheetVisible(false);
+            setTargetDiaryId(null);
+            setSelectedPlanetIds([]);
+            setInitialPlanetIds([]);
+
+            // 완료 모달 띄우기
+            requestAnimationFrame(() => setPlanetAddSuccessOpen(true));
+          } catch (e) {
+            console.error(e);
+            Alert.alert("오류", "행성에 기억을 담지 못했습니다.");
+          }
         }}
       />
 
+      {/* 4. 친구 공유 시트 */}
       <FriendShareSheet
         visible={shareSheetOpen}
         onClose={() => setShareSheetOpen(false)}
@@ -724,6 +726,7 @@ export default function HomeScreen() {
         disabledFriendIds={disabledFriendIds}
       />
 
+      {/* 5. 친구 전송 완료 모달 */}
       <AlarmModal
         isVisible={shareSuccessOpen}
         onClose={() => setShareSuccessOpen(false)}
@@ -739,7 +742,25 @@ export default function HomeScreen() {
         confirmText="확인"
         hideCancel
       />
-      
+
+      {/* 6. 행성 전송 완료 모달 (새로 추가) */}
+      <AlarmModal
+        isVisible={planetAddSuccessOpen}
+        onClose={() => setPlanetAddSuccessOpen(false)}
+        onConfirm={() => setPlanetAddSuccessOpen(false)}
+        title={
+          <Text>
+            기억을{" "}
+            <Text style={{ color: "#A29AE8", fontWeight: "800" }}>
+              {lastSelectedPlanetNames}
+            </Text>
+            에 담았습니다!
+          </Text>
+        }
+        description="선택하신 행성 화면에서 확인할 수 있어요."
+        confirmText="확인"
+        hideCancel
+      />
     </SafeAreaView>
   );
 }

@@ -138,7 +138,7 @@ export default function FriendShareSheet({
       {/* 1. 배경 (Backdrop) */}
       <Pressable
         className="flex-1"
-        style={{ backgroundColor: "rgba(0,0,0,0.25)" }}
+        style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
         onPress={() => {
             // 배경 누르면 키보드 내리고 -> 모달 닫기
             Keyboard.dismiss();

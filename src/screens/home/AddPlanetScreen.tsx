@@ -235,7 +235,7 @@ export default function AddPlanetScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.6)" },
+  overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)" },
   modalContent: {
     backgroundColor: "white",
     borderTopLeftRadius: 40,
