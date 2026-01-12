@@ -1,5 +1,13 @@
 import React, { useMemo, useState, useEffect } from "react";
-import { View, Text, TouchableOpacity, Image, Modal, Pressable, Alert } from "react-native";
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  Image,
+  Modal,
+  Pressable,
+  Alert,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import type { RootStackParamList } from "@/src/navigation/types";
@@ -8,11 +16,11 @@ import { getFriendSharedMemories } from "@/src/api/friend";
 import MemoCard from "@/src/components/memo";
 import { getBubbleImage } from "@/src/constants/bubble";
 import CustomHeader from "@/src/components/ui/CustomHeader";
-import { LogoIcon } from "@/src/components/icons";
+import { LogoIcon, LeftArrowIcon, TrashIcon } from "@/src/components/icons";
 
-const BACK = require("@/src/assets/img/go_back.png");
+const BACK = LeftArrowIcon;
 const LOGO = require("@/src/assets/img/logo_purple.png");
-const TRASH = require("@/src/assets/img/trash.png");
+const TRASH = TrashIcon;
 const PROFILE = require("@/src/assets/img/noneprofile.png");
 
 type RouteT = RouteProp<RootStackParamList, "FriendDetailScreen">;
@@ -96,14 +104,13 @@ export default function FriendDetailScreen() {
     load();
   }, [userId]);
 
-
   const onConfirmDelete = async () => {
     if (!userId || deleting) {
       Alert.alert("오류", `userId 없음: ${String(userId)}`);
       return;
     }
 
-    setDeleteOpen(false);   // 먼저 닫아서 중복 클릭 방지
+    setDeleteOpen(false); // 먼저 닫아서 중복 클릭 방지
     setDeleting(true);
 
     try {
@@ -115,7 +122,11 @@ export default function FriendDetailScreen() {
 
       navigation.goBack();
     } catch (e: any) {
-      console.log("DELETE failed:", e?.response?.status, e?.response?.data ?? e);
+      console.log(
+        "DELETE failed:",
+        e?.response?.status,
+        e?.response?.data ?? e
+      );
 
       // 이미 삭제된 상태로 다시 눌렀을 때 404면 조용히 뒤로 가도 됨(선택)
       if (e?.response?.status === 404) {
@@ -134,19 +145,20 @@ export default function FriendDetailScreen() {
   };
 
   const onPressTrash = () => setDeleteOpen(true);
-    const onCancelDelete = () => {
-      if (!deleting) setDeleteOpen(false);
+  const onCancelDelete = () => {
+    if (!deleting) setDeleteOpen(false);
   };
-
 
   return (
     <View className="flex-1 bg-white" style={{ paddingTop: insets.top }}>
       {/* AppBar */}
       <CustomHeader
-        left={<Image source={BACK} style={{ width: 44, height: 39 }} resizeMode="contain" />}
+        left={<LeftArrowIcon size={31} color={"#4A5086"} />}
         onLeftPress={() => navigation.goBack()}
         title={<LogoIcon size={75} />}
-        right={<Image source={TRASH} style={{ width: 26, height: 26 }} resizeMode="contain" />}
+        right={
+          <TrashIcon size={26} color="#252831" />
+        }
         onRightPress={onPressTrash}
       />
       {/* Profile */}
@@ -158,7 +170,14 @@ export default function FriendDetailScreen() {
           paddingBottom: 21,
         }}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", paddingTop: 22, paddingLeft: 23 }}>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            paddingTop: 22,
+            paddingLeft: 23,
+          }}
+        >
           <View
             style={{
               width: 88,
@@ -168,7 +187,11 @@ export default function FriendDetailScreen() {
               backgroundColor: "white",
             }}
           >
-            <Image source={profileSrc} style={{ width: 88, height: 88 }} resizeMode="cover" />
+            <Image
+              source={profileSrc}
+              style={{ width: 88, height: 88 }}
+              resizeMode="cover"
+            />
           </View>
 
           <Text
@@ -224,7 +247,14 @@ export default function FriendDetailScreen() {
             }}
           />
 
-          <Text style={{ fontSize: 15, fontWeight: "700", color: "#6B7280", lineHeight: 18 }}>
+          <Text
+            style={{
+              fontSize: 15,
+              fontWeight: "700",
+              color: "#6B7280",
+              lineHeight: 18,
+            }}
+          >
             {introText}
           </Text>
         </View>
@@ -232,7 +262,14 @@ export default function FriendDetailScreen() {
 
       {/* Memories */}
       <View style={{ paddingHorizontal: 29, paddingTop: 31 }}>
-        <Text style={{ fontSize: 20, fontWeight: "800", color: "#252831", marginBottom: 13 }}>
+        <Text
+          style={{
+            fontSize: 20,
+            fontWeight: "800",
+            color: "#252831",
+            marginBottom: 13,
+          }}
+        >
           {friendName} 님과 나의 추억
         </Text>
 
@@ -264,7 +301,7 @@ export default function FriendDetailScreen() {
               backgroundColor: "#E6E9F0",
               borderRadius: 15,
               padding: 16,
-              gap: 14
+              gap: 14,
             }}
           >
             <MarbleSlots
@@ -278,9 +315,13 @@ export default function FriendDetailScreen() {
         )}
       </View>
 
-
       {/* 삭제 알림창 */}
-      <Modal visible={deleteOpen} transparent animationType="fade" onRequestClose={onCancelDelete}>
+      <Modal
+        visible={deleteOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={onCancelDelete}
+      >
         <Pressable
           onPress={onCancelDelete}
           style={{
@@ -303,12 +344,21 @@ export default function FriendDetailScreen() {
               paddingHorizontal: 17,
             }}
           >
-            <Text style={{ textAlign: "center", fontSize: 18, color: "#252831" }} className="font-bold">
+            <Text
+              style={{ textAlign: "center", fontSize: 18, color: "#252831" }}
+              className="font-bold"
+            >
               <Text style={{ color: "#A29AE8" }}>{friendName}</Text>
               <Text>님을 친구 목록에서{"\n"}삭제하시겠어요?</Text>
             </Text>
 
-            <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 31 }}>
+            <View
+              style={{
+                flexDirection: "row",
+                justifyContent: "space-between",
+                marginTop: 31,
+              }}
+            >
               <TouchableOpacity
                 onPress={onCancelDelete}
                 disabled={deleting}
@@ -324,7 +374,9 @@ export default function FriendDetailScreen() {
                   opacity: deleting ? 0.6 : 1,
                 }}
               >
-                <Text className="text-[13px] font-bold text-[#252831]">취소</Text>
+                <Text className="text-[13px] font-bold text-[#252831]">
+                  취소
+                </Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -349,7 +401,7 @@ export default function FriendDetailScreen() {
           </Pressable>
         </Pressable>
       </Modal>
-      
+
       {/* Memo Card */}
       <Modal visible={open} transparent onRequestClose={() => setOpen(false)}>
         <Pressable
@@ -362,7 +414,10 @@ export default function FriendDetailScreen() {
             paddingHorizontal: 18,
           }}
         >
-          <Pressable onPress={() => {}} style={{ width: "100%", maxWidth: 360 }}>
+          <Pressable
+            onPress={() => {}}
+            style={{ width: "100%", maxWidth: 360 }}
+          >
             {/* 닫기 */}
             <View style={{ alignItems: "flex-end", marginBottom: 8 }}>
               <TouchableOpacity
@@ -423,7 +478,7 @@ function MarbleSlots({
             paddingHorizontal: 16,
             flexDirection: "row",
             alignItems: "center",
-            justifyContent: "space-between"
+            justifyContent: "space-between",
           }}
         >
           {row.map((b) => (
@@ -444,4 +499,3 @@ function MarbleSlots({
     </>
   );
 }
-

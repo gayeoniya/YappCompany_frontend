@@ -218,7 +218,7 @@ export default function DiaryPopup({
                 <View className="flex-row items-center justify-center gap-x-6">
                   <TouchableOpacity onPress={() => onFavorite?.(data.id)}>
                     {data.isFavorite ? (
-                      <HeartFullIcon color="#252831" size={24} />
+                      <HeartFullIcon color="#4A5086" size={24} />
                     ) : (
                       <HeartEmptyIcon color="#252831" size={24} />
                     )}
