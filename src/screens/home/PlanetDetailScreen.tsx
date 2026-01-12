@@ -125,8 +125,17 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         api.get("/memory/getCoreMemory"),
       ]);
 
-      if (planetRes.data?.name) setCurrentPlanetName(planetRes.data.name);
-      if (planetRes.data?.image != null) setCurrentTypeId(planetRes.data.image);
+      if (planetRes.data) {
+        if (!currentPlanetName || planetRes.data.name === currentPlanetName) {
+          setCurrentPlanetName(planetRes.data.name);
+        }
+        if (currentTypeId === 0 || planetRes.data.image === currentTypeId) {
+          setCurrentTypeId(planetRes.data.image);
+        }
+      }
+
+      //if (planetRes.data?.name) setCurrentPlanetName(planetRes.data.name);
+      //if (planetRes.data?.image != null) setCurrentTypeId(planetRes.data.image);
 
       const coreList = Array.isArray(coreRes.data)
         ? coreRes.data
@@ -412,6 +421,10 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
                   currentName: currentPlanetName,
                   currentImageId: currentTypeId,
                   disableNameEdit: isCore,
+                  onSuccess: (newName: string, newImageId: number) => {
+                    setCurrentPlanetName(newName);
+                    setCurrentTypeId(newImageId);
+                  },
                 })
               }
             >

@@ -82,6 +82,10 @@ export default function AddPlanetScreen() {
           image: selectedPlanetId,
         });
 
+        if (route.params?.onSuccess) {
+          route.params.onSuccess(planetName, selectedPlanetId);
+        }
+
         navigation.goBack();
         return;
       }
@@ -93,6 +97,7 @@ export default function AddPlanetScreen() {
 
       navigation.goBack();
     } catch (error) {
+      console.error(error);
       Alert.alert("오류", "저장에 실패했습니다.");
     } finally {
       setIsLoading(false);

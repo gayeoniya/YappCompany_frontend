@@ -30,6 +30,7 @@ export type RootStackParamList = {
         currentName?: string;
         currentImageId?: number;
         disableNameEdit?: boolean;
+        onSuccess?: (newName: string, newImageId: number) => void;
       }
     | undefined;
 
@@ -39,12 +40,12 @@ export type RootStackParamList = {
   FriendManageScreen: undefined;
   FriendAddScreen: undefined;
 
-  FriendDetailScreen: { 
-    friendId: number; 
-    userId: string; 
-    name: string; 
-    profileImg?: string | null; 
-    intro?: string | null 
+  FriendDetailScreen: {
+    friendId: number;
+    userId: string;
+    name: string;
+    profileImg?: string | null;
+    intro?: string | null;
   };
 };
 
