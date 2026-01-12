@@ -142,13 +142,13 @@ export default function HomeScreen() {
         Animated.timing(floatAnim, {
           toValue: 1,
           duration: 2600,
-          easing: Easing.inOut(Easing.quad),
+          easing: Easing.linear,
           useNativeDriver: true,
         }),
         Animated.timing(floatAnim, {
           toValue: -1,
           duration: 2600,
-          easing: Easing.inOut(Easing.quad),
+          easing: Easing.linear,
           useNativeDriver: true,
         }),
       ]),
@@ -414,7 +414,9 @@ export default function HomeScreen() {
                         })
                       }
                     >
-                      <Animated.View
+                    <Animated.View
+                      renderToHardwareTextureAndroid
+                      shouldRasterizeIOS
                       style={{
                           transform: [
                             {
@@ -426,14 +428,16 @@ export default function HomeScreen() {
                           ],
                         }}
                       >
-                        <Image
+                        <View style={{ overflow: "hidden" }}>
+                          <Image
+                          resizeMode="contain"
                           source={item.design.source}
                           style={{
                             width: PLANET_SIZE * (item.design.sizeScale || 1),
                             height: PLANET_SIZE * (item.design.sizeScale || 1),
                           }}
-                          resizeMode="contain"
-                        />
+                          />
+                        </View>
                       </Animated.View>
                     </TouchableOpacity>
                   </View>

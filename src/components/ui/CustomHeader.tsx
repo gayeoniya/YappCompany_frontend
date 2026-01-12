@@ -1,5 +1,6 @@
 import React from "react";
 import { View, Text, Pressable, TouchableOpacity } from "react-native";
+import { COLORS } from "@/src/constants/color";
 
 interface CustomHeaderProps {
   title?: React.ReactNode;
@@ -26,7 +27,8 @@ const CustomHeader = ({
 }: CustomHeaderProps) => {
   return (
     <View
-      className={`w-full h-[50px] bg-white justify-center items-center relative ${className}`}
+      style={{ backgroundColor: "white" }}
+      className="w-full h-[50px] justify-center items-center relative"
     >
       {left && (
         <TouchableOpacity
