@@ -89,7 +89,6 @@ function RootStack() {
               options={{ headerShown: false,
                 gestureEnabled: false
                }}
-              
             />
             <Stack.Screen name="FriendManageScreen" component={FriendManageScreen} />
             <Stack.Screen name="FriendAddScreen" component={FriendAddScreen} />

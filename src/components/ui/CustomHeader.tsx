@@ -26,7 +26,7 @@ const CustomHeader = ({
 }: CustomHeaderProps) => {
   return (
     <View
-      className={`w-full h-[50px] bg-white border-b border-gray-200 justify-center items-center relative ${className}`}
+      className={`w-full h-[50px] bg-white justify-center items-center relative ${className}`}
     >
       {left && (
         <TouchableOpacity
