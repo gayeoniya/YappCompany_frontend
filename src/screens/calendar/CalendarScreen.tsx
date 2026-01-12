@@ -7,7 +7,7 @@ import moment from "moment";
 import { Ionicons } from "@expo/vector-icons";
 
 import CustomHeader from "@/src/components/ui/CustomHeader";
-import { BellIcon } from "@/src/components/icons";
+import { BellIcon, LogoIcon } from "@/src/components/icons";
 import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
 import { getBubbleImage } from "@/src/constants/bubble";
 
@@ -68,22 +68,15 @@ const DUMMY_DIARIES: Record<string, DiaryData> = {
   "2025-01-11": { id: 4, date: "2025-01-11", content: "설렌다!", emotion: 5 },
 };
 
-// 기본 이미지
-const NONE_IMAGE = require("@/src/assets/bubble/없음.png");
-
-// 3. [NEW] 요일 커스텀 헤더 컴포넌트
+// 3. 요일 헤더 컴포넌트 (리팩토링: 표준 클래스 사용)
 const WEEK_DAYS = ["일", "월", "화", "수", "목", "금", "토"];
-
 const WeekDaysHeader = () => {
   return (
-    // 배경색이나 패딩 등 레이아웃 자유롭게 수정 가능
-    <View className="flex-row justify-between items-center py-2 px-4 bg-white">
+    <View className="flex-row justify-between items-center px-4 py-2 bg-white">
       {WEEK_DAYS.map((day, index) => {
-        // 요일별 색상 커스텀 로직
-        let textColorClass = "text-[#0F0F0F]"; // 평일 (회색)
-
-        if (day === "일") textColorClass = "text-[#FF6B6B]"; // 일요일 (빨강)
-        else if (day === "토") textColorClass = "text-[#5F51E8]"; // 토요일 (보라/파랑)
+        let textColorClass = "text-gray-400"; // 기본 회색 (Tailwind color)
+        if (day === "일") textColorClass = "text-red-400"; // 일요일
+        else if (day === "토") textColorClass = "text-indigo-500"; // 토요일 (보라색 계열)
 
         return (
           <View key={index} className="flex-1 items-center justify-center">
@@ -97,7 +90,7 @@ const WeekDaysHeader = () => {
   );
 };
 
-// 4. CustomDay 컴포넌트 (Memoization)
+// 4. CustomDay 컴포넌트 (리팩토링: 표준 클래스 사용)
 const CustomDay = React.memo(
   ({
     date,
@@ -112,28 +105,35 @@ const CustomDay = React.memo(
     isSelected: boolean;
     onPress: (date: DateData) => void;
   }) => {
-    if (!date) return <View style={{ width: 45, height: 50 }} />;
+    if (!date) return <View className="w-11 h-12" />;
 
     const isToday = state === "today";
+    const [isImageLoaded, setIsImageLoaded] = useState(false);
 
     return (
       <TouchableOpacity
         onPress={() => onPress(date)}
         activeOpacity={0.7}
-        className="w-[45px] items-center justify-center pb-2"
+        className="w-11 items-center justify-center"
       >
-        <View className="w-12 h-12 mb-1 relative justify-center items-center">
-          <Image
-            source={NONE_IMAGE}
-            className="w-full h-full absolute"
-            resizeMode="contain"
-          />
-          {diary && (
-            <Image
-              source={getBubbleImage(diary.emotion)}
-              className="w-full h-full absolute z-10"
-              resizeMode="contain"
-            />
+        <View className="w-11 h-11 mb-1 relative justify-center items-center">
+          {diary ? (
+            <>
+              {/* 스켈레톤 */}
+              {!isImageLoaded && (
+                <View className="absolute w-full h-full bg-gray-200 rounded-full animate-pulse" />
+              )}
+              {/* 실제 이미지 */}
+              <Image
+                source={getBubbleImage(diary.emotion)}
+                className="w-full h-full"
+                resizeMode="contain"
+                onLoadEnd={() => setIsImageLoaded(true)}
+              />
+            </>
+          ) : (
+            // 빈 공간 (Empty State)
+            <View className="w-full h-full" />
           )}
         </View>
 
@@ -142,10 +142,10 @@ const CustomDay = React.memo(
             state === "disabled"
               ? "text-gray-300"
               : isSelected
-              ? "text-[#5F51E8] font-bold"
+              ? "text-indigo-600 font-bold"
               : isToday
-              ? "text-[#5F51E8] font-bold"
-              : "text-[#4A5086]"
+              ? "text-indigo-600 font-bold"
+              : "text-gray-600"
           }`}
         >
           {date.day}
@@ -154,17 +154,13 @@ const CustomDay = React.memo(
     );
   },
   (prev, next) => {
-    const isSameDate = prev.date?.dateString === next.date?.dateString;
-    const isSameState = prev.state === next.state;
-    const isSameSelection = prev.isSelected === next.isSelected;
-    const prevDiaryId = prev.diary?.id;
-    const nextDiaryId = next.diary?.id;
-    const prevEmotion = prev.diary?.emotion;
-    const nextEmotion = next.diary?.emotion;
-    const isSameDiary =
-      prevDiaryId === nextDiaryId && prevEmotion === nextEmotion;
-
-    return isSameDate && isSameState && isSameSelection && isSameDiary;
+    return (
+      prev.date?.dateString === next.date?.dateString &&
+      prev.state === next.state &&
+      prev.isSelected === next.isSelected &&
+      prev.diary?.id === next.diary?.id &&
+      prev.diary?.emotion === next.diary?.emotion
+    );
   }
 );
 
@@ -211,20 +207,15 @@ export default function CalendarScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-white" edges={["top"]}>
-      <CustomHeader
-        title="캘린더"
-        right={<BellIcon size={24} color="#4A5086" />}
-        onRightPress={() => console.log("알림 클릭")}
-      />
+      <CustomHeader title={<LogoIcon size={75} />} />
 
       <View className="flex-1">
-        {/* 1. 년/월 네비게이션 헤더 */}
-        <View className="flex-row justify-between items-center px-6 py-4 bg-white my-2">
+        <View className="flex-row justify-between items-center px-4 py-4 bg-white mt-4 mb-2">
           <TouchableOpacity
             onPress={() => addMonth(-1)}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <Ionicons name="chevron-back" size={24} color="#5F51E8" />
+            <Ionicons name="chevron-back" size={24} color="#4A5086" />
           </TouchableOpacity>
 
           <Text className="text-2xl font-bold text-[#4A5086]">
@@ -235,36 +226,40 @@ export default function CalendarScreen() {
             onPress={() => addMonth(1)}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <Ionicons name="chevron-forward" size={24} color="#5F51E8" />
+            <Ionicons name="chevron-forward" size={24} color="#4A5086" />
           </TouchableOpacity>
         </View>
 
-        {/* 2. [NEW] 커스텀 요일 헤더 (여기 추가됨) */}
+        {/* 요일 헤더 */}
         <WeekDaysHeader />
 
-        {/* 3. 캘린더 리스트 */}
+        {/* 캘린더 리스트 */}
         <CalendarList
           current={currentMonth}
           dayComponent={renderDay}
           horizontal={true}
           pagingEnabled={true}
-          pastScrollRange={12}
-          futureScrollRange={12}
+          pastScrollRange={24}
+          futureScrollRange={24}
+          initialNumToRender={5}
+          maxToRenderPerBatch={5}
+          windowSize={5}
+          removeClippedSubviews={true}
           scrollEnabled={true}
           showScrollIndicator={false}
           renderHeader={() => null}
           hideArrows={true}
-          // [중요] 기본 요일 헤더 숨기기
           hideDayNames={true}
           onVisibleMonthsChange={(months) => {
             if (months && months.length > 0) {
               setCurrentMonth(months[0].dateString);
             }
           }}
+          // [수정] 불필요한 패딩 초기화 코드 삭제
+          // 기본 패딩을 유지하고 theme 색상만 지정
           theme={{
             backgroundColor: "#FFFFFF",
             calendarBackground: "#FFFFFF",
-            // textSectionTitleColor 등은 커스텀 헤더 사용으로 인해 무시됨
             todayTextColor: "#5F51E8",
             dayTextColor: "#2d4150",
             textDisabledColor: "#d9e1e8",
