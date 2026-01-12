@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Svg, SvgProps, Mask, Defs, Path, G } from "react-native-svg";
+import { Svg, SvgProps, Mask, Defs, Path, Image, Rect, Pattern, G } from "react-native-svg";
 import { Ionicons } from "@expo/vector-icons";
 import { View } from "react-native";
 
@@ -211,7 +211,7 @@ export const FriendIcon = React.memo(
     );
   }
 );
-// > 아이콘 
+// > 아이콘
 // > 아이콘 (오른쪽 화살표)
 export const RightArrowIcon = React.memo(
   ({ color = "#4A5086", size = 23, ...props }: IconProps) => {
@@ -298,8 +298,8 @@ export const AddPlanetIcon = React.memo(
 );
 export const TrashIcon = React.memo(
   ({ color = "#252831", size = 25, ...props }: IconProps) => {
-    const ratio = 1; 
-    
+    const ratio = 1;
+
     return (
       <Svg
         width={size}
@@ -319,11 +319,11 @@ export const TrashIcon = React.memo(
     );
   }
 );
-// 보내기 아이콘 
+// 보내기 아이콘
 export const SendIcon = React.memo(
   ({ color = "#252831", size = 25, ...props }: IconProps) => {
-    const ratio = 1; 
-    
+    const ratio = 1;
+
     return (
       <Svg
         width={size}
@@ -343,7 +343,7 @@ export const SendIcon = React.memo(
     );
   }
 );
-// 즐겨찾기 아이콘 
+// 즐겨찾기 아이콘
 export const HeartEmptyIcon = React.memo(
   ({ color = "#252831", size = 24, ...props }: IconProps) => {
     // viewBox가 24x24이므로 가로세로 비율은 1입니다.
@@ -368,7 +368,7 @@ export const HeartEmptyIcon = React.memo(
     );
   }
 );
-// 즐겨찾기 된 아이콘 
+// 즐겨찾기 된 아이콘
 export const HeartFullIcon = React.memo(
   ({ color = "#252831", size = 23, ...props }: IconProps) => {
     const ratio = 20 / 23;
@@ -383,8 +383,8 @@ export const HeartFullIcon = React.memo(
       >
         <Path
           d="M19.662 2.55925C19.1679 2.06492 18.5812 1.67278 17.9355 1.40524C17.2899 1.1377 16.5978 1 15.8989 1C15.2 1 14.5079 1.1377 13.8622 1.40524C13.2165 1.67278 12.6299 2.06492 12.1358 2.55925L11.1104 3.58467L10.0849 2.55925C9.08689 1.56121 7.73327 1.00052 6.32183 1.00052C4.91039 1.00052 3.55676 1.56121 2.55873 2.55925C1.56069 3.55728 1 4.91091 1 6.32235C1 7.73378 1.56069 9.08741 2.55873 10.0854L11.1104 18.6371L19.662 10.0854C20.1563 9.59135 20.5484 9.00471 20.816 8.35902C21.0835 7.71334 21.2212 7.02127 21.2212 6.32235C21.2212 5.62343 21.0835 4.93136 20.816 4.28567C20.5484 3.63999 20.1563 3.05334 19.662 2.55925Z"
-          fill={color}        // 속이 찬 아이콘이므로 fill에 color 적용
-          stroke={color}      // 테두리도 일관성을 위해 color 적용
+          fill={color} // 속이 찬 아이콘이므로 fill에 color 적용
+          stroke={color} // 테두리도 일관성을 위해 color 적용
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -393,7 +393,7 @@ export const HeartFullIcon = React.memo(
     );
   }
 );
-// x 표시 아이콘 
+// x 표시 아이콘
 export const CancelIcon = React.memo(
   ({ color = "#252831", size = 27, ...props }: IconProps) => {
     const ratio = 1;
@@ -417,3 +417,34 @@ export const CancelIcon = React.memo(
     );
   }
 );
+
+// 수정 아이콘
+
+export const EditIcon = ({ size = 22, color = "#4A5086" }) => {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 25 25" fill="none">
+      <Path
+        d="M12.5 20.8332H21.875M17.1875 3.64574C17.6019 3.23134 18.1639 2.99854 18.75 2.99854C20.0424 2.99854 21.091 4.04715 21.091 5.33958C21.091 5.92569 20.8582 6.48773 20.4438 6.90213L7.29167 19.7916L3.125 20.8332L4.16667 16.6666L17.1875 3.64574Z"
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+};
+
+// 친구 추가 아이콘
+export const FriendAddIcon = ({ size = 29, color = "#495B89", strokeWidth = 2 }) => {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 29 29" fill="none">
+      <Path
+        d="M19.3333 25.375V22.9583C19.3333 21.6765 18.8241 20.4471 17.9177 19.5407C17.0112 18.6342 15.7819 18.125 14.5 18.125H6.04165C4.75977 18.125 3.53039 18.6342 2.62396 19.5407C1.71754 20.4471 1.20831 21.6765 1.20831 22.9583V25.375M24.1666 9.66667V16.9167M27.7916 13.2917H20.5416M15.1041 8.45833C15.1041 11.1277 12.9402 13.2917 10.2708 13.2917C7.60144 13.2917 5.43748 11.1277 5.43748 8.45833C5.43748 5.78896 7.60144 3.625 10.2708 3.625C12.9402 3.625 15.1041 5.78896 15.1041 8.45833Z"
+        stroke={color}
+        strokeWidth={strokeWidth}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}

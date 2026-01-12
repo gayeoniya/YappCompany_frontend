@@ -14,6 +14,7 @@ import {
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useFocusEffect } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { EditIcon, LeftArrowIcon, TrashIcon } from "@/src/components/icons";
 
 import api from "@/src/api/api";
 import AlarmModal from "@/src/components/ui/AlarmModal";
@@ -44,13 +45,18 @@ type RemoveBubbleOptions = {
 };
 
 export default function PlanetDetailScreen({ route, navigation }: Props) {
-  const { planetId, typeId = 1, planetName = "core", isCore: isCoreParam } =
-    route.params;
+  const {
+    planetId,
+    typeId = 1,
+    planetName = "core",
+    isCore: isCoreParam,
+  } = route.params;
 
   const isCore = !!isCoreParam;
 
   // 화면 타이틀/이미지는 API 응답으로 갱신될 수 있어서 상태로 관리
-  const [currentPlanetName, setCurrentPlanetName] = useState<string>(planetName);
+  const [currentPlanetName, setCurrentPlanetName] =
+    useState<string>(planetName);
   const [currentTypeId, setCurrentTypeId] = useState<number>(typeId);
 
   const [bubbles, setBubbles] = useState<DiaryData[]>([]);
@@ -74,14 +80,20 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
   const [shareSheetOpen, setShareSheetOpen] = useState(false);
   const [friends, setFriends] = useState<Friend[]>([]);
   const [friendsLoading, setFriendsLoading] = useState(false);
-  const [selectedFriendIds, setSelectedFriendIds] = useState<Array<number | string>>([]);
+  const [selectedFriendIds, setSelectedFriendIds] = useState<
+    Array<number | string>
+  >([]);
   const [shareSubmitting, setShareSubmitting] = useState(false);
   const [shareSuccessOpen, setShareSuccessOpen] = useState(false);
   const [setShareSuccessMsg] = useState("친구에게 보냈어요.");
 
-  const [targetDiaryId, setTargetDiaryId] = useState<number | string | null>(null);
+  const [targetDiaryId, setTargetDiaryId] = useState<number | string | null>(
+    null
+  );
 
-  const [disabledFriendIds, setDisabledFriendIds] = useState<(number | string)[]>([]);
+  const [disabledFriendIds, setDisabledFriendIds] = useState<
+    (number | string)[]
+  >([]);
 
   /** API 메모리 객체 → DiaryData 변환 */
   const toDiaryData = (m: any): DiaryData => ({
@@ -153,10 +165,14 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
       if (isCore) {
         await api.patch(`/memory/setCoreMemory/${diaryId}`);
       } else {
-        await api.delete(`/planet/removeMemoryFromPlanet/${planetId}/${diaryId}`);
+        await api.delete(
+          `/planet/removeMemoryFromPlanet/${planetId}/${diaryId}`
+        );
       }
 
-      setBubbles((prev) => prev.filter((b) => String(b.id) !== String(diaryId)));
+      setBubbles((prev) =>
+        prev.filter((b) => String(b.id) !== String(diaryId))
+      );
 
       if (closeLongPressModal) {
         setIsRemoveConfirmVisible(false);
@@ -181,7 +197,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
     setDiaryModalOpen(true);
   };
 
- const handleLongPressBubble = (bubble: DiaryData) => {
+  const handleLongPressBubble = (bubble: DiaryData) => {
     if (isCore) return;
     setBubbleToRemove(bubble);
     setRemoveFrom("LONG_PRESS");
@@ -285,33 +301,36 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
     [fetchFriends, fetchFriendsSended]
   );
 
-  const submitShare = useCallback(async (receiverIds: Array<number | string>) => {
-    if (!targetDiaryId) return;
-    if (shareSubmitting) return;
+  const submitShare = useCallback(
+    async (receiverIds: Array<number | string>) => {
+      if (!targetDiaryId) return;
+      if (shareSubmitting) return;
 
-    setShareSubmitting(true);
-    try {
-      await Promise.all(
-        receiverIds.map((rid) =>
-          api.post("/friend/share", {
-            memory_id: String(targetDiaryId),
-            receiver_id: String(rid),
-          })
-        )
-      );
+      setShareSubmitting(true);
+      try {
+        await Promise.all(
+          receiverIds.map((rid) =>
+            api.post("/friend/share", {
+              memory_id: String(targetDiaryId),
+              receiver_id: String(rid),
+            })
+          )
+        );
 
         setShareSheetOpen(false);
         setTargetDiaryId(null);
         setSelectedFriendIds([]);
 
         setShareSuccessOpen(true);
-    } catch (e) {
-      console.error(e);
-      Alert.alert("오류", "전송에 실패했어요.");
-    } finally {
-      setShareSubmitting(false);
-    }
-  }, [targetDiaryId, shareSubmitting]);
+      } catch (e) {
+        console.error(e);
+        Alert.alert("오류", "전송에 실패했어요.");
+      } finally {
+        setShareSubmitting(false);
+      }
+    },
+    [targetDiaryId, shareSubmitting]
+  );
 
   /** 즐겨찾기 토글: 코어 화면이면 해제 시 목록에서 제거 */
   const handleToggleFavorite = async (diaryId: number | string) => {
@@ -370,11 +389,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
       {/* Header */}
       <View className="w-full flex-row justify-between items-center px-6 py-2">
         <TouchableOpacity onPress={() => navigation.goBack()} className="p-1">
-          <Image
-            source={require("@/src/assets/img/go_back.png")}
-            style={{ width: 32, height: 32 }}
-            resizeMode="contain"
-          />
+          <LeftArrowIcon size={25} color={"#4A5086"} />
         </TouchableOpacity>
 
         <View
@@ -400,21 +415,13 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
                 })
               }
             >
-              <Image
-                source={require("@/src/assets/img/edit.png")}
-                style={{ width: 22, height: 22 }}
-                resizeMode="contain"
-              />
+              <EditIcon size={22} color="#4A5086" />
             </TouchableOpacity>
           )}
 
           {!isCore && (
             <TouchableOpacity onPress={() => setIsDeleteModalVisible(true)}>
-              <Image
-                source={require("@/src/assets/img/trash.png")}
-                style={{ width: 22, height: 22 }}
-                resizeMode="contain"
-              />
+              <TrashIcon size={24} color="#4A5086" />
             </TouchableOpacity>
           )}
         </View>
@@ -521,10 +528,10 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
           }}
           onConfirm={confirmRemoveFromPlanet}
           title={
-          <Text>
-            행성에서{" "}
-            <Text style={{ color: "#A29AE8" }}>기억</Text>을 삭제할까요?
-          </Text>
+            <Text>
+              행성에서 <Text style={{ color: "#A29AE8" }}>기억</Text>을
+              삭제할까요?
+            </Text>
           }
           description="기억 자체는 삭제되지 않아요."
           confirmText="삭제"
@@ -538,7 +545,8 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
           onConfirm={handleDeletePlanet}
           title={
             <Text>
-              <Text style={{ color: "#A29AE8" }}>{currentPlanetName} 행성</Text>을 삭제할까요?
+              <Text style={{ color: "#A29AE8" }}>{currentPlanetName} 행성</Text>
+              을 삭제할까요?
             </Text>
           }
           description="행성 속 기억들은 삭제되지 않아요."
@@ -554,21 +562,24 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         selectedFriendIds={selectedFriendIds}
         onToggleFriend={toggleFriend}
         onSubmit={submitShare}
-        disabledFriendIds={disabledFriendIds} 
+        disabledFriendIds={disabledFriendIds}
       />
 
       <AlarmModal
-          isVisible={shareSuccessOpen}
-          onClose={() => setShareSuccessOpen(false)}
-          onConfirm={() => setShareSuccessOpen(false)}
-          title={
-            <Text>
-              기억이 <Text style={{ color: "#A29AE8", fontWeight: "800" }}>친구</Text>에게 전해졌어요.
-            </Text>}
-          description="친구와의 추억에서 확인할 수 있어요."
-          confirmText="확인"
-          hideCancel
-        />
+        isVisible={shareSuccessOpen}
+        onClose={() => setShareSuccessOpen(false)}
+        onConfirm={() => setShareSuccessOpen(false)}
+        title={
+          <Text>
+            기억이{" "}
+            <Text style={{ color: "#A29AE8", fontWeight: "800" }}>친구</Text>
+            에게 전해졌어요.
+          </Text>
+        }
+        description="친구와의 추억에서 확인할 수 있어요."
+        confirmText="확인"
+        hideCancel
+      />
     </SafeAreaView>
   );
 }
