@@ -2,7 +2,7 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 
 export type RootStackParamList = {
   Login: undefined;
-  Main: { shouldRefresh?: boolean };
+  Main: undefined;
   SignUp: {
     registration_token: string; // 필수 (아까 202 응답받은 토큰)
     email?: string; // 선택 (이메일 미리 채우기용)
