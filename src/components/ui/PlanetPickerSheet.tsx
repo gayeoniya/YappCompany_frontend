@@ -132,7 +132,7 @@ export default function PlanetPickerSheet({
       {/* 배경 오버레이 */}
       <Pressable
         className="flex-1"
-        style={{ backgroundColor: "rgba(0,0,0,0.25)" }}
+        style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
         onPress={closeAnim}
       />
 
