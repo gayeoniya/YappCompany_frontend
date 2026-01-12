@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Animated,
   Dimensions,
+  Easing,
   FlatList,
   Image,
   ScrollView,
@@ -10,6 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -31,6 +34,7 @@ import { getBubbleImage } from "@/src/constants/bubble";
 import { getPlanetDesign } from "@/src/constants/planet_blur";
 import { RootStackParamList } from "@/src/navigation/types";
 import FriendShareSheet from "@/src/components/ui/FriendShareSheet";
+import { LinearGradient } from "expo-linear-gradient";
 
 type Friend = { id: number | string; name: string; avatarUri?: string | null };
 
@@ -48,6 +52,12 @@ const PLANET_SIZE = SCREEN_WIDTH * 0.65;
 
 const CORE_PLANET_ID = -1;
 const CORE_NAME = "핵심 기억";
+
+const BOX_H = 81;
+const R = BOX_H / 2;
+
+const EDGE_W = 30;
+const MID_ALPHA = 0.32;
 
 const CORE_PLANET = {
   id: CORE_PLANET_ID,
@@ -108,6 +118,8 @@ export default function HomeScreen() {
 
   const [disabledFriendIds, setDisabledFriendIds] = useState<(number | string)[]>([]);
 
+  const floatAnim = useRef(new Animated.Value(-1)).current;
+
   useEffect(() => {
     if (planets.length === 0) {
       setCurrentIndex(0);
@@ -123,6 +135,29 @@ export default function HomeScreen() {
       animated: true,
     });
   }, [currentIndex, planets.length]);
+
+  useEffect(() => {
+    const anim = Animated.loop(
+      Animated.sequence([
+        Animated.timing(floatAnim, {
+          toValue: 1,
+          duration: 2600,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(floatAnim, {
+          toValue: -1,
+          duration: 2600,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]),
+      { resetBeforeIteration: false }
+    );
+
+    anim.start();
+    return () => anim.stop();
+  }, []);
 
   const fetchHomeData = useCallback(async () => {
     try {
@@ -319,7 +354,11 @@ export default function HomeScreen() {
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-white">
       <CustomHeader
-        left={<BellIcon />}
+        left={
+          <View style={{ marginLeft: 3}}>
+            <BellIcon />
+          </View>
+        }
         onLeftPress={() => navigation.navigate("Alarm")}
         title={<LogoIcon size={75} />}
         right={<PlusPlanetIcon />}
@@ -375,14 +414,27 @@ export default function HomeScreen() {
                         })
                       }
                     >
-                      <Image
-                        source={item.design.source}
-                        style={{
-                          width: PLANET_SIZE * (item.design.sizeScale || 1),
-                          height: PLANET_SIZE * (item.design.sizeScale || 1),
+                      <Animated.View
+                      style={{
+                          transform: [
+                            {
+                              translateY: floatAnim.interpolate({
+                                inputRange: [-1, 1],
+                                outputRange: [-8, 8],
+                              }),
+                            },
+                          ],
                         }}
-                        resizeMode="contain"
-                      />
+                      >
+                        <Image
+                          source={item.design.source}
+                          style={{
+                            width: PLANET_SIZE * (item.design.sizeScale || 1),
+                            height: PLANET_SIZE * (item.design.sizeScale || 1),
+                          }}
+                          resizeMode="contain"
+                        />
+                      </Animated.View>
                     </TouchableOpacity>
                   </View>
                 )}
@@ -446,44 +498,101 @@ export default function HomeScreen() {
         >
           오늘의 기억 구슬들
         </Text>
-        <BubbleBox className="bg-[#E9E9FA] overflow-hidden min-h-[81px]">
+
+        <BubbleBox
+          className="bg-[#E9E9FA] overflow-hidden min-h-[81px]"
+          style={{ position: "relative", paddingVertical: 2  }}
+        >
           {isLoading ? (
             <ActivityIndicator color="#A29AE8" style={{ marginTop: 10 }} />
           ) : (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{
-                flexDirection: "row",
-                alignItems: "center",
-                paddingHorizontal: 15,
-                paddingVertical: 10,
-              }}
-            >
-              {diaries.length > 0 ? (
-                diaries.map((item) => (
-                  <TouchableOpacity
-                    key={item.id}
-                    onPress={() => {
-                      setSelectedDiary(item);
-                      setDiaryModalOpen(true);
-                    }}
-                    activeOpacity={0.7}
-                    style={{ marginRight: 12 }}
-                  >
-                    <Image
-                      source={getBubbleImage(item.emotion)}
-                      style={{ width: 55, height: 55 }}
-                      resizeMode="contain"
-                    />
-                  </TouchableOpacity>
-                ))
-              ) : (
-                <Text className="text-gray-400 ml-2">
-                  오늘의 구슬이 없습니다.
-                </Text>
-              )}
-            </ScrollView>
+            <>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  paddingHorizontal: 15,
+                  paddingVertical: 10,
+                }}
+              >
+                {diaries.length > 0 ? (
+                  diaries.map((item) => (
+                    <TouchableOpacity
+                      key={String(item.id)}
+                      onPress={() => {
+                        setSelectedDiary(item);
+                        setDiaryModalOpen(true);
+                      }}
+                      activeOpacity={0.7}
+                      style={{ marginRight: 12 }}
+                    >
+                      <Image
+                        source={getBubbleImage(item.emotion)}
+                        style={{ width: 55, height: 55 }}
+                        resizeMode="contain"
+                      />
+                    </TouchableOpacity>
+                  ))
+                ) : (
+                  <Text className="text-gray-400 ml-2">오늘의 구슬이 없습니다.</Text>
+                )}
+              </ScrollView>
+              {/* 왼쪽 */}
+              <View
+                pointerEvents="none"
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: EDGE_W,
+
+                  borderTopLeftRadius: R,
+                  borderBottomLeftRadius: R,
+                  overflow: "hidden",
+                }}
+              >
+                <LinearGradient
+                  colors={[
+                    `rgba(226,226,246,0.95)`,
+                    `rgba(226,226,246,${MID_ALPHA})`,
+                    `rgba(226,226,246,0)`,
+                  ]}
+                  start={{ x: 0, y: 0.5 }}
+                  end={{ x: 1, y: 0.5 }}
+                  style={{ flex: 1 }}
+                />
+              </View>
+
+              {/* 오른쪽 */}
+              <View
+                pointerEvents="none"
+                style={{
+                  position: "absolute",
+                  right: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: EDGE_W,
+
+                  borderTopRightRadius: R,
+                  borderBottomRightRadius: R,
+                  overflow: "hidden",
+                }}
+              >
+                <LinearGradient
+                  colors={[
+                    `rgba(226,226,246,0.95)`,
+                    `rgba(226,226,246,${MID_ALPHA})`,
+                    `rgba(226,226,246,0)`,
+                  ]}
+                  start={{ x: 1, y: 0.5 }}
+                  end={{ x: 0, y: 0.5 }}
+                  style={{ flex: 1 }}
+                />
+              </View>
+            </>
           )}
         </BubbleBox>
       </View>
@@ -626,6 +735,7 @@ export default function HomeScreen() {
         confirmText="확인"
         hideCancel
       />
+      
     </SafeAreaView>
   );
 }

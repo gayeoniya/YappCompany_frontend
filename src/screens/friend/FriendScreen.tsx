@@ -17,9 +17,9 @@ const LOGO = require("@/src/assets/img/logo_purple.png");
 
 type Bead = {
   id: number;
-  emotion: number;        // 0~27
+  emotion: number;      
   content: string;
-  created_at: string;     // ISO string
+  created_at: string;     
   fromName: string;
   photo_url?: string;
 };
