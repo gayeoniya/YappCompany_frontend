@@ -250,13 +250,13 @@ export default function Register() {
             </View>
 
 
-            {/* 자기소개 입력창 */}
-            <Text className="text-[16px] font-semibold mb-2">자기소개</Text>
+            {/* 한 줄 소개 입력창 */}
+            <Text className="text-[16px] font-semibold mb-2">한 줄 소개</Text>
             <View className={`border-2 rounded-2xl px-4 py-3 mb-6 h-32 ${isIntroFocused || intro.length > 0 ? "border-[#5B5F9D]" : "border-[#C8C9E8]"}`}>
               <TextInput 
                 value={intro} 
                 onChangeText={setIntro} 
-                placeholder="자기소개를 입력해주세요" 
+                placeholder="한 줄 소개를 입력해주세요" 
                 multiline 
                 numberOfLines={4} 
                 textAlignVertical="top" 

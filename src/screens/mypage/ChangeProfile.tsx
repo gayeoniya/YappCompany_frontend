@@ -10,6 +10,11 @@ import {
   TouchableWithoutFeedback,
   Animated,
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  Keyboard,
+  ScrollView,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
@@ -31,6 +36,12 @@ export default function ChangeProfileScreen() {
   const [nickname, setNickname] = useState(userInfo?.user_name || "");
   const [intro, setIntro] = useState(userInfo?.intro || "");
   const userId = userInfo?.user_ID || "정보 없음";
+
+  const [isNicknameFocused, setIsNicknameFocused] = useState(false);
+  const [isIntroFocused, setIsIntroFocused] = useState(false);
+
+  // --- 취소 확인 모달 상태 ---
+  const [confirmModalVisible, setConfirmModalVisible] = useState(false);
 
   // --- 모달 관련 ---
   const [modalVisible, setModalVisible] = useState(false);
@@ -56,7 +67,7 @@ export default function ChangeProfileScreen() {
   const pickImage = async () => {
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images, // 최신 문법 적용
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: true,
         aspect: [1, 1],
         quality: 1,
@@ -96,6 +107,24 @@ export default function ChangeProfileScreen() {
     ]);
   };
 
+  // --- 변경 사항 확인 및 뒤로가기 핸들러 ---
+  const handleBackPress = () => {
+    const initialName = userInfo?.user_name || "";
+    const initialIntro = userInfo?.intro || "";
+    const initialImg = userInfo?.profile_img || null;
+
+    const isChanged = 
+        nickname !== initialName || 
+        intro !== initialIntro || 
+        profileImage !== initialImg;
+
+    if (isChanged) {
+        setConfirmModalVisible(true);
+    } else {
+        navigation.goBack();
+    }
+  };
+
   // --- 프로필 저장 ---
   const handleUpdateProfile = async () => {
     if (!nickname.trim()) {
@@ -103,6 +132,23 @@ export default function ChangeProfileScreen() {
       return;
     }
 
+    // 변경 사항이 있는지 먼저 확인
+    const initialName = userInfo?.user_name || "";
+    const initialIntro = userInfo?.intro || "";
+    const initialImg = userInfo?.profile_img || null;
+
+    const isChanged = 
+        nickname !== initialName || 
+        intro !== initialIntro || 
+        profileImage !== initialImg;
+
+    // 변경된 게 없으면 로딩 없이 바로 뒤로 가기
+    if (!isChanged) {
+        navigation.goBack();
+        return; 
+    }
+
+    // --- 변경 사항이 있을 때만 아래 로직 실행 ---
     setLoading(true);
     try {
       if (profileImage && profileImage.startsWith("file://")) {
@@ -142,7 +188,7 @@ export default function ChangeProfileScreen() {
       <CustomHeader
         left={<LeftArrowIcon size={23} />}
         title={"프로필 수정"}
-        onLeftPress={() => navigation.goBack()}
+        onLeftPress={handleBackPress}
         right={
            loading ? (
              <ActivityIndicator size="small" color="#4A5086" />
@@ -153,56 +199,78 @@ export default function ChangeProfileScreen() {
         onRightPress={loading ? undefined : handleUpdateProfile}
       />
 
-      <View className="items-center mt-8">
-        <TouchableOpacity onPress={handleProfileImagePress} activeOpacity={0.8}>
-          <View className="w-28 h-28 rounded-full bg-gray-200 items-center justify-center overflow-hidden border border-gray-100">
-            {profileImage ? (
-              <Image
-                source={{ uri: profileImage }}
-                className="w-full h-full"
-                resizeMode="cover"
-              />
-            ) : (
-              <Image
-                source={require("@/src/assets/img/noneprofile.png")}
-                className="w-full h-full"
-                resizeMode="cover"
-              />
-            )}
-            <View className="absolute bottom-0 right-0 w-full h-8 bg-black/20 items-center justify-center">
-                <Ionicons name="camera" size={16} color="white" />
+      <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
+        <View className="items-center mt-8">
+            <TouchableOpacity onPress={handleProfileImagePress} activeOpacity={0.8}>
+            <View className="w-28 h-28 rounded-full bg-gray-200 items-center justify-center overflow-hidden border border-gray-100">
+                {profileImage ? (
+                <Image
+                    source={{ uri: profileImage }}
+                    className="w-full h-full"
+                    resizeMode="cover"
+                />
+                ) : (
+                <Image
+                    source={require("@/src/assets/img/noneprofile.png")}
+                    className="w-full h-full"
+                    resizeMode="cover"
+                />
+                )}
+                <View className="absolute bottom-0 right-0 w-full h-8 bg-black/20 items-center justify-center">
+                    <Ionicons name="camera" size={16} color="white" />
+                </View>
             </View>
-          </View>
-        </TouchableOpacity>
-      </View>
+            </TouchableOpacity>
+        </View>
 
-      <View className="px-6 mt-10">
-        <Text className="mb-2 text-[#4A5086] font-medium">닉네임</Text>
-        <TextInput
-          value={nickname}
-          onChangeText={setNickname}
-          className="border border-[#A9A3F5] rounded-lg px-4 py-3 mb-6"
-        />
+        <View className="px-6 mt-10">
+            {/* 닉네임 입력창 */}
+            <Text className="text-[16px] text-[#4A5086] font-semibold px-2 mb-2">닉네임</Text>
+            <View className={`border-2 rounded-2xl px-4 py-3 mb-6 ${isNicknameFocused || nickname.length > 0 ? "border-[#5B5F9D]" : "border-[#C8C9E8]"}`}>
+                <Text className="py-1 text-[#5B5F9D] font-semibold">닉네임</Text>
+                <TextInput 
+                value={nickname} 
+                onChangeText={setNickname} 
+                placeholder="닉네임을 입력해주세요" 
+                maxLength={12} 
+                onFocus={() => setIsNicknameFocused(true)} 
+                onBlur={() => setIsNicknameFocused(false)} 
+                className="text-base" 
+                />
+            </View>
 
-        <Text className="mb-2 text-[#4A5086] font-medium">한 줄 소개</Text>
-        <TextInput
-          value={intro}
-          onChangeText={setIntro}
-          placeholder="자기소개를 입력해주세요"
-          className="border border-[#A9A3F5] rounded-lg px-4 py-3 mb-6"
-        />
+            {/* 자기소개 입력창 */}
+            <Text className="text-[16px] text-[#4A5086] font-semibold px-2 mb-2">한 줄 소개</Text>
+            <View className={`border-2 rounded-2xl px-4 py-3 mb-6 h-32 ${isIntroFocused || intro.length > 0 ? "border-[#5B5F9D]" : "border-[#C8C9E8]"}`}>
+                <TextInput 
+                value={intro} 
+                onChangeText={setIntro} 
+                placeholder="자기소개를 입력해주세요" 
+                multiline 
+                numberOfLines={4} 
+                textAlignVertical="top" 
+                maxLength={100} 
+                onFocus={() => setIsIntroFocused(true)} 
+                onBlur={() => setIsIntroFocused(false)} 
+                className="text-base h-[85%]" 
+                />
+                <Text className="text-right text-gray-400 text-xs absolute bottom-2 right-4">
+                {intro.length}/100
+                </Text>
+            </View>
 
-        <Text className="mb-2 text-gray-400 font-medium">
-          사용자 ID (변경 불가)
-        </Text>
-        <TextInput
-          value={userId}
-          editable={false}
-          className="border border-gray-300 rounded-lg px-4 py-3 mb-6 text-gray-400 bg-gray-50"
-        />
-      </View>
+            <Text className="mb-2 text-gray-400 font-medium">
+            사용자 ID (변경 불가)
+            </Text>
+            <TextInput
+            value={userId}
+            editable={false}
+            className="border border-gray-300 rounded-lg px-4 py-3 mb-6 text-gray-400 bg-gray-50"
+            />
+        </View>
+      </ScrollView>
 
-      {/* 모달 */}
+      {/* 기존 사진 선택 모달 */}
         <Modal
           animationType="fade"
           transparent={true}
@@ -219,10 +287,7 @@ export default function ChangeProfileScreen() {
                 >
                   <Text className="text-lg font-bold mb-6 text-center text-gray-800 pt-2">프로필 사진 설정</Text>
 
-                  <TouchableOpacity 
-                    onPress={pickImage} 
-                    className="flex-row items-center p-4 mb-2 bg-gray-100 rounded-xl"
-                  >
+                  <TouchableOpacity onPress={pickImage} className="flex-row items-center p-4 mb-2 bg-gray-100 rounded-xl">
                     <Ionicons name="images-outline" size={24} color="#333" />
                     <Text className="text-base font-medium ml-3 text-gray-800">앨범에서 사진 선택</Text>
                   </TouchableOpacity>
@@ -246,6 +311,46 @@ export default function ChangeProfileScreen() {
             </View>
           </TouchableWithoutFeedback>
         </Modal>
+
+        {/* 작성 취소 확인 모달 */}
+        <Modal
+            animationType="fade"
+            transparent={true}
+            visible={confirmModalVisible}
+            onRequestClose={() => setConfirmModalVisible(false)}
+        >
+            <View className="flex-1 bg-black/50 justify-center items-center px-4">
+                <View className="bg-white rounded-2xl p-6 items-center w-full">
+                    <Text className="text-lg font-bold text-gray-900 mb-2">
+                        프로필 수정을 취소할까요?
+                    </Text>
+                    <Text className="text-gray-500 text-sm mb-6 text-center">
+                        현재 수정된 정보는 저장되지 않아요.
+                    </Text>
+                    <View className="flex-row w-full gap-x-4">
+                        {/* 아니오 버튼 */}
+                        <TouchableOpacity 
+                            onPress={() => setConfirmModalVisible(false)}
+                            className="flex-1 bg-gray-200 py-3.5 rounded-xl items-center justify-center"
+                        >
+                            <Text className="text-gray-600 font-semibold text-base">아니오</Text>
+                        </TouchableOpacity>
+
+                        {/* 네 버튼 */}
+                        <TouchableOpacity 
+                            onPress={() => {
+                                setConfirmModalVisible(false);
+                                navigation.goBack();
+                            }}
+                            className="flex-1 bg-[#A9A3F5] py-3.5 rounded-xl items-center justify-center"
+                        >
+                            <Text className="text-white font-semibold text-base">네</Text>
+                        </TouchableOpacity>
+                    </View>
+                </View>
+            </View>
+        </Modal>
+
     </SafeAreaView>
   );
 }
