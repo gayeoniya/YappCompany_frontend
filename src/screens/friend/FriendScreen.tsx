@@ -193,7 +193,7 @@ export default function FriendScreen() {
                     content={selected.content}
                     created_at={selected.created_at}
                     photo_url={selected.photo_url}
-                    className="rounded-[18px] overflow-hidden"
+                    //className="rounded-[18px] overflow-hidden"
                     hideActions 
                   />
                 )}
