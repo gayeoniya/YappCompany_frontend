@@ -61,6 +61,7 @@ interface MemoCardProps {
   onHeartPress?: (isLiked: boolean) => void;
   onPlanetPress?: () => void;
   onSendPress?: () => void;
+  memoImage?: any;
 }
 
 // ------------------------------------------------------------------
