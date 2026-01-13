@@ -692,7 +692,7 @@ export default function HomeScreen() {
             <Text style={{ color: "#A29AE8", fontWeight: "800" }}>
               {lastSelectedPlanetNames}
             </Text>
-            에 담았어요.
+            에 담았습니다!
           </Text>
         }
         description="행성 상세 페이지에서 확인할 수 있어요."
