@@ -70,6 +70,7 @@ function RootStack() {
               options={{
                 presentation: 'card',
                 animation: 'slide_from_left',
+                gestureEnabled: false,
               }}
             />
             <Stack.Screen name="PlanetDetail" component={PlanetDetailScreen} />
