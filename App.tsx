@@ -1,5 +1,5 @@
 import * as React from "react";
-import { View, ActivityIndicator } from "react-native"; // 로딩 화면용
+import { View, Text, ActivityIndicator } from "react-native"; // 로딩 화면용
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -21,6 +21,7 @@ import FriendAddScreen from "./src/screens/friend/FriendAddScreen";
 import FriendDetailScreen from "./src/screens/friend/FreindDetailScreen";
 import DailyMemoryScreen from "./src/screens/calendar/DailyMemoryScreen";
 import Register from "./src/screens/Register";
+import Toast from 'react-native-toast-message';
 // import DiaryModalScreen from "./src/screens/DiaryModalScreen";
 
 import "@/global.css";
@@ -32,6 +33,46 @@ import HomeScreen from "./src/screens/home/HomeScreen";
 cssInterop(LinearGradient, { className: "style" });
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+
+const toastConfig = {
+  customAlert: ({ text1 }: any) => (
+    <View
+      style={{
+        width: "90%",
+        paddingVertical: 14,
+        backgroundColor: "#A29AE8",
+        borderRadius: 999,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.2,
+        shadowRadius: 5,
+        elevation: 9999,
+      }}
+    >
+      <View
+        style={{
+          width: 20,
+          height: 20,
+          backgroundColor: "white",
+          borderRadius: 999,
+          alignItems: "center",
+          justifyContent: "center",
+          marginRight: 8,
+        }}
+      >
+        <Text style={{ color: "#A29AE8", fontSize: 12, fontWeight: "700" }}>
+          !
+        </Text>
+      </View>
+      <Text style={{ fontSize: 15, fontWeight: "700", color: "white" }}>
+        {text1}
+      </Text>
+    </View>
+  ),
+};
 
 function RootStack() {
   const { userInfo, isLoading } = useAuth(); // 로그인 상태 감시
@@ -64,7 +105,15 @@ function RootStack() {
             />
 
             {/* 홈스크린 알림 / 행성 내용 / 행성추가 모달 */}
-            <Stack.Screen name="Alarm" component={AlarmScreen} />
+            <Stack.Screen
+              name="Alarm"
+              component={AlarmScreen}
+              options={{
+                presentation: 'card',
+                animation: 'slide_from_left',
+                gestureEnabled: false,
+              }}
+            />
             <Stack.Screen name="PlanetDetail" component={PlanetDetailScreen} />
             <Stack.Screen
               name="PlanetAddModal"
@@ -117,6 +166,8 @@ function RootStack() {
   );
 }
 
+
+
 export default function App() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -124,6 +175,7 @@ export default function App() {
         <ProfileProvider>
           <NavigationContainer>
             <RootStack />
+            <Toast config={toastConfig} />
           </NavigationContainer>
         </ProfileProvider>
       </AuthProvider>
