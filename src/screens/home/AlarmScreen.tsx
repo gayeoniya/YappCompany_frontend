@@ -15,6 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
 import { Swipeable, RectButton } from "react-native-gesture-handler";
 import FriendRequestModal from "@/src/components/ui/FriendRequestModal";
+import Toast from "react-native-toast-message";
 
 import api from "@/src/api/api";
 
@@ -44,6 +45,29 @@ const formatDateTime = (dateString: string) => {
   const minute = String(d.getMinutes()).padStart(2, "0");
 
   return `${year}/${month}/${day} ${hour}:${minute}`;
+};
+
+const toastConfig = {
+  customAlert: ({ text1 }: any) => (
+    <View
+      className="w-[90%] py-3.5 bg-[#A29AE8] rounded-full flex-row items-center justify-center shadow-md"
+      style={{
+        shadowColor: "#000",
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.2, // 그림자도 좀 더 진하게
+        shadowRadius: 5,
+        elevation: 6,
+      }}
+    >
+      <View className="w-5 h-5 bg-white rounded-full items-center justify-center mr-2">
+        <Text className="text-[#A29AE8] text-[12px] font-bold">!</Text>
+      </View>
+      
+      <Text className="text-[15px] font-bold text-white text-center">
+        {text1}
+      </Text>
+    </View>
+  ),
 };
 
 export default function AlarmScreen() {
@@ -232,16 +256,16 @@ export default function AlarmScreen() {
     }
   };
 
-  /* 3. 알림 클릭 핸들러 (수정됨) */
+  /* 3. 알림 클릭 핸들러 */
   const handleAlarmClick = async (item: AlarmItem) => {
     setClickedId(item.id);
 
     try {
-      // (1) 서버에 읽음 처리 요청
+      // (1) 읽음 처리
       if (!item.is_read) {
         await api.put(`/notification/${item.id}/read`);
 
-        // (2) 목록에서 삭제하지 않고, 화면상에서 '읽음(회색)'으로만 상태 변경
+        // (2) 목록에서 삭제하지 않고 새로운 알림 표시를 지움
         setNotifications((prev) =>
           prev.map((n) => (n.id === item.id ? { ...n, is_read: true } : n))
         );
@@ -263,9 +287,37 @@ export default function AlarmScreen() {
 
         setSelectedDiary(diaryData);
         setDiaryModalOpen(true);
-      } else if (item.notification_type === "friend_request" && item.friend_request_id) {
-        setSelectedRequest(item);
-        setRequestModalVisible(true);
+      }
+
+      // 친구 요청 알림 눌렀을 때
+      else if (item.notification_type === "friend_request" && item.friend_request_id) {
+        try {
+          const res = await api.get("/friend/requests_list");
+          const pendingList = Array.isArray(res.data) ? res.data : [];
+          const isValid = pendingList.some((req: any) => req.id === item.friend_request_id);
+
+          if (isValid) {
+            setSelectedRequest(item);
+            setRequestModalVisible(true);
+          } else {
+            Toast.show({
+              type: 'customAlert',
+              text1: '이미 처리된 요청이에요.',
+              position: 'top',
+              visibilityTime: 2000,
+              topOffset:60,
+            });
+
+            fetchNotifications();
+          }
+        } catch (checkErr) {
+          console.error("요청 확인 실패:", checkErr);
+          Toast.show({
+            type: 'error',
+            text1: '요청 상태를 확인할 수 없어요.',
+            position: 'bottom',
+          });
+        }
       } else {
         console.log("처리할 수 없는 알림: ", item);
       }
@@ -340,7 +392,6 @@ export default function AlarmScreen() {
         onAccept={handleAccept}
         onDeny={handleDeny}
       />
-
 
       <CustomHeader
         left={<LeftArrowIcon />}
