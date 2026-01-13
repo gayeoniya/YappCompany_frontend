@@ -1,10 +1,19 @@
 import React, { useMemo, useState, useCallback, useEffect } from "react";
-import { View, Text, TouchableOpacity, Image, ScrollView, ImageBackground, Modal, Pressable } from "react-native";
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  Image,
+  ScrollView,
+  ImageBackground,
+  Modal,
+  Pressable,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "@/src/navigation/types";
-import MemoCard from "@/src/components/memo";
+import MemoCard from "@/src/components/ui/MemoCard";
 import { getSharedMemories } from "@/src/api/friend";
 import { getBubbleImage } from "@/src/constants/bubble";
 import CustomHeader from "@/src/components/ui/CustomHeader";
@@ -17,14 +26,20 @@ const LOGO = require("@/src/assets/img/logo_purple.png");
 
 type Bead = {
   id: number;
-  emotion: number;      
+  emotion: number;
   content: string;
-  created_at: string;     
+  created_at: string;
   fromName: string;
   photo_url?: string;
 };
 
-function BeadStorage({ beads, onPressBead }: { beads: Bead[]; onPressBead: (bead: Bead) => void }) {
+function BeadStorage({
+  beads,
+  onPressBead,
+}: {
+  beads: Bead[];
+  onPressBead: (bead: Bead) => void;
+}) {
   return (
     <View className="w-full bg-white rounded-full px-4 py-3 shadow-sm">
       <View className="flex-row items-center">
@@ -35,13 +50,11 @@ function BeadStorage({ beads, onPressBead }: { beads: Bead[]; onPressBead: (bead
             onPress={() => onPressBead(bead)}
             className="mr-[11px]"
           >
-
             <Image
               source={getBubbleImage(bead.emotion)}
               style={{ width: 55, height: 55 }}
               resizeMode="contain"
             />
-
           </TouchableOpacity>
         ))}
       </View>
@@ -62,7 +75,8 @@ export default function FriendScreen() {
   const [loading, setLoading] = useState(false);
 
   const onPressFriendManage = () => {
-    navigation.getParent<NativeStackNavigationProp<RootStackParamList>>()!
+    navigation
+      .getParent<NativeStackNavigationProp<RootStackParamList>>()!
       .navigate("FriendManageScreen");
   };
 
@@ -73,7 +87,7 @@ export default function FriendScreen() {
 
       const raw = await getSharedMemories();
       // raw가 AxiosResponse일 수도 있고 data일 수도 있으니 둘 다 처리
-      const list = Array.isArray(raw) ? raw : (raw?.data ?? []);
+      const list = Array.isArray(raw) ? raw : raw?.data ?? [];
 
       setBeads(
         list.map((x: any) => ({
@@ -81,18 +95,21 @@ export default function FriendScreen() {
           emotion: x.emotion,
           content: x.content,
           created_at: x.created_at,
-          fromName: x.sender_ID,          
-          photo_url: x.photo_url ? x.photo_url : undefined, 
+          fromName: x.sender_ID,
+          photo_url: x.photo_url ? x.photo_url : undefined,
         }))
       );
     } catch (e: any) {
-      console.log("shared memory 불러오기 실패:", e?.response?.status, e?.response?.data ?? e);
+      console.log(
+        "shared memory 불러오기 실패:",
+        e?.response?.status,
+        e?.response?.data ?? e
+      );
       setBeads([]);
     } finally {
       setLoading(false);
     }
   }, []);
-
 
   // 처음 진입 + 화면 다시 포커스 될 때 갱신
   useEffect(() => {
@@ -106,13 +123,13 @@ export default function FriendScreen() {
   );
 
   //보관함 5개씩 끊어서
-  const rows = useMemo(()=>{
+  const rows = useMemo(() => {
     const out: Bead[][] = [];
     for (let i = 0; i < beads.length; i += 5) out.push(beads.slice(i, i + 5));
     return out;
   }, [beads]);
 
-  const onPressBead =  useCallback((bead: Bead) => {
+  const onPressBead = useCallback((bead: Bead) => {
     setSelected(bead);
     setOpen(true);
   }, []);
@@ -125,15 +142,16 @@ export default function FriendScreen() {
   return (
     <View className="flex-1 bg-[#E6E8F0]">
       {/* Custom Header */}
-        <View style={{ paddingTop: insets.top }} className="bg-white">
-          <CustomHeader
-            title={<LogoIcon size={75} />}
-            right={<Image source={FRIEND} className="w-7 h-7" resizeMode="contain" />}
-            onRightPress={onPressFriendManage}
-          />
-        </View>
+      <View style={{ paddingTop: insets.top }} className="bg-white">
+        <CustomHeader
+          title={<LogoIcon size={75} />}
+          right={
+            <Image source={FRIEND} className="w-7 h-7" resizeMode="contain" />
+          }
+          onRightPress={onPressFriendManage}
+        />
+      </View>
       <ImageBackground source={BG} resizeMode="contain" className="flex-1">
-
         <View className="bg-[#E6E8F0] w-full">
           <View className="px-5 pt-3 pb-4">
             <View className="relative w-full items-center">
@@ -149,7 +167,10 @@ export default function FriendScreen() {
         </View>
 
         {/* 친구에게 받은 기억 구슬 */}
-        <ScrollView className="flex-1 px-5 pt-2" showsVerticalScrollIndicator={false}>
+        <ScrollView
+          className="flex-1 px-5 pt-2"
+          showsVerticalScrollIndicator={false}
+        >
           {rows.map((row, idx) => (
             <View key={idx}>
               <BeadStorage beads={row} onPressBead={onPressBead} />
@@ -194,7 +215,7 @@ export default function FriendScreen() {
                     created_at={selected.created_at}
                     photo_url={selected.photo_url}
                     //className="rounded-[18px] overflow-hidden"
-                    hideActions 
+                    hideActions
                   />
                 )}
 
@@ -227,7 +248,13 @@ export default function FriendScreen() {
                       zIndex: 50,
                     }}
                   >
-                    <Text style={{ fontSize: 15, fontWeight: "600", color: "#000000" }}>
+                    <Text
+                      style={{
+                        fontSize: 15,
+                        fontWeight: "600",
+                        color: "#000000",
+                      }}
+                    >
                       FROM. {selected.fromName}
                     </Text>
                   </View>
@@ -236,9 +263,7 @@ export default function FriendScreen() {
             </Pressable>
           </Pressable>
         </Modal>
-
       </ImageBackground>
     </View>
-    
   );
 }
