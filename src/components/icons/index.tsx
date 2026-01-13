@@ -301,20 +301,18 @@ export const AddPlanetIcon = React.memo(
 export const TrashIcon = React.memo(
   ({ color = "#4A5086", size = 27, ...props }: IconProps) => {
     return (
-      <Svg
-        width={size}
-        height={size}
-        viewBox="0 0 27 27"
+      <Svg 
+        width="27" 
+        height="24" 
+        viewBox="0 0 27 24" 
         fill="none"
-        {...props}
-      >
-        <Path
-          d="M18 23.625V21.375C18 20.1815 17.5259 19.0369 16.682 18.193C15.8381 17.3491 14.6935 16.875 13.5 16.875H5.625C4.43153 16.875 3.28693 17.3491 2.44302 18.193C1.59911 19.0369 1.125 20.1815 1.125 21.375V23.625M20.25 9L25.875 14.625M25.875 9L20.25 14.625M14.0625 7.875C14.0625 10.3603 12.0478 12.375 9.5625 12.375C7.07722 12.375 5.0625 10.3603 5.0625 7.875C5.0625 5.38972 7.07722 3.375 9.5625 3.375C12.0478 3.375 14.0625 5.38972 14.0625 7.875Z"
-          stroke={color}
-          strokeWidth={3}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+        {...props}>
+        <Path 
+          d="M18 21.75V19.5C18 18.3065 17.5259 17.1619 16.682 16.318C15.8381 15.4741 14.6935 15 13.5 15H5.625C4.43153 15 3.28693 15.4741 2.44302 16.318C1.59911 17.1619 1.125 18.3065 1.125 19.5V21.75M25.875 10.5H19.125M14.0625 6C14.0625 8.48528 12.0478 10.5 9.5625 10.5C7.07722 10.5 5.0625 8.48528 5.0625 6C5.0625 3.51472 7.07722 1.5 9.5625 1.5C12.0478 1.5 14.0625 3.51472 14.0625 6Z" 
+          stroke="#4A5086"
+          stroke-width="3" 
+          stroke-linecap="round" 
+          stroke-linejoin="round"/>
       </Svg>
     );
   }
@@ -323,7 +321,7 @@ export const TrashIcon = React.memo(
 export const SendIcon = React.memo(
   ({ color = "#252831", size = 25, ...props }: IconProps) => {
     const ratio = 1;
-
+    
     return (
       <Svg
         width={size}
