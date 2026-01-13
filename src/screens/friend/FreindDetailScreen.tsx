@@ -157,7 +157,7 @@ export default function FriendDetailScreen() {
         onLeftPress={() => navigation.goBack()}
         title={<LogoIcon size={75} />}
         right={
-          <TrashIcon size={26} color="#252831" />
+          <TrashIcon size={26} color="#4A5086" />
         }
         onRightPress={onPressTrash}
       />
