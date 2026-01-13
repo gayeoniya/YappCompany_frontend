@@ -297,7 +297,7 @@ export const AddPlanetIcon = React.memo(
   }
 );
 
-//친구 삭제
+//삭제
 export const TrashIcon = React.memo(
   ({ color = "#252831", size = 25, ...props }: IconProps) => {
     const ratio = 1;
@@ -321,6 +321,31 @@ export const TrashIcon = React.memo(
     );
   }
 );
+// 친구 삭제
+export const DeleteFriend = React.memo(
+  ({ color = "#4A5086", size = 27, ...props }: IconProps) => {
+    const ratio = 1;
+
+    return (
+      <Svg
+        width={size}
+        height={size * ratio}
+        viewBox="0 0 27 27"
+        fill="none"
+        {...props}
+      >
+        <Path
+          d="M18 23.625V21.375C18 20.1815 17.5259 19.0369 16.682 18.193C15.8381 17.3491 14.6935 16.875 13.5 16.875H5.625C4.43153 16.875 3.28693 17.3491 2.44302 18.193C1.59911 19.0369 1.125 20.1815 1.125 21.375V23.625M25.875 12.375H19.125M14.0625 7.875C14.0625 10.3603 12.0478 12.375 9.5625 12.375C7.07722 12.375 5.0625 10.3603 5.0625 7.875C5.0625 5.38972 7.07722 3.375 9.5625 3.375C12.0478 3.375 14.0625 5.38972 14.0625 7.875Z"
+          stroke={color}
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </Svg>
+    );
+  }
+);
+
 // 보내기 아이콘
 export const SendIcon = React.memo(
   ({ color = "#252831", size = 25, ...props }: IconProps) => {
