@@ -79,8 +79,6 @@ export default function EmotionPieChart() {
         );
 
         const json = await response.json();
-        console.log("받은 데이터:", json);
-
         const rawData = Array.isArray(json) ? json : json.data || [];
 
         const formattedData = rawData

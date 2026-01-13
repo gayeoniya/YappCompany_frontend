@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -25,7 +31,7 @@ type Props = {
   visible: boolean;
   onClose: () => void;
   selectedPlanetIds: number[];
-  disabledPlanetIds?: number[]; // 👈 이미 구슬이 포함된 행성 ID 목록 추가
+  disabledPlanetIds?: number[];
   onTogglePlanet: (planetId: number) => void;
   onSubmit?: (selectedPlanetIds: number[]) => void | Promise<void>;
   title?: string;
@@ -40,7 +46,7 @@ export default function PlanetPickerSheet({
   visible,
   onClose,
   selectedPlanetIds,
-  disabledPlanetIds = [], // 👈 기본값 빈 배열 설정
+  disabledPlanetIds = [],
   onTogglePlanet,
   onSubmit,
   title = "기억 섬에 추가하기",
@@ -52,6 +58,7 @@ export default function PlanetPickerSheet({
   const [planets, setPlanets] = useState<PlanetItem[]>([]);
   const [loading, setLoading] = useState(false);
 
+  // 애니메이션 설정
   const sheetH = Math.min(420, Math.floor(SCREEN_H_FOR_ANIM * 0.48));
   const translateY = useRef(new Animated.Value(sheetH)).current;
 
@@ -91,15 +98,15 @@ export default function PlanetPickerSheet({
   }, [visible, fetchMyPlanets, openAnim]);
 
   const canSubmit = useMemo(() => {
-    if (!maxSelect) return true;
-    return selectedPlanetIds.length <= maxSelect;
+    if (!maxSelect) return selectedPlanetIds.length > 0;
+    return (
+      selectedPlanetIds.length > 0 && selectedPlanetIds.length <= maxSelect
+    );
   }, [selectedPlanetIds.length, maxSelect]);
 
   const handlePlanetPress = useCallback(
     (planetId: number, isOn: boolean) => {
-      // 👈 이미 선택된(비활성화된) 행성이면 클릭 무시
       if (disabledPlanetIds.includes(planetId)) return;
-      
       if (maxSelect && !isOn && selectedPlanetIds.length >= maxSelect) return;
       onTogglePlanet(planetId);
     },
@@ -109,14 +116,26 @@ export default function PlanetPickerSheet({
   const handleConfirm = useCallback(async () => {
     if (!canSubmit) return;
     if (onSubmit) {
+      // 부모 컴포넌트에서 onSubmit이 성공하면 알람 모달을 띄우도록 연동하세요.
       await onSubmit(selectedPlanetIds);
     }
     closeAnim();
   }, [canSubmit, onSubmit, selectedPlanetIds, closeAnim]);
 
   return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={closeAnim}>
-      <Pressable className="flex-1" style={{ backgroundColor: "rgba(0,0,0,0.2)" }} onPress={closeAnim} />
+    <Modal
+      visible={visible}
+      transparent
+      animationType="none"
+      onRequestClose={closeAnim}
+    >
+      {/* 배경 오버레이 */}
+      <Pressable
+        className="flex-1"
+        style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
+        onPress={closeAnim}
+      />
+
       <Animated.View
         style={{
           position: "absolute",
@@ -126,63 +145,77 @@ export default function PlanetPickerSheet({
           transform: [{ translateY }],
         }}
       >
-        <View style={{ paddingBottom: Math.max(insets.bottom, 16) }} className="bg-white rounded-t-[32px] px-6 pt-4">
+        <View
+          style={{ paddingBottom: Math.max(insets.bottom, 16) }}
+          className="bg-white rounded-t-[32px] px-6 pt-4"
+        >
+          {/* 상단 핸들 표시 */}
           <View className="items-center pb-5">
             <View className="w-12 h-1.5 rounded-full bg-[#E6E6E6]" />
           </View>
 
-          <Text className="text-[#495B89] text-xl font-bold text-center">{title}</Text>
+          <Text className="text-[#495B89] text-xl font-bold text-center">
+            {title}
+          </Text>
 
           <View className="mt-10">
             {loading ? (
-              <ActivityIndicator />
+              <View className="py-10">
+                <ActivityIndicator color="#A29AE8" />
+              </View>
             ) : planets.length === 0 ? (
-              <Text className="text-center text-[#9A9A9A]">{emptyText}</Text>
+              <View className="py-10">
+                <Text className="text-center text-[#9A9A9A] font-bold">
+                  {emptyText}
+                </Text>
+              </View>
             ) : (
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                <View className="flex-row">
+                <View className="flex-row px-1">
                   {planets.map((p) => {
-                    const isDisabled = disabledPlanetIds.includes(p.id); 
-                    const isOn = selectedPlanetIds.includes(p.id);
+                    const isDisabled = disabledPlanetIds.includes(p.id); // 이미 이 일기가 포함된 행성
+                    const isOn = selectedPlanetIds.includes(p.id); // 현재 사용자가 터치해서 선택한 행성
                     const planetSource = getPlanetDesign(p.image || 1).source;
 
                     return (
-                      <Pressable
+                      <TouchableOpacity
                         key={p.id}
                         onPress={() => handlePlanetPress(p.id, isOn)}
-                        disabled={isDisabled} 
+                        disabled={isDisabled}
+                        activeOpacity={0.8}
                         style={{
-                          width: 110,
+                          width: 100,
                           alignItems: "center",
-                          marginRight: 18,
-                          opacity: isDisabled ? 0.25 : 1, 
+                          marginRight: 14,
+                          opacity: isDisabled ? 0.25 : 1, // 이미 보낸 건 흐리게 유지
                         }}
                       >
-                        <Text className="text-2xs text-[#4B4B4B] font-bold" numberOfLines={1}>
-                          {p.name}
-                        </Text>
-
-                        <Image
-                          source={planetSource}
-                          style={{ width: 74, height: 74, marginTop: 12 }}
-                          resizeMode="contain"
-                        />
-
-                        {/* 체크박스 UI 부분 */}
+                        {/* 🟢 수정된 부분: isDisabled가 아닐 때만 isOn 배경색이 보이도록 조건 수정 */}
                         <View
+                          className={`items-center justify-center rounded-[28px] ${
+                            !isDisabled && isOn
+                              ? "bg-[#EFEFEF]"
+                              : "bg-transparent"
+                          }`}
                           style={{
-                            marginTop: 10,
-                            width: 14,
-                            height: 14,
-                            borderRadius: 7,
-                            borderWidth: 2,
-                            borderColor: isDisabled ? "#E0E0E0" : "#BFBFBF",
-                            backgroundColor: isDisabled 
-                              ? "#E0E0E0" 
-                              : (isOn ? "#BFBFBF" : "transparent"),
+                            width: "100%",
+                            paddingVertical: 18,
                           }}
-                        />
-                      </Pressable>
+                        >
+                          <Text
+                            className="text-[13px] text-[#4B4B4B] font-bold"
+                            numberOfLines={1}
+                          >
+                            {p.name}
+                          </Text>
+
+                          <Image
+                            source={planetSource}
+                            style={{ width: 66, height: 66, marginTop: 10 }}
+                            resizeMode="contain"
+                          />
+                        </View>
+                      </TouchableOpacity>
                     );
                   })}
                 </View>
@@ -190,6 +223,7 @@ export default function PlanetPickerSheet({
             )}
           </View>
 
+          {/* 하단 확인 버튼 */}
           <TouchableOpacity
             onPress={handleConfirm}
             disabled={!canSubmit}
@@ -197,7 +231,9 @@ export default function PlanetPickerSheet({
               canSubmit ? "bg-[#A29AE8]" : "bg-[#D7D3F3]"
             }`}
           >
-            <Text className="text-white text-lg font-bold">{confirmText}</Text>
+            <Text className="text-white text-lg font-extrabold">
+              {confirmText}
+            </Text>
           </TouchableOpacity>
         </View>
       </Animated.View>

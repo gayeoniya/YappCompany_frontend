@@ -22,7 +22,7 @@ import {
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { UploadStackParamList, UploadNavigationProp } from "./uploadTypes";
-import MemoCard from "@/src/components/memo";
+import MemoCard from "@/src/components/ui/MemoCard";
 import {
   SafeAreaView,
   useSafeAreaInsets,

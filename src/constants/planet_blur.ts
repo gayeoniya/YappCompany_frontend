@@ -15,38 +15,38 @@ export const PLANET_OPTIONS = [
   {
     id: 1,
     source: require("@/src/assets/planet_blur/planetBlur_0.png"),
-    aspectRatio: 119 / 100,
-    sizeScale: 1.15,
+    aspectRatio: 110 / 100,
+    sizeScale: 1.0,
   },
   {
     id: 2,
     source: require("@/src/assets/planet_blur/planetBlur_1.png"),
-    aspectRatio: 107 / 100,
+    aspectRatio: 110 / 100,
     sizeScale: 1.0,
   },
   {
     id: 3,
     source: require("@/src/assets/planet_blur/planetBlur_2.png"),
-    aspectRatio: 119 / 100,
-    sizeScale: 1.3,
+    aspectRatio: 110 / 100,
+    sizeScale: 1.2,
   },
   {
     id: 4,
     source: require("@/src/assets/planet_blur/planetBlur_3.png"),
-    aspectRatio: 106 / 100,
+    aspectRatio: 110 / 100,
     sizeScale: 1.2,
   },
   {
     id: 5,
     source: require("@/src/assets/planet_blur/planetBlur_4.png"),
     aspectRatio: 86 / 90,
-    sizeScale: 1.15,
+    sizeScale: 1.1,
   },
   {
     id: 6,
     source: require("@/src/assets/planet_blur/planetBlur_5.png"),
     aspectRatio: 125 / 90,
-    sizeScale: 1.4,
+    sizeScale: 1.3,
   },
 ];
 

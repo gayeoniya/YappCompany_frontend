@@ -2,7 +2,7 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 
 export type RootStackParamList = {
   Login: undefined;
-  Main: { shouldRefresh?: boolean };
+  Main: undefined;
   SignUp: {
     registration_token: string; // 필수 (아까 202 응답받은 토큰)
     email?: string; // 선택 (이메일 미리 채우기용)
@@ -14,6 +14,7 @@ export type RootStackParamList = {
     profileImg?: string;
   };
   Upload: undefined;
+  DailyMemory: { date: string };
   Alarm: undefined;
   PlanetDetail: {
     planetId: number;
@@ -30,6 +31,7 @@ export type RootStackParamList = {
         currentName?: string;
         currentImageId?: number;
         disableNameEdit?: boolean;
+        onSuccess?: (newName: string, newImageId: number) => void;
       }
     | undefined;
 
@@ -39,12 +41,12 @@ export type RootStackParamList = {
   FriendManageScreen: undefined;
   FriendAddScreen: undefined;
 
-  FriendDetailScreen: { 
-    friendId: number; 
-    userId: string; 
-    name: string; 
-    profileImg?: string | null; 
-    intro?: string | null 
+  FriendDetailScreen: {
+    friendId: number;
+    userId: string;
+    name: string;
+    profileImg?: string | null;
+    intro?: string | null;
   };
 };
 
