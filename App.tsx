@@ -19,6 +19,7 @@ import ChangeProfileScreen from "./src/screens/mypage/ChangeProfile";
 import FriendManageScreen from "./src/screens/friend/FriendManageScreen";
 import FriendAddScreen from "./src/screens/friend/FriendAddScreen";
 import FriendDetailScreen from "./src/screens/friend/FreindDetailScreen";
+import DailyMemoryScreen from "./src/screens/calendar/DailyMemoryScreen";
 import Register from "./src/screens/Register";
 // import DiaryModalScreen from "./src/screens/DiaryModalScreen";
 
@@ -46,9 +47,7 @@ function RootStack() {
 
   return (
     <SafeAreaProvider>
-      <Stack.Navigator
-        screenOptions={{ headerShown: false }}
-      >
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
         {userInfo ? (
           // 로그인 상태일 때 (Main 그룹)
           // userInfo가 있으면 이 화면들만 랜더링됨 -> 로그인 화면으로 뒤로가기 불가
@@ -77,6 +76,9 @@ function RootStack() {
               }}
             />
 
+            {/* 캘린더 기억 목록 페이지 */}
+            <Stack.Screen name="DailyMemory" component={DailyMemoryScreen} />
+
             {/* 설정 화면 필요 모달*/}
             <Stack.Screen
               name="SettingScreen"
@@ -86,13 +88,17 @@ function RootStack() {
             <Stack.Screen
               name="ChangeProfile"
               component={ChangeProfileScreen}
-              options={{ headerShown: false,
-                gestureEnabled: false
-               }}
+              options={{ headerShown: false, gestureEnabled: false }}
             />
-            <Stack.Screen name="FriendManageScreen" component={FriendManageScreen} />
+            <Stack.Screen
+              name="FriendManageScreen"
+              component={FriendManageScreen}
+            />
             <Stack.Screen name="FriendAddScreen" component={FriendAddScreen} />
-            <Stack.Screen name="FriendDetailScreen" component={FriendDetailScreen} />
+            <Stack.Screen
+              name="FriendDetailScreen"
+              component={FriendDetailScreen}
+            />
           </Stack.Group>
         ) : (
           // 비로그인 상태일 때 (Auth 그룹)
