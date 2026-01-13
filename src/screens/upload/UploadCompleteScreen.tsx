@@ -186,6 +186,9 @@ export default function UploadCompleteScreen({ route }: Props) {
   // 성공 모달 상태
   const [isSuccessModalVisible, setIsSuccessModalVisible] = useState(false);
 
+  // 삭제 모달 상태
+  const [isDiscardModalVisible, setIsDiscardModalVisible] = useState(false);
+
   const [savedEmotionIds, setSavedEmotionIds] = useState<number[]>([
     emotion_code,
   ]);
@@ -451,20 +454,7 @@ export default function UploadCompleteScreen({ route }: Props) {
   // ---------------------------
   const handleDiscard = () => {
     if (isSubmitting) return;
-    Alert.alert(
-      "기록을 삭제할까요?",
-      "정말 삭제하시겠습니까?\n작성한 내용은 저장되지 않습니다.",
-      [
-        { text: "취소", style: "cancel" },
-        {
-          text: "삭제",
-          style: "destructive",
-          onPress: () => {
-            navigation.getParent()?.goBack();
-          },
-        },
-      ]
-    );
+    setIsDiscardModalVisible(true);
   };
 
   // ---------------------------
@@ -484,7 +474,7 @@ export default function UploadCompleteScreen({ route }: Props) {
         closeSheet();
         return true;
       }
-      navigation.getParent()?.goBack();
+      handleDiscard();
       return true;
     };
     const backHandler = BackHandler.addEventListener(
@@ -606,7 +596,19 @@ export default function UploadCompleteScreen({ route }: Props) {
         confirmText="확인"
         hideCancel={true} // 성공 알림이므로 취소 버튼 숨김
       />
-
+      {/* ===================== 삭제 확인 알람 모달  ===================== */}
+      <AlarmModal
+        isVisible={isDiscardModalVisible}
+        onClose={() => setIsDiscardModalVisible(false)} // 취소 시 닫기만 함
+        onConfirm={() => {
+          setIsDiscardModalVisible(false);
+          navigation.getParent()?.goBack(); // 확인(삭제) 시 뒤로 가기 실행
+        }}
+        title="기억을 삭제할까요?"
+        description={"정말 삭제하시겠습니까?\n작성한 내용은 저장되지 않습니다."}
+        confirmText="삭제"
+        cancelText="취소"
+      />
       {/* ===================== 감정 바텀시트 ===================== */}
       <Modal
         visible={sheetVisible}
