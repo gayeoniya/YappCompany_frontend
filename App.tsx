@@ -21,7 +21,7 @@ import FriendAddScreen from "./src/screens/friend/FriendAddScreen";
 import FriendDetailScreen from "./src/screens/friend/FreindDetailScreen";
 import DailyMemoryScreen from "./src/screens/calendar/DailyMemoryScreen";
 import Register from "./src/screens/Register";
-import Toast from 'react-native-toast-message';
+import Toast from "react-native-toast-message";
 // import DiaryModalScreen from "./src/screens/DiaryModalScreen";
 
 import "@/global.css";
@@ -109,8 +109,8 @@ function RootStack() {
               name="Alarm"
               component={AlarmScreen}
               options={{
-                presentation: 'card',
-                animation: 'slide_from_left',
+                presentation: "card",
+                animation: "slide_from_left",
                 gestureEnabled: false,
               }}
             />
@@ -132,7 +132,7 @@ function RootStack() {
             <Stack.Screen
               name="SettingScreen"
               component={SettingScreen}
-              options={{ headerShown: false }}
+              options={{ headerShown: false, gestureEnabled: false }}
             />
             <Stack.Screen
               name="ChangeProfile"
@@ -165,8 +165,6 @@ function RootStack() {
     </SafeAreaProvider>
   );
 }
-
-
 
 export default function App() {
   return (
