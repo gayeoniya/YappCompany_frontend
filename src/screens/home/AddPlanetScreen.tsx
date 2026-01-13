@@ -261,10 +261,11 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: "#495B89",
     borderRadius: scale(15),
-    paddingHorizontal: scale(20),
+    paddingHorizontal: scale(18),
     fontSize: scale(16),
     marginBottom: scale(30),
     marginHorizontal: 1,
+    paddingVertical: 5,
   },
   planetPickerContainer: {
     alignSelf: "stretch",
