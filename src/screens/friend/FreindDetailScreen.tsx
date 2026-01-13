@@ -13,7 +13,7 @@ import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import type { RootStackParamList } from "@/src/navigation/types";
 import { deleteFriend } from "@/src/api/friend";
 import { getFriendSharedMemories } from "@/src/api/friend";
-import MemoCard from "@/src/components/memo";
+import MemoCard from "@/src/components/ui/MemoCard";
 import { getBubbleImage } from "@/src/constants/bubble";
 import CustomHeader from "@/src/components/ui/CustomHeader";
 import { LogoIcon, LeftArrowIcon, TrashIcon } from "@/src/components/icons";

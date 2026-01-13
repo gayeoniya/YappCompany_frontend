@@ -82,6 +82,10 @@ export default function AddPlanetScreen() {
           image: selectedPlanetId,
         });
 
+        if (route.params?.onSuccess) {
+          route.params.onSuccess(planetName, selectedPlanetId);
+        }
+
         navigation.goBack();
         return;
       }
@@ -93,6 +97,7 @@ export default function AddPlanetScreen() {
 
       navigation.goBack();
     } catch (error) {
+      console.error(error);
       Alert.alert("오류", "저장에 실패했습니다.");
     } finally {
       setIsLoading(false);
@@ -101,13 +106,13 @@ export default function AddPlanetScreen() {
 
   return (
     <View style={styles.container}>
-      {/* 바깥 영역 터치 시 닫기 */}
+      {/* 바깥 영역 터치 시 닫기 - 내부에 투명 View를 넣어 에러 방지 */}
       <TouchableWithoutFeedback onPress={() => navigation.goBack()}>
         <View style={styles.overlay} />
       </TouchableWithoutFeedback>
 
       <View style={styles.modalContent}>
-        <View style={styles.handle} />
+        {/* 회색 줄(handle) 제거됨 */}
 
         <KeyboardAvoidingView
           behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -143,7 +148,6 @@ export default function AddPlanetScreen() {
                     <View style={styles.planetGrid}>
                       {PLANET_OPTIONS.filter((item) => item.id !== 1).map(
                         (item) => {
-                          // 이미 보유 중인 행성은 비활성화 (단, 수정 중 현재 이미지면 예외)
                           const isOwnedByOthers =
                             ownedPlanetIds.includes(item.id) &&
                             !(
@@ -163,7 +167,6 @@ export default function AddPlanetScreen() {
                                 { opacity: isOwnedByOthers ? 0.3 : 1 },
                               ]}
                             >
-                              {/* 선택 시 그림자 표시 */}
                               {isSelected && (
                                 <Image
                                   source={SHADOW_IMAGE}
@@ -232,7 +235,7 @@ export default function AddPlanetScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.4)" },
+  overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.5)" },
   modalContent: {
     backgroundColor: "white",
     borderTopLeftRadius: 40,
@@ -242,16 +245,8 @@ const styles = StyleSheet.create({
     width: "100%",
     height: "70%",
     paddingHorizontal: scale(25),
-    paddingTop: scale(16),
+    paddingTop: scale(32), // 핸들이 사라진 공간을 채우기 위해 16에서 32로 조정
     paddingBottom: scale(40),
-  },
-  handle: {
-    width: scale(64),
-    height: scale(6),
-    backgroundColor: "#E5E5E5",
-    borderRadius: 100,
-    alignSelf: "center",
-    marginBottom: 20,
   },
   sectionTitle: {
     fontSize: scale(16),
@@ -266,10 +261,11 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: "#495B89",
     borderRadius: scale(15),
-    paddingHorizontal: scale(20),
+    paddingHorizontal: scale(18),
     fontSize: scale(16),
     marginBottom: scale(30),
     marginHorizontal: 1,
+    paddingVertical: 5,
   },
   planetPickerContainer: {
     alignSelf: "stretch",

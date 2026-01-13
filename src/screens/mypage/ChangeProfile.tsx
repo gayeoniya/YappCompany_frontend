@@ -321,7 +321,7 @@ export default function ChangeProfileScreen() {
         >
             <View className="flex-1 bg-black/50 justify-center items-center px-4">
                 <View className="bg-white rounded-2xl p-6 items-center w-full">
-                    <Text className="text-lg font-bold text-gray-900 mb-2">
+                    <Text className="text-lg font-bold text-[#4A5086] mb-2">
                         프로필 수정을 취소할까요?
                     </Text>
                     <Text className="text-gray-500 text-sm mb-6 text-center">

@@ -11,6 +11,7 @@ import {
   PlusPlanetIcon,
   SettingIcon,
 } from "@/src/components/icons";
+import { COLORS } from "@/src/constants/color";
 
 import HomeScreen from "./home/HomeScreen";
 import CalendarScreen from "./calendar/CalendarScreen";
@@ -61,7 +62,7 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
   const { bottom } = useSafeAreaInsets();
 
   // 색상 상수 정의
-  const ACTIVE_COLOR = "#5F51E8"; // 활성화 색상 (보라색 계열)
+  const ACTIVE_COLOR = COLORS.primary; // 활성화 색상 (보라색 계열)
   const INACTIVE_COLOR = "#BFBFBF"; // 비활성화 색상 (회색)
 
   return (
