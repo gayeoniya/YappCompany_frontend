@@ -7,15 +7,17 @@ import {
   FlatList,
   ActivityIndicator,
   Alert,
+  Modal,
+  Pressable,
 } from "react-native";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import CustomHeader from "@/src/components/ui/CustomHeader";
-import { LeftArrowIcon } from "@/src/components/icons";
+import { LeftArrowIcon, BellIcon } from "@/src/components/icons";
 import { SafeAreaView } from "react-native-safe-area-context";
-import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
 import { Swipeable, RectButton } from "react-native-gesture-handler";
 import FriendRequestModal from "@/src/components/ui/FriendRequestModal";
 import Toast from "react-native-toast-message";
+import MemoCard from "@/src/components/ui/MemoCard";
 
 import api from "@/src/api/api";
 
@@ -37,37 +39,25 @@ type AlarmItem = {
 
 const formatDateTime = (dateString: string) => {
   const d = new Date(dateString);
-
   const year = d.getFullYear();
   const month = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
-  const hour = String(d.getHours()).padStart(2, "0");
+  let hour = d.getHours();
   const minute = String(d.getMinutes()).padStart(2, "0");
+  const ampm = hour >= 12 ? "PM" : "AM";
 
-  return `${year}/${month}/${day} ${hour}:${minute}`;
+  hour = hour % 12;
+  hour = hour ? hour : 12; 
+  const strHour = String(hour).padStart(2, "0");
+  return `${year}/${month}/${day} ${strHour}:${minute} ${ampm}`;
 };
 
-const toastConfig = {
-  customAlert: ({ text1 }: any) => (
-    <View
-      className="w-[90%] py-3.5 bg-[#A29AE8] rounded-full flex-row items-center justify-center shadow-md"
-      style={{
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.2, // 그림자도 좀 더 진하게
-        shadowRadius: 5,
-        elevation: 6,
-      }}
-    >
-      <View className="w-5 h-5 bg-white rounded-full items-center justify-center mr-2">
-        <Text className="text-[#A29AE8] text-[12px] font-bold">!</Text>
-      </View>
-      
-      <Text className="text-[15px] font-bold text-white text-center">
-        {text1}
-      </Text>
-    </View>
-  ),
+type SelectedMemoryData = {
+  emotion: number;
+  content: string;
+  created_at: string;
+  photo_url?: string;
+  fromName: string; // "FROM. 누구" 띄우기 위해 추가
 };
 
 export default function AlarmScreen() {
@@ -76,8 +66,8 @@ export default function AlarmScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [clickedId, setClickedId] = useState<number | null>(null);
 
-  const [diaryModalOpen, setDiaryModalOpen] = useState(false);
-  const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
+  const [memoryModalVisible, setMemoryModalVisible] = useState(false);
+  const [selectedMemory, setSelectedMemory] = useState<SelectedMemoryData | null>(null);
 
   const [requestModalVisible, setRequestModalVisible] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState<AlarmItem | null>(null);
@@ -256,7 +246,7 @@ export default function AlarmScreen() {
     }
   };
 
-  /* 3. 알림 클릭 핸들러 */
+  /* 3. 알림 클릭 핸들러 (수정됨) */
   const handleAlarmClick = async (item: AlarmItem) => {
     setClickedId(item.id);
 
@@ -264,32 +254,49 @@ export default function AlarmScreen() {
       // (1) 읽음 처리
       if (!item.is_read) {
         await api.put(`/notification/${item.id}/read`);
-
-        // (2) 목록에서 삭제하지 않고 새로운 알림 표시를 지움
         setNotifications((prev) =>
           prev.map((n) => (n.id === item.id ? { ...n, is_read: true } : n))
         );
       }
 
-      // (3) 다이어리 확인 또는 친구 요청 로직 수행
+      // (2) 알림 종류에 따른 분기 처리
+
+      // [CASE 1] 친구한테 받은 구슬 알림 (올바른 코드!)
       if (item.notification_type === "shared_memory" && item.sharedmemory_id) {
-        const diaryRes = await api.get(`/memory/showMemory/${item.sharedmemory_id}`);
+        try {
+          // 1. 친구가 보낸 전체 구슬 목록 가져오기
+          const res = await api.get("/friend/friend_shared", {
+            params: { friend_id: item.sender_ID }
+          });
 
-        const diaryData: DiaryData = {
-          id: diaryRes.data.id,
-          content: diaryRes.data.content,
-          emotion: diaryRes.data.emotion,
-          date: diaryRes.data.created_at,
-          from: diaryRes.data.from_nickname,
-          isFavorite: diaryRes.data.is_core,
-          diaryImage: diaryRes.data.photo_url ? { uri: diaryRes.data.photo_url } : null,
-        };
+          const list = Array.isArray(res.data) ? res.data : [];
 
-        setSelectedDiary(diaryData);
-        setDiaryModalOpen(true);
+          // 2. 목록 중에서 내 알림 ID와 같은 구슬 찾기
+          const memoryData = list.find((m: any) => m.id === item.sharedmemory_id);
+
+          if (memoryData) {
+            setSelectedMemory({
+              emotion: memoryData.emotion,
+              content: memoryData.content,
+              created_at: memoryData.created_at,
+              photo_url: memoryData.photo_url,
+              fromName: item.name,
+            });
+            setMemoryModalVisible(true);
+          } else {
+            Alert.alert("알림", "해당 기억 구슬을 찾을 수 없어요. (삭제되었을 수 있습니다)");
+          }
+        } catch (err) {
+          console.error("기억 구슬 로딩 실패:", err);
+          Toast.show({
+            type: "error",
+            text1: "기억을 불러오는 데 실패했어요.",
+            position: "bottom",
+          });
+        }
       }
 
-      // 친구 요청 알림 눌렀을 때
+      // [CASE 2] 친구 요청 알림 (기존 로직 유지)
       else if (item.notification_type === "friend_request" && item.friend_request_id) {
         try {
           const res = await api.get("/friend/requests_list");
@@ -304,10 +311,8 @@ export default function AlarmScreen() {
               type: 'customAlert',
               text1: '이미 처리된 요청이에요.',
               position: 'top',
-              visibilityTime: 2000,
-              topOffset:60,
+              topOffset: 60,
             });
-
             fetchNotifications();
           }
         } catch (checkErr) {
@@ -318,9 +323,13 @@ export default function AlarmScreen() {
             position: 'bottom',
           });
         }
-      } else {
+      }
+
+      // [CASE 3] 예외 처리
+      else {
         console.log("처리할 수 없는 알림: ", item);
       }
+
     } catch (error) {
       console.error("알림 처리 중 오류:", error);
     } finally {
@@ -346,12 +355,12 @@ export default function AlarmScreen() {
             <Image
               source={item.profileUrl
                 ? { uri: item.profileUrl }
-                : require("@/src/assets/img/profile.png")}
+                : require("@/src/assets/img/noneprofile.png")}
               className="w-full h-full"
               resizeMode="contain"
             />
           </View>
-          <View className="ml-4 flex-1">
+          <View className="ml-4 flex-1 mr-4">
             <Text
               className={`text-[15px] text-[#333333] leading-5 ${!item.is_read ? "font-bold" : "font-normal"
                 }`}
@@ -372,17 +381,91 @@ export default function AlarmScreen() {
     );
   };
 
+  const closeMemoryModal = () => {
+    setMemoryModalVisible(false);
+    setSelectedMemory(null);
+  };
+
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-white">
-      <DiaryPopup
-        isVisible={diaryModalOpen}
-        onClose={() => {
-          setDiaryModalOpen(false);
-          setSelectedDiary(null);
-        }}
-        data={selectedDiary}
-        isReceived={true}
-      />
+      <Modal visible={memoryModalVisible} transparent onRequestClose={closeMemoryModal}>
+        <Pressable
+          onPress={closeMemoryModal}
+          style={{
+            flex: 1,
+            backgroundColor: "rgba(0,0,0,0.35)",
+            alignItems: "center",
+            justifyContent: "center",
+            paddingHorizontal: 18,
+          }}
+        >
+          {/* 바깥 클릭 방지용 내부 Pressable */}
+          <Pressable
+            onPress={() => { }}
+            style={{
+              width: "100%",
+              maxWidth: 360,
+            }}
+          >
+            <View
+              style={{
+                borderRadius: 18,
+                overflow: "hidden",
+                position: "relative",
+              }}
+            >
+              {selectedMemory && (
+                <MemoCard
+                  emotion={selectedMemory.emotion}
+                  content={selectedMemory.content}
+                  created_at={selectedMemory.created_at}
+                  photo_url={selectedMemory.photo_url}
+                  hideActions={true}
+                />
+              )}
+
+              <TouchableOpacity
+                onPress={closeMemoryModal}
+                activeOpacity={0.8}
+                style={{
+                  position: "absolute",
+                  top: 14,
+                  right: 14,
+                  zIndex: 50,
+                  width: 34,
+                  height: 34,
+                  borderRadius: 17,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Text style={{ fontSize: 28, color: "#252831" }}>✕</Text>
+              </TouchableOpacity>
+
+              {selectedMemory?.fromName ? (
+                <View
+                  style={{
+                    position: "absolute",
+                    right: 23,
+                    bottom: 18,
+                    zIndex: 50,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 15,
+                      fontWeight: "600",
+                      color: "#000000",
+                    }}
+                  >
+                    FROM. {selectedMemory.fromName}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       {/* 친구 요청 모달 */}
       <FriendRequestModal
@@ -411,8 +494,19 @@ export default function AlarmScreen() {
           contentContainerStyle={{ paddingBottom: 20 }}
         />
       ) : (
-        <View className="flex-1 items-center justify-center">
-          <Text className="text-gray-400">확인할 알림이 없습니다.</Text>
+        <View className="flex-1 items-center justify-center pb-[100px]">
+          <View className="w-[72px] h-[72px] bg-[#F5F6FA] rounded-full items-center justify-center mb-6">
+            <BellIcon color="#D1D5DB" />
+          </View>
+
+          <Text className="text-[18px] font-bold text-[#252831] mb-2">
+            확인할 알림이 없어요.
+          </Text>
+
+          <Text className="text-[14px] text-[#BFBFBF] text-center leading-[22px]">
+            새로운 친구 요청이나 기억 구슬이 도착하면{"\n"}
+            가장 먼저 알려드릴게요!
+          </Text>
         </View>
       )}
     </SafeAreaView>
