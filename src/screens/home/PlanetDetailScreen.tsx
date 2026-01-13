@@ -10,7 +10,6 @@ import {
   Text,
   TouchableOpacity,
   View,
-  DeviceEventEmitter
 } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useFocusEffect } from "@react-navigation/native";
@@ -127,6 +126,8 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
       ]);
 
       if (planetRes.data) {
+        // 처음 로딩될 때(currentPlanetName이 초기값일 때)나 서버 데이터가 정말 바뀔 때만 갱신
+        // 이미 onSuccess로 바뀐 상태라면 아래 setCurrentPlanetName은 건너뛰게 됩니다.
         if (!currentPlanetName || planetRes.data.name === currentPlanetName) {
           setCurrentPlanetName(planetRes.data.name);
         }
@@ -374,21 +375,24 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
   };
 
   const handleDeletePlanet = async () => {
-  const planetNameToDelete = currentPlanetName; 
-  try {
-    await api.delete(`/planet/delete/${planetId}`);
-    setIsDeleteModalVisible(false);
+    if (isCore) return;
 
-    DeviceEventEmitter.emit("SHOW_DELETE_SUCCESS", { name: planetNameToDelete });
-    navigation.goBack(); 
-  } catch (error) {
-    console.error(error);
-  }
-};
+    try {
+      await api.delete(`/planet/delete/${planetId}`);
+      setIsDeleteModalVisible(false);
+      navigation.goBack();
+    } catch (error) {
+      console.error(error);
+      Alert.alert("오류", "행성 삭제에 실패했습니다.");
+    }
+  };
+
+  // ---------- Derived UI data ----------
 
   const actualRows = chunkArray(bubbles, 5);
   const displayRows = [...actualRows];
 
+  // UI는 항상 4줄을 유지
   while (displayRows.length < 4) displayRows.push([]);
 
   return (
@@ -615,6 +619,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  bubbleImage: { width: 65, height: 65 },
+  bubbleImage: { width: 55, height: 55 },
   emptySlot: { width: "70%", height: "70%" },
 });
