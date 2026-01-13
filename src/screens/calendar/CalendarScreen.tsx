@@ -1,5 +1,11 @@
 import React, { useState, useCallback } from "react";
-import { View, Text, TouchableOpacity, Image } from "react-native";
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  Image,
+  ActivityIndicator,
+} from "react-native";
 import { CalendarList, LocaleConfig, DateData } from "react-native-calendars";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { DayProps } from "react-native-calendars/src/calendar/day";
@@ -7,9 +13,10 @@ import moment from "moment";
 import { Ionicons } from "@expo/vector-icons";
 
 import CustomHeader from "@/src/components/ui/CustomHeader";
-import { BellIcon, LogoIcon } from "@/src/components/icons";
+import { LogoIcon } from "@/src/components/icons";
 import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
 import { getBubbleImage } from "@/src/constants/bubble";
+import DatePickerModal from "@/src/components/ui/DatePickerModal";
 
 // 1. 한국어 설정
 LocaleConfig.locales["ko"] = {
@@ -68,16 +75,15 @@ const DUMMY_DIARIES: Record<string, DiaryData> = {
   "2025-01-11": { id: 4, date: "2025-01-11", content: "설렌다!", emotion: 5 },
 };
 
-// 3. 요일 헤더 컴포넌트 (리팩토링: 표준 클래스 사용)
+// 3. 요일 헤더
 const WEEK_DAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const WeekDaysHeader = () => {
   return (
     <View className="flex-row justify-between items-center px-4 py-2 bg-white">
       {WEEK_DAYS.map((day, index) => {
-        let textColorClass = "text-gray-400"; // 기본 회색 (Tailwind color)
-        if (day === "일") textColorClass = "text-red-400"; // 일요일
-        else if (day === "토") textColorClass = "text-indigo-500"; // 토요일 (보라색 계열)
-
+        let textColorClass = "text-gray-400";
+        if (day === "일") textColorClass = "text-red-400";
+        else if (day === "토") textColorClass = "text-indigo-500";
         return (
           <View key={index} className="flex-1 items-center justify-center">
             <Text className={`text-md font-semibold ${textColorClass}`}>
@@ -90,21 +96,9 @@ const WeekDaysHeader = () => {
   );
 };
 
-// 4. CustomDay 컴포넌트 (리팩토링: 표준 클래스 사용)
+// 4. CustomDay (최적화 버전)
 const CustomDay = React.memo(
-  ({
-    date,
-    state,
-    diary,
-    isSelected,
-    onPress,
-  }: {
-    date?: DateData;
-    state?: string;
-    diary?: DiaryData;
-    isSelected: boolean;
-    onPress: (date: DateData) => void;
-  }) => {
+  ({ date, state, diary, isSelected, onPress }: any) => {
     if (!date) return <View className="w-11 h-12" />;
 
     const isToday = state === "today";
@@ -119,11 +113,9 @@ const CustomDay = React.memo(
         <View className="w-11 h-11 mb-1 relative justify-center items-center">
           {diary ? (
             <>
-              {/* 스켈레톤 */}
               {!isImageLoaded && (
                 <View className="absolute w-full h-full bg-gray-200 rounded-full animate-pulse" />
               )}
-              {/* 실제 이미지 */}
               <Image
                 source={getBubbleImage(diary.emotion)}
                 className="w-full h-full"
@@ -132,11 +124,9 @@ const CustomDay = React.memo(
               />
             </>
           ) : (
-            // 빈 공간 (Empty State)
             <View className="w-full h-full" />
           )}
         </View>
-
         <Text
           className={`text-sm font-medium ${
             state === "disabled"
@@ -158,19 +148,46 @@ const CustomDay = React.memo(
       prev.date?.dateString === next.date?.dateString &&
       prev.state === next.state &&
       prev.isSelected === next.isSelected &&
-      prev.diary?.id === next.diary?.id &&
-      prev.diary?.emotion === next.diary?.emotion
+      prev.diary?.id === next.diary?.id
     );
   }
 );
 
 export default function CalendarScreen() {
-  const [currentMonth, setCurrentMonth] = useState(
-    moment().format("YYYY-MM-DD")
-  );
+  // [State 1] 캘린더 제어용
+  const [currentDate, setCurrentDate] = useState(moment().format("YYYY-MM-DD"));
+
+  // [State 2] 헤더 표시용
+  const [headerDate, setHeaderDate] = useState(moment().format("YYYY-MM-DD"));
+
+  // [State 3] 로딩 커튼 (초기 진입 시 true)
+  const [isLoading, setIsLoading] = useState(true);
+
+  // [State 4] 캘린더 강제 리마운트 키 (범위 이탈 방지용)
+  const [calendarKey, setCalendarKey] = useState(0);
+
+  // UI 상태들
   const [selectedDate, setSelectedDate] = useState<string>("");
   const [isPopupVisible, setIsPopupVisible] = useState(false);
   const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
+  const [isPickerVisible, setPickerVisible] = useState(false);
+
+  // 1. 공통 이동 로직
+  // forceRemount: 먼 거리 이동(피커) 시 true로 설정하여 캘린더를 새로고침
+  const moveToDate = (targetDate: string, forceRemount = false) => {
+    if (targetDate === currentDate && !forceRemount) return;
+
+    setIsLoading(true);
+    setHeaderDate(targetDate);
+
+    setTimeout(() => {
+      setCurrentDate(targetDate);
+      if (forceRemount) {
+        // 키를 변경하여 강제 리마운트 (범위 재설정)
+        setCalendarKey((prev) => prev + 1);
+      }
+    }, 50);
+  };
 
   const handleDayPress = useCallback((day: DateData) => {
     const diary = DUMMY_DIARIES[day.dateString];
@@ -198,18 +215,32 @@ export default function CalendarScreen() {
     [selectedDate, handleDayPress]
   );
 
+  // 화살표 이동 (1달 차이 -> 리마운트 없이 스크롤 이동)
   const addMonth = (val: number) => {
-    const newDate = moment(currentMonth)
-      .add(val, "months")
-      .format("YYYY-MM-DD");
-    setCurrentMonth(newDate);
+    const newDate = moment(headerDate).add(val, "months").format("YYYY-MM-DD");
+    moveToDate(newDate, false);
+  };
+
+  // 피커 이동 (먼 거리 가능성 높음 -> 안전하게 리마운트)
+  const handlePickerConfirm = (year: number, month: number) => {
+    const newDate = moment(`${year}-${month}-01`, "YYYY-M-D").format(
+      "YYYY-MM-DD"
+    );
+    setPickerVisible(false);
+
+    // 현재 보고 있는 달과 같으면 무시
+    if (moment(newDate).isSame(headerDate, "month")) return;
+
+    // 피커 이동은 무조건 리마운트하여 범위 버그 방지
+    moveToDate(newDate, true);
   };
 
   return (
     <SafeAreaView className="flex-1 bg-white" edges={["top"]}>
       <CustomHeader title={<LogoIcon size={75} />} />
 
-      <View className="flex-1">
+      {/* [수정] overflow-hidden으로 로딩 인디케이터가 밖으로 삐져나가는 것 방지 */}
+      <View className="flex-1 relative overflow-hidden">
         <View className="flex-row justify-between items-center px-4 py-4 bg-white mt-4 mb-2">
           <TouchableOpacity
             onPress={() => addMonth(-1)}
@@ -218,9 +249,14 @@ export default function CalendarScreen() {
             <Ionicons name="chevron-back" size={24} color="#4A5086" />
           </TouchableOpacity>
 
-          <Text className="text-2xl font-bold text-[#4A5086]">
-            {moment(currentMonth).format("YYYY년 MM월")}
-          </Text>
+          <View className="flex-row items-center space-x-2 gap-1">
+            <Text className="text-2xl font-bold text-[#4A5086]">
+              {moment(headerDate).format("YYYY년 MM월")}
+            </Text>
+            <TouchableOpacity onPress={() => setPickerVisible(true)}>
+              <Ionicons name="caret-down" size={24} color="#4A5086" />
+            </TouchableOpacity>
+          </View>
 
           <TouchableOpacity
             onPress={() => addMonth(1)}
@@ -230,33 +266,49 @@ export default function CalendarScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* 요일 헤더 */}
         <WeekDaysHeader />
 
-        {/* 캘린더 리스트 */}
+        {/* [로딩 커튼] 레이아웃 중앙 정렬 수정 */}
+        {isLoading && (
+          <View className="absolute inset-0 z-50 bg-white justify-center items-center">
+            <ActivityIndicator size="large" color="#5F51E8" />
+          </View>
+        )}
+
         <CalendarList
-          current={currentMonth}
+          // [핵심 1] 키 변경 시 컴포넌트 전체 재생성 (Range Reset)
+          key={calendarKey}
+          current={currentDate}
           dayComponent={renderDay}
           horizontal={true}
           pagingEnabled={true}
-          pastScrollRange={24}
-          futureScrollRange={24}
-          initialNumToRender={5}
-          maxToRenderPerBatch={5}
+          // RAM 최적화
           windowSize={5}
+          initialNumToRender={3}
+          maxToRenderPerBatch={1}
           removeClippedSubviews={true}
+          // 범위 설정 (재생성 시 이 범위가 다시 현재 날짜 기준으로 잡힘)
+          pastScrollRange={24}
+          futureScrollRange={23}
           scrollEnabled={true}
           showScrollIndicator={false}
           renderHeader={() => null}
           hideArrows={true}
           hideDayNames={true}
+          // 스크롤 시 헤더만 변경
           onVisibleMonthsChange={(months) => {
             if (months && months.length > 0) {
-              setCurrentMonth(months[0].dateString);
+              setHeaderDate(months[0].dateString);
             }
           }}
-          // [수정] 불필요한 패딩 초기화 코드 삭제
-          // 기본 패딩을 유지하고 theme 색상만 지정
+          // 로딩 완료 처리
+          onLayout={() => {
+            if (isLoading) {
+              setTimeout(() => setIsLoading(false), 200);
+            }
+          }}
+          // [핵심 2] 헤더 텍스트 완전 숨김 (스타일 + 투명 속성)
+          monthFormat={""}
           theme={{
             backgroundColor: "#FFFFFF",
             calendarBackground: "#FFFFFF",
@@ -265,9 +317,21 @@ export default function CalendarScreen() {
             textDisabledColor: "#d9e1e8",
             textDayFontWeight: "600",
             textDayFontSize: 16,
+
+            // 텍스트 투명화
+            monthTextColor: "transparent",
+            textMonthFontSize: 0,
+            textSectionTitleColor: "transparent",
           }}
         />
       </View>
+
+      <DatePickerModal
+        visible={isPickerVisible}
+        currentDate={headerDate}
+        onClose={() => setPickerVisible(false)}
+        onConfirm={handlePickerConfirm}
+      />
 
       <DiaryPopup
         isVisible={isPopupVisible}
