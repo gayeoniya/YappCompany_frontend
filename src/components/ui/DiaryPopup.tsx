@@ -224,6 +224,12 @@ export default function DiaryPopup({
                     )}
                   </TouchableOpacity>
 
+                  {onAddPlanet && (
+                    <TouchableOpacity onPress={() => onAddPlanet(data.id)}>
+                      <AddPlanetIcon size={34} />
+                    </TouchableOpacity>
+                  )}
+
                   {!hideDelete && (
                     <TouchableOpacity onPress={() => onDelete?.(data.id)}>
                       <TrashIcon size={24} color="#252831" />
@@ -233,12 +239,6 @@ export default function DiaryPopup({
                   <TouchableOpacity onPress={() => onSend?.(data.id)}>
                     <SendIcon size={24} color="#252831" />
                   </TouchableOpacity>
-
-                  {onAddPlanet && (
-                    <TouchableOpacity onPress={() => onAddPlanet(data.id)}>
-                      <AddPlanetIcon size={34} />
-                    </TouchableOpacity>
-                  )}
                 </View>
               )}
             </View>

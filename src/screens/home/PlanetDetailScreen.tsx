@@ -10,6 +10,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  DeviceEventEmitter
 } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useFocusEffect } from "@react-navigation/native";
@@ -125,8 +126,17 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         api.get("/memory/getCoreMemory"),
       ]);
 
-      if (planetRes.data?.name) setCurrentPlanetName(planetRes.data.name);
-      if (planetRes.data?.image != null) setCurrentTypeId(planetRes.data.image);
+      if (planetRes.data) {
+        if (!currentPlanetName || planetRes.data.name === currentPlanetName) {
+          setCurrentPlanetName(planetRes.data.name);
+        }
+        if (currentTypeId === 0 || planetRes.data.image === currentTypeId) {
+          setCurrentTypeId(planetRes.data.image);
+        }
+      }
+
+      //if (planetRes.data?.name) setCurrentPlanetName(planetRes.data.name);
+      //if (planetRes.data?.image != null) setCurrentTypeId(planetRes.data.image);
 
       const coreList = Array.isArray(coreRes.data)
         ? coreRes.data
@@ -364,24 +374,21 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
   };
 
   const handleDeletePlanet = async () => {
-    if (isCore) return;
+  const planetNameToDelete = currentPlanetName; 
+  try {
+    await api.delete(`/planet/delete/${planetId}`);
+    setIsDeleteModalVisible(false);
 
-    try {
-      await api.delete(`/planet/delete/${planetId}`);
-      setIsDeleteModalVisible(false);
-      navigation.goBack();
-    } catch (error) {
-      console.error(error);
-      Alert.alert("오류", "행성 삭제에 실패했습니다.");
-    }
-  };
-
-  // ---------- Derived UI data ----------
+    DeviceEventEmitter.emit("SHOW_DELETE_SUCCESS", { name: planetNameToDelete });
+    navigation.goBack(); 
+  } catch (error) {
+    console.error(error);
+  }
+};
 
   const actualRows = chunkArray(bubbles, 5);
   const displayRows = [...actualRows];
 
-  // UI는 항상 4줄을 유지
   while (displayRows.length < 4) displayRows.push([]);
 
   return (
@@ -412,6 +419,10 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
                   currentName: currentPlanetName,
                   currentImageId: currentTypeId,
                   disableNameEdit: isCore,
+                  onSuccess: (newName: string, newImageId: number) => {
+                    setCurrentPlanetName(newName);
+                    setCurrentTypeId(newImageId);
+                  },
                 })
               }
             >

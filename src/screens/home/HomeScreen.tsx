@@ -11,6 +11,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  DeviceEventEmitter,
 } from "react-native";
 
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
@@ -42,7 +43,6 @@ type Props = NativeStackScreenProps<RootStackParamList, "Main">;
 
 type PendingAction =
   | "DELETE_MEMORY"
-  | "SEND_TO_PLANETS"
   | "SELECT_PLANET_REQUIRED"
   | "ALREADY_ADDED_PLANET"
   | null;
@@ -92,6 +92,8 @@ export default function HomeScreen() {
   const [planets, setPlanets] = useState<any[]>([CORE_PLANET]);
   const [diaries, setDiaries] = useState<DiaryData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [lastSelectedPlanetNames, setLastSelectedPlanetNames] =
+    useState<string>("");
 
   const [diaryModalOpen, setDiaryModalOpen] = useState(false);
   const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
@@ -112,13 +114,33 @@ export default function HomeScreen() {
   const [shareSubmitting, setShareSubmitting] = useState(false);
   const [shareSuccessOpen, setShareSuccessOpen] = useState(false);
 
+  const [planetAddSuccessOpen, setPlanetAddSuccessOpen] = useState(false);
+  const [deleteSuccessOpen, setDeleteSuccessOpen] = useState(false);
+  const [deletedName, setDeletedName] = useState("");
+
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
   const [pendingDiary, setPendingDiary] = useState<DiaryData | null>(null);
-  const [pendingPlanets, setPendingPlanets] = useState<number[]>([]);
 
-  const [disabledFriendIds, setDisabledFriendIds] = useState<(number | string)[]>([]);
+  const [disabledFriendIds, setDisabledFriendIds] = useState<
+    (number | string)[]
+  >([]);
 
   const floatAnim = useRef(new Animated.Value(-1)).current;
+
+  useEffect(() => {
+    const subscription = DeviceEventEmitter.addListener(
+      "SHOW_DELETE_SUCCESS",
+      (data) => {
+        console.log(data.name);
+        setDeletedName(data.name || "행성");
+        setDeleteSuccessOpen(true);
+      }
+    );
+
+    return () => {
+      subscription.remove();
+    };
+  }, []);
 
   useEffect(() => {
     if (planets.length === 0) {
@@ -142,19 +164,18 @@ export default function HomeScreen() {
         Animated.timing(floatAnim, {
           toValue: 1,
           duration: 2600,
-          easing: Easing.inOut(Easing.quad),
+          easing: Easing.linear,
           useNativeDriver: true,
         }),
         Animated.timing(floatAnim, {
           toValue: -1,
           duration: 2600,
-          easing: Easing.inOut(Easing.quad),
+          easing: Easing.linear,
           useNativeDriver: true,
         }),
       ]),
       { resetBeforeIteration: false }
     );
-
     anim.start();
     return () => anim.stop();
   }, []);
@@ -185,9 +206,7 @@ export default function HomeScreen() {
       const dList = Array.isArray(diaryRes.data)
         ? diaryRes.data
         : diaryRes.data?.data ?? [];
-
       const sortedDiaries = dList.map(toDiaryData).reverse();
-
       setDiaries(sortedDiaries);
     } catch (error) {
       console.error("Home Data Fetch Error:", error);
@@ -266,8 +285,7 @@ export default function HomeScreen() {
     setSelectedDiary(null);
     setTargetDiaryId(diaryId);
     setSelectedFriendIds([]);
-
-    await Promise.all([fetchFriends(), fetchFriendsSended(diaryId)]); // 같이
+    await Promise.all([fetchFriends(), fetchFriendsSended(diaryId)]);
     requestAnimationFrame(() => setShareSheetOpen(true));
   };
 
@@ -336,17 +354,11 @@ export default function HomeScreen() {
 
   const togglePlanetSelect = (planetId: number) => {
     if (initialPlanetIds.includes(planetId)) return;
-
     setSelectedPlanetIds((prev) =>
       prev.includes(planetId)
         ? prev.filter((id) => id !== planetId)
         : [...prev, planetId]
     );
-  };
-
-  const closePendingModal = () => {
-    setPendingAction(null);
-    setPendingDiary(null);
   };
 
   const currentPlanet = planets[currentIndex];
@@ -355,7 +367,7 @@ export default function HomeScreen() {
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-white">
       <CustomHeader
         left={
-          <View style={{ marginLeft: 3}}>
+          <View style={{ marginLeft: 3 }}>
             <BellIcon />
           </View>
         }
@@ -415,7 +427,7 @@ export default function HomeScreen() {
                       }
                     >
                       <Animated.View
-                      style={{
+                        style={{
                           transform: [
                             {
                               translateY: floatAnim.interpolate({
@@ -427,12 +439,12 @@ export default function HomeScreen() {
                         }}
                       >
                         <Image
+                          resizeMode="contain"
                           source={item.design.source}
                           style={{
                             width: PLANET_SIZE * (item.design.sizeScale || 1),
                             height: PLANET_SIZE * (item.design.sizeScale || 1),
                           }}
-                          resizeMode="contain"
                         />
                       </Animated.View>
                     </TouchableOpacity>
@@ -459,7 +471,6 @@ export default function HomeScreen() {
                   color={currentIndex === 0 ? "#D1D1D1" : "#4A5086"}
                 />
               </TouchableOpacity>
-
               <TouchableOpacity
                 onPress={() =>
                   planetListRef.current?.scrollToIndex({
@@ -498,10 +509,9 @@ export default function HomeScreen() {
         >
           오늘의 기억 구슬들
         </Text>
-
         <BubbleBox
           className="bg-[#E9E9FA] overflow-hidden min-h-[81px]"
-          style={{ position: "relative", paddingVertical: 2  }}
+          style={{ position: "relative", paddingVertical: 2 }}
         >
           {isLoading ? (
             <ActivityIndicator color="#A29AE8" style={{ marginTop: 10 }} />
@@ -536,10 +546,12 @@ export default function HomeScreen() {
                     </TouchableOpacity>
                   ))
                 ) : (
-                  <Text className="text-gray-400 ml-2">오늘의 구슬이 없습니다.</Text>
+                  <Text className="text-gray-400 ml-2">
+                    오늘의 구슬이 없습니다.
+                  </Text>
                 )}
               </ScrollView>
-              {/* 왼쪽 */}
+              {/* 왼쪽 그래디언트 */}
               <View
                 pointerEvents="none"
                 style={{
@@ -548,7 +560,6 @@ export default function HomeScreen() {
                   top: 0,
                   bottom: 0,
                   width: EDGE_W,
-
                   borderTopLeftRadius: R,
                   borderBottomLeftRadius: R,
                   overflow: "hidden",
@@ -566,7 +577,7 @@ export default function HomeScreen() {
                 />
               </View>
 
-              {/* 오른쪽 */}
+              {/* 오른쪽 그래디언트 */}
               <View
                 pointerEvents="none"
                 style={{
@@ -575,7 +586,6 @@ export default function HomeScreen() {
                   top: 0,
                   bottom: 0,
                   width: EDGE_W,
-
                   borderTopRightRadius: R,
                   borderBottomRightRadius: R,
                   overflow: "hidden",
@@ -602,79 +612,15 @@ export default function HomeScreen() {
         onClose={() => setDiaryModalOpen(false)}
         data={selectedDiary}
         onDelete={(id) => {
-          const d =
-            diaries.find((x) => String(x.id) === String(id)) ?? selectedDiary;
-          if (!d) return;
           setDiaryModalOpen(false);
-          setPendingDiary(d);
+          setPendingDiary(
+            diaries.find((x) => String(x.id) === String(id)) || null
+          );
           setPendingAction("DELETE_MEMORY");
         }}
         onFavorite={handleToggleFavorite}
         onSend={(id) => openShareSheet(id)}
         onAddPlanet={handleAddPlanetFromDiaryPopup}
-      />
-
-      {/* 1. 행성 미선택 알림 모달 */}
-      <AlarmModal
-        isVisible={pendingAction === "SELECT_PLANET_REQUIRED"}
-        onClose={() => {
-          setPendingAction(null);
-        }}
-        onConfirm={() => {
-          setPendingAction(null);
-          setPlanetSheetVisible(true);
-        }}
-        title={<Text>아무 행성도 선택되지 않았습니다.</Text>}
-        description="다시 선택하시겠어요?"
-        confirmText="다시 선택"
-        cancelText="취소"
-      />
-
-      {/* 기억 삭제 모달 */}
-      <AlarmModal
-        isVisible={pendingAction === "DELETE_MEMORY"}
-        onClose={closePendingModal}
-        onConfirm={async () => {
-          if (pendingDiary) await handleDeleteDiary(pendingDiary.id);
-          closePendingModal();
-        }}
-        title={
-          <Text>
-            <Text style={{ color: "#A29AE8" }}>기억</Text>을 삭제할까요?
-          </Text>
-        }
-        description="삭제하면 복구할 수 없어요."
-        confirmText="삭제"
-      />
-
-      {/* 행성 전송 확인 모달 */}
-      <AlarmModal
-        isVisible={pendingAction === "SEND_TO_PLANETS"}
-        onClose={() => {
-          setPendingAction(null);
-          setPendingPlanets([]);
-        }}
-        onConfirm={async () => {
-          if (!targetDiaryId) return;
-          await Promise.all(
-            pendingPlanets.map((pid) =>
-              api.post("/planet/addMemoryToPlanet", {
-                planet_id: pid,
-                memory_id: targetDiaryId,
-              })
-            )
-          );
-          setTargetDiaryId(null);
-          setPendingAction(null);
-        }}
-        title={
-          <Text>
-            기억을 <Text style={{ color: "#A29AE8" }}>선택한 행성</Text>으로
-            보낼까요?
-          </Text>
-        }
-        description="언제든지 다시 해제할 수 있어요."
-        confirmText="보내기"
       />
 
       <PlanetPickerSheet
@@ -684,24 +630,39 @@ export default function HomeScreen() {
         disabledPlanetIds={initialPlanetIds}
         onTogglePlanet={togglePlanetSelect}
         title="기억 섬에 추가하기"
-        confirmText="선택"
+        confirmText="추가하기"
         onSubmit={async (ids) => {
           if (!targetDiaryId) return;
-
           const newIds = ids.filter((id) => !initialPlanetIds.includes(id));
-
-          setPlanetSheetVisible(false);
-
-          // 1) 새로 선택한 게 0개면 = 아무것도 새로 추가 안 한 것
-          requestAnimationFrame(() => {
-            if (newIds.length === 0) {
-              setPendingAction("SELECT_PLANET_REQUIRED");
-              return;
-            }
-
-            setPendingPlanets(newIds);
-            setPendingAction("SEND_TO_PLANETS");
-          });
+          if (newIds.length === 0) {
+            setPlanetSheetVisible(false);
+            requestAnimationFrame(() =>
+              setPendingAction("SELECT_PLANET_REQUIRED")
+            );
+            return;
+          }
+          const selectedNames = planets
+            .filter((p) => newIds.includes(p.id))
+            .map((p) => p.name)
+            .join(", ");
+          setLastSelectedPlanetNames(selectedNames);
+          try {
+            await Promise.all(
+              newIds.map((pid) =>
+                api.post("/planet/addMemoryToPlanet", {
+                  planet_id: pid,
+                  memory_id: targetDiaryId,
+                })
+              )
+            );
+            setPlanetSheetVisible(false);
+            setTargetDiaryId(null);
+            setSelectedPlanetIds([]);
+            setInitialPlanetIds([]);
+            requestAnimationFrame(() => setPlanetAddSuccessOpen(true));
+          } catch (e) {
+            Alert.alert("오류", "행성에 담지 못했습니다.");
+          }
         }}
       />
 
@@ -720,6 +681,25 @@ export default function HomeScreen() {
         disabledFriendIds={disabledFriendIds}
       />
 
+      {/* 성공 알람 모달 섹션 */}
+      <AlarmModal
+        isVisible={planetAddSuccessOpen}
+        onClose={() => setPlanetAddSuccessOpen(false)}
+        onConfirm={() => setPlanetAddSuccessOpen(false)}
+        title={
+          <Text>
+            기억을{" "}
+            <Text style={{ color: "#A29AE8", fontWeight: "800" }}>
+              {lastSelectedPlanetNames}
+            </Text>
+            에 담았습니다!
+          </Text>
+        }
+        description="행성 상세 페이지에서 확인할 수 있어요."
+        confirmText="확인"
+        hideCancel
+      />
+
       <AlarmModal
         isVisible={shareSuccessOpen}
         onClose={() => setShareSuccessOpen(false)}
@@ -735,7 +715,53 @@ export default function HomeScreen() {
         confirmText="확인"
         hideCancel
       />
-      
+
+      {/* 행성 삭제 성공 모달 */}
+      <AlarmModal
+        isVisible={deleteSuccessOpen}
+        onClose={() => setDeleteSuccessOpen(false)}
+        onConfirm={() => setDeleteSuccessOpen(false)}
+        title={
+          <Text>
+            <Text style={{ color: "#A29AE8", fontWeight: "800" }}>
+              {deletedName}
+            </Text>{" "}
+            행성이 삭제되었습니다.
+          </Text>
+        }
+        description="행성 속 기억들은 안전하게 보관되어 있어요."
+        confirmText="확인"
+        hideCancel
+      />
+
+      <AlarmModal
+        isVisible={pendingAction === "DELETE_MEMORY"}
+        onClose={() => setPendingAction(null)}
+        onConfirm={async () => {
+          if (pendingDiary) await handleDeleteDiary(pendingDiary.id);
+          setPendingAction(null);
+        }}
+        title={
+          <Text>
+            <Text style={{ color: "#A29AE8" }}>기억</Text>을 삭제할까요?
+          </Text>
+        }
+        description="삭제하면 복구할 수 없어요."
+        confirmText="삭제"
+      />
+
+      <AlarmModal
+        isVisible={pendingAction === "SELECT_PLANET_REQUIRED"}
+        onClose={() => setPendingAction(null)}
+        onConfirm={() => {
+          setPendingAction(null);
+          setPlanetSheetVisible(true);
+        }}
+        title={<Text>아무 행성도 선택되지 않았습니다.</Text>}
+        description="다시 선택하시겠어요?"
+        confirmText="다시 선택"
+        cancelText="취소"
+      />
     </SafeAreaView>
   );
 }

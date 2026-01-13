@@ -5,7 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 const EDGE = 14;
 const C_STRONG = "rgba(154,159,205,0.30)";
 const C_NONE = "rgba(154,159,205,0)";
-
+const C_SHADOW = "rgba(100, 105, 150, 0.4)"; // 직사각형 느낌 X
 
 interface BubbleBoxProps {
   children?: React.ReactNode;
@@ -31,7 +31,15 @@ export default function BubbleBox({
             end={{ x: 0.5, y: 1 }}
             style={[styles.edge, { top: 0, left: 0, right: 0, height: EDGE }]}
           />
-
+          {/* 직사각형 느낌 없애기 위한 */}
+          <LinearGradient
+            // 양 끝은 어둡고 중앙은 밝게(투명하게)
+            colors={[C_SHADOW, C_NONE, C_NONE, C_SHADOW]}
+            locations={[0, 0.2, 0.8, 1]} // 중앙 20%~80% 구간을 비워둠
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
+            style={StyleSheet.absoluteFill} // 전체 영역에 적용
+          />
           {/* bottom */}
           <LinearGradient
             colors={[C_NONE, C_STRONG]}
