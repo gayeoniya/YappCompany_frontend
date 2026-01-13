@@ -11,7 +11,6 @@ import { RootStackParamList } from "./src/navigation/types";
 import MainTabScreen from "./src/screens/MainTabScreen";
 import LoginScreen from "./src/screens/LoginScreen";
 import UploadNavigator from "./src/screens/upload";
-import AddPlanetScreen from "./src/screens/home/AddPlanetScreen";
 import AlarmScreen from "./src/screens/home/AlarmScreen";
 import PlanetDetailScreen from "./src/screens/home/PlanetDetailScreen";
 import SettingScreen from "./src/screens/mypage/SettingScreen";
@@ -21,7 +20,6 @@ import FriendAddScreen from "./src/screens/friend/FriendAddScreen";
 import FriendDetailScreen from "./src/screens/friend/FreindDetailScreen";
 import DailyMemoryScreen from "./src/screens/calendar/DailyMemoryScreen";
 import Register from "./src/screens/Register";
-// import DiaryModalScreen from "./src/screens/DiaryModalScreen";
 
 import "@/global.css";
 import { ProfileProvider } from "./src/context/ProfileContext";
@@ -66,15 +64,6 @@ function RootStack() {
             {/* 홈스크린 알림 / 행성 내용 / 행성추가 모달 */}
             <Stack.Screen name="Alarm" component={AlarmScreen} />
             <Stack.Screen name="PlanetDetail" component={PlanetDetailScreen} />
-            <Stack.Screen
-              name="PlanetAddModal"
-              component={AddPlanetScreen}
-              options={{
-                headerShown: false,
-                presentation: "transparentModal",
-                contentStyle: { backgroundColor: "transparent" },
-              }}
-            />
 
             {/* 캘린더 기억 목록 페이지 */}
             <Stack.Screen name="DailyMemory" component={DailyMemoryScreen} />

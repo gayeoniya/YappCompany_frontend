@@ -10,7 +10,7 @@ import {
   Text,
   TouchableOpacity,
   View,
-  DeviceEventEmitter
+  DeviceEventEmitter,
 } from "react-native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useFocusEffect } from "@react-navigation/native";
@@ -24,6 +24,7 @@ import { getBubbleImage } from "@/src/constants/bubble";
 import { getPlanetDesign } from "@/src/constants/planet_blur";
 import { RootStackParamList } from "../../navigation/types";
 import FriendShareSheet from "@/src/components/ui/FriendShareSheet";
+import CustomHeader from "@/src/components/ui/CustomHeader";
 
 type Friend = { id: number | string; name: string; avatarUri?: string | null };
 
@@ -374,17 +375,19 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
   };
 
   const handleDeletePlanet = async () => {
-  const planetNameToDelete = currentPlanetName; 
-  try {
-    await api.delete(`/planet/delete/${planetId}`);
-    setIsDeleteModalVisible(false);
+    const planetNameToDelete = currentPlanetName;
+    try {
+      await api.delete(`/planet/delete/${planetId}`);
+      setIsDeleteModalVisible(false);
 
-    DeviceEventEmitter.emit("SHOW_DELETE_SUCCESS", { name: planetNameToDelete });
-    navigation.goBack(); 
-  } catch (error) {
-    console.error(error);
-  }
-};
+      DeviceEventEmitter.emit("SHOW_DELETE_SUCCESS", {
+        name: planetNameToDelete,
+      });
+      navigation.goBack();
+    } catch (error) {
+      console.error(error);
+    }
+  };
 
   const actualRows = chunkArray(bubbles, 5);
   const displayRows = [...actualRows];
@@ -408,6 +411,11 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
             <Text className="text-[#4A5086]"> 행성</Text>
           </Text>
         </View>
+
+        {/* <CustomHeader
+          left={<LeftArrowIcon />}
+          onLeftPress={() => navigation.goBack()}
+        /> */}
 
         <View className="flex-row items-center gap-x-4">
           {!isCore && (

@@ -31,6 +31,7 @@ import {
   LeftArrowIcon,
   RightArrowIcon,
 } from "@/src/components/icons";
+import AddPlanetModal from "@/src/components/ui/AddPlanetModal"; // 리팩토링한 컴포넌트 import
 import { getBubbleImage } from "@/src/constants/bubble";
 import { getPlanetDesign } from "@/src/constants/planet_blur";
 import { RootStackParamList } from "@/src/navigation/types";
@@ -87,6 +88,8 @@ const toDiaryData = (m: any): DiaryData => ({
 export default function HomeScreen() {
   const navigation = useNavigation<Props["navigation"]>();
   const planetListRef = useRef<FlatList<any>>(null);
+
+  const [isAddPlanetOpen, setIsAddPlanetOpen] = useState(false);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [planets, setPlanets] = useState<any[]>([CORE_PLANET]);
@@ -374,7 +377,7 @@ export default function HomeScreen() {
         onLeftPress={() => navigation.navigate("Alarm")}
         title={<LogoIcon size={75} />}
         right={<PlusPlanetIcon />}
-        onRightPress={() => navigation.navigate("PlanetAddModal")}
+        onRightPress={() => setIsAddPlanetOpen(true)}
       />
 
       <View className="flex-1 items-center justify-center">
@@ -679,6 +682,16 @@ export default function HomeScreen() {
         }
         onSubmit={submitShare}
         disabledFriendIds={disabledFriendIds}
+      />
+
+      <AddPlanetModal
+        visible={isAddPlanetOpen}
+        onClose={() => setIsAddPlanetOpen(false)}
+        onSuccess={(name, id) => {
+          console.log(`${name} 행성이 추가되었습니다.`);
+          // 4. 행성 추가 성공 시, 홈 화면 데이터를 새로고침
+          fetchHomeData();
+        }}
       />
 
       {/* 성공 알람 모달 섹션 */}
