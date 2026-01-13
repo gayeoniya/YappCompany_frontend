@@ -16,7 +16,6 @@ import { searchFriendById, sendFriendRequest } from "@/src/api/friend";
 import AlarmModal from "@/src/components/ui/AlarmModal";
 import { LeftArrowIcon } from "@/src/components/icons";
 
-const BACK = LeftArrowIcon;
 const PROFILE = require("@/src/assets/img/noneprofile.png");
 
 export default function FriendAddScreen() {
@@ -33,14 +32,21 @@ export default function FriendAddScreen() {
 
   const [resultProfileImg, setResultProfileImg] = useState<string | null>(null);
 
+  const [shownAlarmType, setShownAlarmType] = useState<FriendRequestModalType>(null);
+
   const profileSrc = resultProfileImg ? { uri: resultProfileImg } : PROFILE;
 
   const friendId = query.trim();
 
   const reqSeq = useRef(0);
 
-  //친구 신청 성공, 이미 신청
-  type FriendRequestModalType = "success" | "already" | null;
+  type FriendRequestModalType = 
+    "success" // 요청 성공
+    | "already_sent" //이미 요청
+    | "not_accept" //상대방 요청 but 미수락
+    | "already_friend" //이미 친구
+    | "error" // 에러
+    | null;
 
   const [alarmOpen, setAlarmOpen] = useState(false);
   const [alarmType, setAlarmType] = useState<FriendRequestModalType>(null);
@@ -79,6 +85,16 @@ export default function FriendAddScreen() {
     return () => clearTimeout(timer);
   }, [query]);
 
+  useEffect(() => {
+    if (!alarmOpen) {
+      const t = setTimeout(() => {
+        setAlarmType(null), 
+        setShownAlarmType(null);
+      }, 200);
+      return () => clearTimeout(t);
+    }
+  }, [alarmOpen]);
+
   const onPressAddFriend = async () => {
     if (!friendId || !resultName || requestLoading) return;
 
@@ -89,6 +105,7 @@ export default function FriendAddScreen() {
       await sendFriendRequest(friendId);
 
       // 친구 요청 성공
+      setShownAlarmType("success");
       setAlarmType("success");
       setAlarmOpen(true);
     } catch (e: any) {
@@ -97,13 +114,34 @@ export default function FriendAddScreen() {
 
       console.log("친구 요청 보내기 실패:", status, e?.response?.data ?? e);
 
-      // 서버가 400으로 "이미 친구입니다." 내려주는 케이스 포함
+      // 이미 친구
       if (status === 409 || (status === 400 && detail === "이미 친구입니다.")) {
-        setAlarmType("already");
+        setShownAlarmType("already_friend");
+        setAlarmType("already_friend");
         setAlarmOpen(true);
-      } else {
-        setRequestMsg("친구 요청에 실패했어요. 잠시 후 다시 시도해줘.");
+        return;
       }
+
+      //내가 이미 신청
+      if (status === 409 || (status === 400 && detail === "이미 요청을 보냈습니다.")) {
+        setShownAlarmType("already_sent");
+        setAlarmType("already_sent");
+        setAlarmOpen(true);
+        return;
+      }
+
+      //내가 미수락
+      if (status === 409 || (status === 400 && detail === "상대방이 친추를 이미 보냈습니다.")) {
+        setShownAlarmType("not_accept");
+        setAlarmType("not_accept");
+        setAlarmOpen(true);
+        return;
+      }
+
+      //그외
+      setAlarmType("error");
+      setAlarmOpen(true);
+      setRequestMsg("친구 요청에 실패했어요. 잠시 후 다시 시도해주세요.");
     } finally {
       setRequestLoading(false);
     }
@@ -198,25 +236,21 @@ export default function FriendAddScreen() {
         {/* 친구 추가 상태에 따른 모달 */}
         <AlarmModal
           isVisible={alarmOpen}
-          onClose={() => {
-            setAlarmOpen(false);
-            setAlarmType(null);
-          }}
-          onConfirm={() => {
-            setAlarmOpen(false);
-            setAlarmType(null);
-          }}
+          onClose={() => {setAlarmOpen(false);}}
+          onConfirm={() => {setAlarmOpen(false);}}
           title={
-            alarmType === "success"
-              ? "친구 요청을 보냈어요!"
-              : alarmType === "already"
-              ? "이미 친구 신청을 했어요"
-              : ""
+            shownAlarmType === "success" ? "친구 신청을 보냈어요!" :
+            shownAlarmType === "already_friend" ? "이미 친구에요!" :
+            shownAlarmType === "already_sent" ? "이미 친구 신청을 보냈어요!" :
+            shownAlarmType === "not_accept" ? "상대가 이미 친구 요청을 보냈어요!" :
+            "오류"
           }
           description={
-            alarmType === "success"
-              ? "상대가 수락하면 친구가 돼요"
-              : "이미 요청을 보냈거나 이미 친구에요."
+            shownAlarmType === "success" ? "상대가 수락하면 친구가 돼요." :
+            shownAlarmType === "already_friend" ? "친구 목록을 확인해 주세요." :
+            shownAlarmType === "already_sent" ? "상대가 아직 수락하지 않았어요." :
+            shownAlarmType === "not_accept" ? "친구 요청 탭에서 수락할 수 있어요." :
+            "잠시 후 다시 시도해 주세요!"
           }
           confirmText="확인"
           hideCancel

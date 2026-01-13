@@ -41,14 +41,25 @@ function BeadStorage({
   onPressBead: (bead: Bead) => void;
 }) {
   return (
-    <View className="w-full bg-white rounded-full px-4 py-3 shadow-sm">
-      <View className="flex-row items-center">
-        {beads.map((bead) => (
+    <View
+      style={{
+        width: "100%",
+        borderRadius: 9999,
+        paddingHorizontal: 16,
+        paddingVertical: 12,
+        backgroundColor: "rgba(255, 255, 255, 0.45)",
+        borderWidth: 1,
+        borderColor: "rgba(255, 255, 255, 0.2)",
+        overflow: "hidden",
+      }}
+    >
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
+        {beads.map((bead, idx) => (
           <TouchableOpacity
             key={bead.id}
             activeOpacity={0.85}
             onPress={() => onPressBead(bead)}
-            className="mr-[11px]"
+            style={{ marginRight: idx === beads.length - 1 ? 0 : 11 }}
           >
             <Image
               source={getBubbleImage(bead.emotion)}
@@ -61,6 +72,7 @@ function BeadStorage({
     </View>
   );
 }
+
 
 export default function FriendScreen() {
   const insets = useSafeAreaInsets();
