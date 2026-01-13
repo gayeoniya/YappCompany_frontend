@@ -1,5 +1,15 @@
 import * as React from "react";
-import { Svg, SvgProps, Mask, Defs, Path, Image, Rect, Pattern, G } from "react-native-svg";
+import {
+  Svg,
+  SvgProps,
+  Mask,
+  Defs,
+  Path,
+  Image,
+  Rect,
+  Pattern,
+  G,
+} from "react-native-svg";
 import { Ionicons } from "@expo/vector-icons";
 import { View } from "react-native";
 
@@ -435,7 +445,11 @@ export const EditIcon = ({ size = 22, color = "#4A5086" }) => {
 };
 
 // 친구 추가 아이콘
-export const FriendAddIcon = ({ size = 29, color = "#495B89", strokeWidth = 2 }) => {
+export const FriendAddIcon = ({
+  size = 29,
+  color = "#495B89",
+  strokeWidth = 2,
+}) => {
   return (
     <Svg width={size} height={size} viewBox="0 0 29 29" fill="none">
       <Path
@@ -447,4 +461,33 @@ export const FriendAddIcon = ({ size = 29, color = "#495B89", strokeWidth = 2 })
       />
     </Svg>
   );
-}
+};
+export const UserDeleteIcon = ({ size = 23, color = "#252831" }) => {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 23 23" fill="none">
+      <G clipPath="url(#clip0_546_1723)">
+        <Path
+          d="M15.3334 20.125V18.2083C15.3334 17.1917 14.9295 16.2166 14.2106 15.4978C13.4917 14.7789 12.5167 14.375 11.5 14.375H4.79171C3.77504 14.375 2.80002 14.7789 2.08113 15.4978C1.36224 16.2166 0.958374 17.1917 0.958374 18.2083V20.125M17.25 7.66667L22.0417 12.4583M22.0417 7.66667L17.25 12.4583M11.9792 6.70833C11.9792 8.82542 10.263 10.5417 8.14587 10.5417C6.02878 10.5417 4.31254 8.82542 4.31254 6.70833C4.31254 4.59124 6.02878 2.875 8.14587 2.875C10.263 2.875 11.9792 4.59124 11.9792 6.70833Z"
+          stroke={color} // 외부에서 넘겨받은 색상 적용
+          strokeWidth="2" // stroke-width -> strokeWidth
+          strokeLinecap="round" // stroke-linecap -> strokeLinecap
+          strokeLinejoin="round" // stroke-linejoin -> strokeLinejoin
+        />
+      </G>
+    </Svg>
+  );
+};
+
+export const LogoutIcon = ({ size = 23, color = "#252831" }) => {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 23 23" fill="none">
+      <Path
+        d="M8.625 20.125H4.79167C4.28334 20.125 3.79582 19.9231 3.43638 19.5636C3.07693 19.2042 2.875 18.7167 2.875 18.2083V4.79167C2.875 4.28334 3.07693 3.79582 3.43638 3.43638C3.79582 3.07693 4.28334 2.875 4.79167 2.875H8.625M15.3333 16.2917L20.125 11.5M20.125 11.5L15.3333 6.70833M20.125 11.5H8.625"
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+};
