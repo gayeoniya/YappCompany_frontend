@@ -593,7 +593,10 @@ export default function UploadCompleteScreen({ route }: Props) {
       {/* ===================== 저장 성공 알람 모달 ===================== */}
       <AlarmModal
         isVisible={isSuccessModalVisible}
-        onClose={() => setIsSuccessModalVisible(false)}
+        onClose={() => {
+            setIsSuccessModalVisible(false);
+            navigation.getParent()?.goBack(); // 배경 눌러도 뒤로가기
+          }}
         onConfirm={() => {
           setIsSuccessModalVisible(false);
           navigation.getParent()?.goBack(); // 모달 확인 후 이전 화면으로 이동
