@@ -524,7 +524,7 @@ export default function HomeScreen() {
                   flexDirection: "row",
                   alignItems: "center",
                   paddingHorizontal: 15,
-                  paddingVertical: 10,
+                  paddingVertical: 1,
                 }}
               >
                 {diaries.length > 0 ? (
@@ -536,11 +536,11 @@ export default function HomeScreen() {
                         setDiaryModalOpen(true);
                       }}
                       activeOpacity={0.7}
-                      style={{ marginRight: 12 }}
+                      style={{ marginRight: 1 }}
                     >
                       <Image
                         source={getBubbleImage(item.emotion)}
-                        style={{ width: 55, height: 55 }}
+                        style={{ width: 65, height: 65 }}
                         resizeMode="contain"
                       />
                     </TouchableOpacity>

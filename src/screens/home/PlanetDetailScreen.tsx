@@ -615,6 +615,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  bubbleImage: { width: 55, height: 55 },
+  bubbleImage: { width: 65, height: 65 },
   emptySlot: { width: "70%", height: "70%" },
 });
