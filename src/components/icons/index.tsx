@@ -1,5 +1,15 @@
 import * as React from "react";
-import { Svg, SvgProps, Mask, Defs, Path, Image, Rect, Pattern, G } from "react-native-svg";
+import {
+  Svg,
+  SvgProps,
+  Mask,
+  Defs,
+  Path,
+  Image,
+  Rect,
+  Pattern,
+  G,
+} from "react-native-svg";
 import { Ionicons } from "@expo/vector-icons";
 import { View } from "react-native";
 
@@ -297,9 +307,35 @@ export const AddPlanetIcon = React.memo(
   }
 );
 
-//친구 삭제
+//삭제
 export const TrashIcon = React.memo(
+  ({ color = "#252831", size = 25, ...props }: IconProps) => {
+    const ratio = 1;
+
+    return (
+      <Svg
+        width={size}
+        height={size * ratio}
+        viewBox="0 0 25 25"
+        fill="none"
+        {...props}
+      >
+        <Path
+          d="M3.10944 6.21866H5.18239M5.18239 6.21866H21.766M5.18239 6.21866V20.7293C5.18239 21.2791 5.40079 21.8064 5.78954 22.1951C6.1783 22.5839 6.70556 22.8023 7.25534 22.8023H17.6201C18.1699 22.8023 18.6972 22.5839 19.0859 22.1951C19.4747 21.8064 19.6931 21.2791 19.6931 20.7293V6.21866M8.29182 6.21866V4.14571C8.29182 3.59593 8.51022 3.06866 8.89897 2.67991C9.28773 2.29115 9.81499 2.07275 10.3648 2.07275H14.5107C15.0605 2.07275 15.5877 2.29115 15.9765 2.67991C16.3652 3.06866 16.5836 3.59593 16.5836 4.14571V6.21866M10.3648 11.401V17.6199M14.5107 11.401V17.6199"
+          stroke={color}
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </Svg>
+    );
+  }
+);
+// 친구 삭제
+export const DeleteFriend = React.memo(
   ({ color = "#4A5086", size = 27, ...props }: IconProps) => {
+    const ratio = 1;
+
     return (
       <Svg 
         width="27" 
@@ -317,6 +353,7 @@ export const TrashIcon = React.memo(
     );
   }
 );
+
 // 보내기 아이콘
 export const SendIcon = React.memo(
   ({ color = "#252831", size = 25, ...props }: IconProps) => {
@@ -433,7 +470,11 @@ export const EditIcon = ({ size = 22, color = "#4A5086" }) => {
 };
 
 // 친구 추가 아이콘
-export const FriendAddIcon = ({ size = 29, color = "#495B89", strokeWidth = 2 }) => {
+export const FriendAddIcon = ({
+  size = 29,
+  color = "#495B89",
+  strokeWidth = 2,
+}) => {
   return (
     <Svg width={size} height={size} viewBox="0 0 29 29" fill="none">
       <Path
@@ -445,4 +486,33 @@ export const FriendAddIcon = ({ size = 29, color = "#495B89", strokeWidth = 2 })
       />
     </Svg>
   );
-}
+};
+export const UserDeleteIcon = ({ size = 23, color = "#252831" }) => {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 23 23" fill="none">
+      <G clipPath="url(#clip0_546_1723)">
+        <Path
+          d="M15.3334 20.125V18.2083C15.3334 17.1917 14.9295 16.2166 14.2106 15.4978C13.4917 14.7789 12.5167 14.375 11.5 14.375H4.79171C3.77504 14.375 2.80002 14.7789 2.08113 15.4978C1.36224 16.2166 0.958374 17.1917 0.958374 18.2083V20.125M17.25 7.66667L22.0417 12.4583M22.0417 7.66667L17.25 12.4583M11.9792 6.70833C11.9792 8.82542 10.263 10.5417 8.14587 10.5417C6.02878 10.5417 4.31254 8.82542 4.31254 6.70833C4.31254 4.59124 6.02878 2.875 8.14587 2.875C10.263 2.875 11.9792 4.59124 11.9792 6.70833Z"
+          stroke={color} // 외부에서 넘겨받은 색상 적용
+          strokeWidth="2" // stroke-width -> strokeWidth
+          strokeLinecap="round" // stroke-linecap -> strokeLinecap
+          strokeLinejoin="round" // stroke-linejoin -> strokeLinejoin
+        />
+      </G>
+    </Svg>
+  );
+};
+
+export const LogoutIcon = ({ size = 23, color = "#252831" }) => {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 23 23" fill="none">
+      <Path
+        d="M8.625 20.125H4.79167C4.28334 20.125 3.79582 19.9231 3.43638 19.5636C3.07693 19.2042 2.875 18.7167 2.875 18.2083V4.79167C2.875 4.28334 3.07693 3.79582 3.43638 3.43638C3.79582 3.07693 4.28334 2.875 4.79167 2.875H8.625M15.3333 16.2917L20.125 11.5M20.125 11.5L15.3333 6.70833M20.125 11.5H8.625"
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+};

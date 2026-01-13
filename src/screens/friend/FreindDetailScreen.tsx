@@ -16,11 +16,11 @@ import { getFriendSharedMemories } from "@/src/api/friend";
 import MemoCard from "@/src/components/ui/MemoCard";
 import { getBubbleImage } from "@/src/constants/bubble";
 import CustomHeader from "@/src/components/ui/CustomHeader";
-import { LogoIcon, LeftArrowIcon, TrashIcon } from "@/src/components/icons";
+import { LogoIcon, LeftArrowIcon, DeleteFriend } from "@/src/components/icons";
 
 const BACK = LeftArrowIcon;
 const LOGO = require("@/src/assets/img/logo_purple.png");
-const TRASH = TrashIcon;
+const TRASH = DeleteFriend;
 const PROFILE = require("@/src/assets/img/noneprofile.png");
 
 type RouteT = RouteProp<RootStackParamList, "FriendDetailScreen">;

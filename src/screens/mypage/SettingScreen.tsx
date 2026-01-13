@@ -1,9 +1,13 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { View, Text, Image, TouchableOpacity, Modal } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import CustomHeader from "../../components/ui/CustomHeader";
-import { LeftArrowIcon } from "../../components/icons";
+import {
+  LeftArrowIcon,
+  UserDeleteIcon,
+  LogoutIcon,
+} from "../../components/icons";
 import { useAuth } from "@/src/context/AuthProvider";
 import { Alert } from "react-native";
 
@@ -38,7 +42,11 @@ export default function SettingScreen() {
       <CustomHeader
         left={<LeftArrowIcon size={23} />}
         onLeftPress={() => navigation.goBack()}
-        title={"환경 설정"}
+        title={
+          <Text style={{ color: "#495B89", fontSize: 23, fontWeight: "bold" }}>
+            환경 설정
+          </Text>
+        }
       />
 
       <View className="px-6 mt-6">
@@ -47,11 +55,8 @@ export default function SettingScreen() {
             className="flex-row items-center px-4 py-4"
             onPress={() => setLogoutVisible(true)}
           >
-            <Image
-              source={require("@/src/assets/img/logout.png")}
-              style={{ width: 20, height: 20 }}
-            />
-            <Text className="ml-3 text-[15px] text-[#4A5086]">로그아웃</Text>
+            <LogoutIcon size={20} color="#252831" />
+            <Text className="ml-3 text-[15px] text-[#252831]">로그아웃</Text>
           </TouchableOpacity>
 
           <View className="h-[1px] bg-gray-200" />
@@ -60,11 +65,8 @@ export default function SettingScreen() {
             className="flex-row items-center px-4 py-4"
             onPress={() => setWithdrawVisible(true)}
           >
-            <Image
-              source={require("@/src/assets/img/userdelete.png")}
-              style={{ width: 20, height: 20 }}
-            />
-            <Text className="ml-3 text-[15px] text-[#4A5086]">탈퇴하기</Text>
+            <UserDeleteIcon size={20} color="#252831" />
+            <Text className="ml-3 text-[15px] text-[#252831]">탈퇴하기</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -114,7 +116,8 @@ export default function SettingScreen() {
             </Text>
 
             <Text className="text-sm text-gray-400 text-center mb-6">
-              계정이 비활성화 계정으로 전환되고{"\n"} 3개월 후 모든 정보가 영구적으로 삭제돼요.
+              계정이 비활성화 계정으로 전환되고{"\n"} 3개월 후 모든 정보가
+              영구적으로 삭제돼요.
             </Text>
 
             <View className="flex-row justify-between mt-5 mb-5">
