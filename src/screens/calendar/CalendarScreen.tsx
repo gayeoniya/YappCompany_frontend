@@ -6,6 +6,9 @@ import {
   Image,
   ActivityIndicator,
 } from "react-native";
+import { useNavigation } from "@react-navigation/native";
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { RootStackParamList } from "@/src/navigation/types";
 import { CalendarList, LocaleConfig, DateData } from "react-native-calendars";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { DayProps } from "react-native-calendars/src/calendar/day";
@@ -172,6 +175,9 @@ export default function CalendarScreen() {
   const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
   const [isPickerVisible, setPickerVisible] = useState(false);
 
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+
   // 1. 공통 이동 로직
   // forceRemount: 먼 거리 이동(피커) 시 true로 설정하여 캘린더를 새로고침
   const moveToDate = (targetDate: string, forceRemount = false) => {
@@ -189,15 +195,20 @@ export default function CalendarScreen() {
     }, 50);
   };
 
-  const handleDayPress = useCallback((day: DateData) => {
-    const diary = DUMMY_DIARIES[day.dateString];
-    if (diary) {
-      setSelectedDiary(diary);
-      setIsPopupVisible(true);
-    } else {
-      setSelectedDate(day.dateString);
-    }
-  }, []);
+  const handleDayPress = useCallback(
+    (day: DateData) => {
+      const diary = DUMMY_DIARIES[day.dateString];
+
+      if (diary) {
+        // 1. 기억이 있으면 -> DailyMemory 스크린으로 이동
+        navigation.navigate("DailyMemory", { date: day.dateString });
+      } else {
+        // 2. 기억이 없으면 -> 아무 행동도 하지 않음 (return)
+        return;
+      }
+    },
+    [navigation]
+  ); // navigation은 의존성에 포함
 
   const renderDay = useCallback(
     ({ date, state }: DayProps & { date?: DateData }) => {
@@ -331,14 +342,6 @@ export default function CalendarScreen() {
         currentDate={headerDate}
         onClose={() => setPickerVisible(false)}
         onConfirm={handlePickerConfirm}
-      />
-
-      <DiaryPopup
-        isVisible={isPopupVisible}
-        onClose={() => setIsPopupVisible(false)}
-        data={selectedDiary}
-        onFavorite={(id) => console.log("좋아요:", id)}
-        onDelete={(id) => console.log("삭제:", id)}
       />
     </SafeAreaView>
   );
