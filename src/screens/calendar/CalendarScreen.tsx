@@ -61,41 +61,50 @@ const CustomDay = React.memo(
 
     const isToday = state === "today";
     const bubbleSource = diary ? getBubbleImage(diary.emotion) : null;
-    
-    // 하이라이트 조건: 오늘이거나 선택되었을 때
-    const shouldHighlight = isToday || isSelected;
 
     return (
       <TouchableOpacity
         onPress={() => onPress(date)}
         activeOpacity={0.7}
+        // 선택된 경우에만 전체 배경(연보라) 적용
         className={`w-14 items-center justify-center py-1 ${
-          shouldHighlight ? "bg-[#EEECF9] rounded-2xl" : ""
+          isSelected ? "bg-[#EEECF9] rounded-2xl" : ""
         }`}
       >
+        {/* 구슬 이미지 영역 */}
         <View className="w-9 h-9 mb-1 relative justify-center items-center">
           {diary && bubbleSource ? (
             <Image
               source={bubbleSource}
               className="w-full h-full"
               resizeMode="contain"
-              fadeDuration={0} 
+              fadeDuration={0}
             />
           ) : (
             <View className="w-full h-full" />
           )}
         </View>
-        <Text
-          className={`text-sm font-medium ${
-            state === "disabled"
-              ? "text-gray-300"
-              : shouldHighlight
-              ? "text-indigo-600 font-bold" 
-              : "text-gray-600"
+
+        {/* 오늘 날짜인 경우 숫자를 감싸는 작은 원(진한 보라) 추가 */}
+        <View 
+          className={`items-center justify-center w-6 h-6 rounded-full ${
+            isToday ? "bg-[#5F51E8]" : "bg-transparent"
           }`}
         >
-          {date.day}
-        </Text>
+          <Text
+            className={`text-sm font-medium ${
+              state === "disabled"
+                ? "text-gray-300"
+                : isToday
+                ? "text-white font-bold"           // 오늘은 흰색 글씨
+                : isSelected
+                ? "text-[#5F51E8] font-bold"       // 선택된 날은 보라색 글씨
+                : "text-gray-600"
+            }`}
+          >
+            {date.day}
+          </Text>
+        </View>
       </TouchableOpacity>
     );
   },
@@ -103,7 +112,7 @@ const CustomDay = React.memo(
     return (
       prev.date?.dateString === next.date?.dateString &&
       prev.state === next.state &&
-      prev.isSelected === next.isSelected && 
+      prev.isSelected === next.isSelected &&
       prev.diary?.emotion === next.diary?.emotion
     );
   }
