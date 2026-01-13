@@ -40,18 +40,18 @@ export default function AlarmScreen() {
     try {
       setIsLoading(true);
       const res = await api.get("/notification/list");
+      console.log("알림 목록 원본 응답:", res.data);
       const serverData = Array.isArray(res.data) ? res.data : [];
 
       const mappedData: AlarmItem[] = serverData.map((item: any) => {
-        // sharedmemory_id 유무에 따라 타입 구분
         const isDiary = item.sharedmemory_id !== 0 && item.sharedmemory_id !== null;
 
         return {
           id: item.id,
           type: isDiary ? "item_received" : "friend_request",
-          name: isDiary ? "새로운 친구" : "친구", // 수정이 필요함!!!!!!
+          name: item.user_ID ?? "알 수 없음",
           message: isDiary ? " 님이 일기 구슬을 보냈어요." : " 님에게 친구 요청이 왔어요.",
-          sharedmemory_id: item.sharedmemory_id,
+          sharedmemory_id: isDiary ? item.sharedmemory_id : undefined,
           is_read: item.is_read,
           date: item.created_at,
         };
