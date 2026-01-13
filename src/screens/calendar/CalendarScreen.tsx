@@ -67,15 +67,15 @@ LocaleConfig.defaultLocale = "ko";
 
 // 2. 더미 데이터
 const DUMMY_DIARIES: Record<string, DiaryData> = {
-  "2025-01-01": {
+  "2026-01-01": {
     id: 1,
     date: "2025-01-01",
     content: "새해 첫날!",
     emotion: 0,
   },
-  "2025-01-03": { id: 2, date: "2025-01-03", content: "우울해...", emotion: 1 },
-  "2025-01-05": { id: 3, date: "2025-01-05", content: "ㅋㅋㅋ", emotion: 2 },
-  "2025-01-11": { id: 4, date: "2025-01-11", content: "설렌다!", emotion: 5 },
+  "2026-01-03": { id: 2, date: "2026-01-03", content: "우울해...", emotion: 1 },
+  "2026-01-05": { id: 3, date: "2026-01-05", content: "ㅋㅋㅋ", emotion: 2 },
+  "2026-01-11": { id: 4, date: "2026-01-11", content: "설렌다!", emotion: 5 },
 };
 
 // 3. 요일 헤더
