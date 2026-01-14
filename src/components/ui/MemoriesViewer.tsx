@@ -1,5 +1,3 @@
-// src/components/ui/MemoriesViewer.tsx
-
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import {
   View,
@@ -23,7 +21,7 @@ export interface MemoryData {
   content: string;
   photo_url?: string;
   created_at: string;
-  isFavorite?: boolean; // 하트 상태 표시를 위해 추가
+  isFavorite?: boolean;
 }
 
 interface MemoriesViewerProps {
@@ -31,7 +29,7 @@ interface MemoriesViewerProps {
   initialIndex?: number;
   onIndexChange?: (index: number) => void;
 
-  // ✅ 기능 핸들러 추가 (클릭된 메모 데이터를 인자로 넘겨줌)
+  // ✅ [추가] 기능 핸들러 (클릭된 메모 데이터를 인자로 넘겨줌)
   onHeartPress?: (item: MemoryData) => void;
   onPlanetPress?: (item: MemoryData) => void;
   onSendPress?: (item: MemoryData) => void;
@@ -50,7 +48,9 @@ export default function MemoriesViewer({
   onSendPress,
   onDeletePress,
 }: MemoriesViewerProps) {
-  // ... (기존 State & Hooks 코드는 그대로 유지) ...
+  // ----------------------------------------------------------------
+  // 2. State & Hooks
+  // ----------------------------------------------------------------
   const [containerWidth, setContainerWidth] = useState(0);
   const scrollX = useRef(new Animated.Value(0)).current;
   const flatListRef = useRef<FlatList>(null);
@@ -65,7 +65,11 @@ export default function MemoriesViewer({
     return [{ id: SPACER_LEFT_ID }, ...memories, { id: SPACER_RIGHT_ID }];
   }, [memories]);
 
-  // ... (useEffect 로직들은 기존 코드 그대로 유지) ...
+  // ----------------------------------------------------------------
+  // 3. Effects
+  // ----------------------------------------------------------------
+
+  // ✅ initialIndex가 바뀌거나 데이터가 로드되면 해당 위치로 이동
   useEffect(() => {
     if (
       flatListRef.current &&
@@ -73,21 +77,25 @@ export default function MemoriesViewer({
       containerWidth > 0 &&
       memories.length > 0
     ) {
+      // 약간의 지연 후 이동해야 레이아웃 계산 후 정확히 이동됨
       setTimeout(() => {
         flatListRef.current?.scrollToOffset({
           offset: initialIndex * ITEM_SIZE,
-          animated: false,
+          animated: false, // 초기 진입 시엔 애니메이션 없이 즉시 이동
         });
+        setActiveIndex(initialIndex);
       }, 100);
     }
   }, [initialIndex, containerWidth, memories]);
 
+  // 인덱스 변경 알림
   useEffect(() => {
     if (onIndexChange) {
       onIndexChange(activeIndex);
     }
   }, [activeIndex, onIndexChange]);
 
+  // 화살표 애니메이션
   useEffect(() => {
     Animated.loop(
       Animated.sequence([
@@ -105,7 +113,9 @@ export default function MemoriesViewer({
     ).start();
   }, []);
 
-  // ... (handleScroll, renderItem 등 기존 로직 유지) ...
+  // ----------------------------------------------------------------
+  // 4. 로직 및 렌더링 함수
+  // ----------------------------------------------------------------
   const handleScroll = Animated.event(
     [{ nativeEvent: { contentOffset: { x: scrollX } } }],
     {
@@ -213,8 +223,8 @@ export default function MemoriesViewer({
           content={activeMemory.content}
           photo_url={activeMemory.photo_url}
           created_at={activeMemory.created_at}
-          isLiked={activeMemory.isFavorite} // 하트 상태 전달
-          // ✅ 기능 연결: 현재 보고 있는 메모 데이터를 넘겨줌
+          isLiked={activeMemory.isFavorite}
+          // ✅ 핸들러 연결
           onHeartPress={() => onHeartPress?.(activeMemory)}
           onPlanetPress={() => onPlanetPress?.(activeMemory)}
           onSendPress={() => onSendPress?.(activeMemory)}

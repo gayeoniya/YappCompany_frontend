@@ -14,7 +14,7 @@ export type RootStackParamList = {
     profileImg?: string;
   };
   Upload: undefined;
-  DailyMemory: { date: string };
+  DailyMemory: { date: string; memoryId?: number | string };
   Alarm: undefined;
   PlanetDetail: {
     planetId: number;

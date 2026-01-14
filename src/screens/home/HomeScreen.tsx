@@ -36,11 +36,10 @@ import {
 } from "@/src/components/icons";
 
 import { getBubbleImage } from "@/src/constants/bubble";
+import { useHomeData, HomeMemory } from "@/src/hooks/useHomeData"; // ✅ 타입 import
 import { RootStackParamList } from "@/src/navigation/types";
 
 import AddPlanetModal from "@/src/components/ui/AddPlanetModal";
-// ❌ 삭제: useMemoryActions, MemoryActionManager (팝업이 스스로 처리함)
-import { useHomeData } from "@/src/hooks/useHomeData";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Main">;
 
@@ -55,15 +54,11 @@ export default function HomeScreen() {
   const planetListRef = useRef<FlatList<any>>(null);
 
   // ✅ 1. 데이터 관리자
-  const { planets, diaries, isLoading, refresh } = useHomeData();
+  const { planets, bubbles, isLoading, refresh } = useHomeData();
 
   // --- [UI 상태] ---
   const [isAddPlanetOpen, setIsAddPlanetOpen] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
-
-  // ✅ 팝업 상태 관리 (타입을 MemoData로 변경)
-  const [memoPopupOpen, setMemoPopupOpen] = useState(false);
-  const [selectedMemo, setSelectedMemo] = useState<MemoData | null>(null);
 
   // ✅ 2. Reanimated: 둥둥 떠다니는 애니메이션
   const floatY = useSharedValue(0);
@@ -105,6 +100,17 @@ export default function HomeScreen() {
     if (index < 0 || index >= planets.length) return;
     setCurrentIndex(index);
     planetListRef.current?.scrollToIndex({ index, animated: true });
+  };
+
+  // [수정] 날짜와 함께 '선택한 기억의 ID'도 전달
+  const handleBubblePress = (memo: MemoData) => {
+    const dateStr = new Date(memo.date).toISOString();
+    const targetDate = dateStr.split("T")[0];
+
+    navigation.navigate("DailyMemory", {
+      date: targetDate,
+      memoryId: memo.id, // 추가됨!
+    });
   };
 
   return (
@@ -231,101 +237,48 @@ export default function HomeScreen() {
           오늘의 기억 구슬들
         </Text>
 
-        <BubbleBox className="bg-[#E9E9FA] overflow-hidden min-h-[81px] py-0.5 relative">
+        {/* ✅ BubbleBox 컨테이너 수정 */}
+        <BubbleBox className="bg-[#E9E9FA] overflow-hidden min-h-[81px] py-0.5 relative rounded-2xl">
           {isLoading ? (
-            <ActivityIndicator color="#A29AE8" className="mt-2.5" />
+            <View className="flex-1 justify-center items-center py-4">
+              <ActivityIndicator color="#A29AE8" size="small" />
+            </View>
           ) : (
-            <>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  paddingHorizontal: 15,
-                  paddingVertical: 10,
-                }}
-              >
-                {diaries.length > 0 ? (
-                  diaries.map((item) => (
-                    <TouchableOpacity
-                      key={String(item.id)}
-                      onPress={() => {
-                        // ✅ 데이터 타입 변환 필요 시 여기서 처리 (현재는 호환됨)
-                        setSelectedMemo(item as MemoData);
-                        setMemoPopupOpen(true);
-                      }}
-                      activeOpacity={0.7}
-                      className="mr-3"
-                    >
-                      <Image
-                        source={getBubbleImage(item.emotion)}
-                        className="w-[55px] h-[55px]"
-                        resizeMode="contain"
-                      />
-                    </TouchableOpacity>
-                  ))
-                ) : (
-                  <Text className="text-gray-400 ml-2">
-                    오늘의 구슬이 없습니다.
-                  </Text>
-                )}
-              </ScrollView>
-
-              {/* 그라데이션 오버레이들 */}
-              <View
-                pointerEvents="none"
-                className="absolute left-0 top-0 bottom-0 overflow-hidden"
-                style={{
-                  width: EDGE_W,
-                  borderTopLeftRadius: R,
-                  borderBottomLeftRadius: R,
-                }}
-              >
-                <LinearGradient
-                  colors={[
-                    `rgba(226,226,246,0.95)`,
-                    `rgba(226,226,246,${MID_ALPHA})`,
-                    `rgba(226,226,246,0)`,
-                  ]}
-                  start={{ x: 0, y: 0.5 }}
-                  end={{ x: 1, y: 0.5 }}
-                  style={{ flex: 1 }}
-                />
-              </View>
-              <View
-                pointerEvents="none"
-                className="absolute right-0 top-0 bottom-0 overflow-hidden"
-                style={{
-                  width: EDGE_W,
-                  borderTopRightRadius: R,
-                  borderBottomRightRadius: R,
-                }}
-              >
-                <LinearGradient
-                  colors={[
-                    `rgba(226,226,246,0.95)`,
-                    `rgba(226,226,246,${MID_ALPHA})`,
-                    `rgba(226,226,246,0)`,
-                  ]}
-                  start={{ x: 1, y: 0.5 }}
-                  end={{ x: 0, y: 0.5 }}
-                  style={{ flex: 1 }}
-                />
-              </View>
-            </>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{
+                flexDirection: "row",
+                alignItems: "center",
+                paddingHorizontal: 15,
+                paddingVertical: 10,
+              }}
+            >
+              {bubbles.length > 0 ? (
+                // ✅ [타입 해결] diaries가 HomeMemory[] 이므로 item 타입 자동 추론됨
+                bubbles.map((item) => (
+                  <TouchableOpacity
+                    key={String(item.id)}
+                    onPress={() => handleBubblePress(item)}
+                    activeOpacity={0.7}
+                    className="mr-3"
+                  >
+                    <Image
+                      source={getBubbleImage(item.emotion)}
+                      className="w-[55px] h-[55px]"
+                      resizeMode="contain"
+                    />
+                  </TouchableOpacity>
+                ))
+              ) : (
+                <Text className="text-gray-400 ml-2 font-medium">
+                  오늘 수집한 기억 구슬이 없어요.
+                </Text>
+              )}
+            </ScrollView>
           )}
         </BubbleBox>
       </View>
-
-      {/* ✅ MemoPopup: 이제 팝업이 스스로 모든 액션을 처리합니다. */}
-      {/* onUpdate: 팝업에서 삭제/수정 등 변경사항이 생기면 목록을 새로고침 */}
-      <MemoPopup
-        isVisible={memoPopupOpen}
-        onClose={() => setMemoPopupOpen(false)}
-        data={selectedMemo}
-        onUpdate={refresh}
-      />
 
       <AddPlanetModal
         visible={isAddPlanetOpen}
