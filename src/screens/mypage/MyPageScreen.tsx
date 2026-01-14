@@ -1,5 +1,6 @@
-import React from "react";
-import { View, Text, Image, TouchableOpacity } from "react-native";
+import React, { useState, useRef, useCallback } from "react";
+import { useFocusEffect } from "@react-navigation/native";
+import { View, Text, Image, TouchableOpacity, Animated } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -8,6 +9,7 @@ import EmotionDonutChart from "../../components/ui/EmotionChart";
 import { useAuth } from "@/src/context/AuthProvider"; // 경로 수정 (useAuth 위치 확인 필요)
 import CustomHeader from "../../components/ui/CustomHeader";
 import { LogoIcon, SettingIcon } from "../../components/icons";
+import EmotionBarChart from "@/src/components/ui/EmotionBarChart";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -16,10 +18,38 @@ export default function MyPageScreen() {
   const { userInfo } = useAuth();
   const intro = userInfo?.intro || "";
 
+  const [showBarChart, setShowBarChart] = useState(false);
+  const fadeAnim = useRef(new Animated.Value(1)).current;
+
+  useFocusEffect(
+    useCallback(() => {
+      setShowBarChart(false);
+      fadeAnim.setValue(1);
+    }, [])
+  );
+
   const profileimg = userInfo?.profile_img
     ? { uri: userInfo.profile_img }
     : require("@/src/assets/img/noneprofile.png");
 
+  // 2. 토글 핸들러 (애니메이션 적용)
+  const toggleChart = () => {
+    // 1단계: 기존 차트 숨기기
+    Animated.timing(fadeAnim, {
+      toValue: 0,
+      duration: 200,
+      useNativeDriver: true,
+    }).start(() => {
+      // 2단계: 상태 변경
+      setShowBarChart(!showBarChart);
+      // 3단계: 새 차트 보여주기
+      Animated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 200,
+        useNativeDriver: true,
+      }).start();
+    });
+  };
   return (
     <SafeAreaView className="flex-1 bg-white">
       {/* 커스텀 헤더 */}
@@ -92,10 +122,15 @@ export default function MyPageScreen() {
         </View>
       </View>
 
-      {/* 감정 차트 */}
-      <View className="mt-8 items-center px-6">
-        <EmotionDonutChart />
-      </View>
+      <TouchableOpacity
+        activeOpacity={1}
+        onPress={toggleChart}
+        className="mt-8 items-center px-6 w-full"
+      >
+        <Animated.View style={{ opacity: fadeAnim, width: "100%" }}>
+          {showBarChart ? <EmotionBarChart /> : <EmotionDonutChart />}
+        </Animated.View>
+      </TouchableOpacity>
     </SafeAreaView>
   );
 }
