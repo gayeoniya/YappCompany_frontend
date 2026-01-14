@@ -1,4 +1,5 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, useCallback } from "react";
+import { useFocusEffect } from "@react-navigation/native";
 import {
   View,
   Text,
@@ -64,8 +65,55 @@ export default function EmotionPieChart() {
   const moveAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(1)).current;
 
+  const fetchEmotions = async () => {
+    try {
+      const token = await SecureStore.getItemAsync("accessToken");
+
+      if (!token) {
+        setLoading(false);
+        return;
+      }
+
+      const response = await fetch(
+        "http://43.201.98.107:8000/memory/emotionStatics",
+        {
+          method: "GET",
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const json = await response.json();
+      const rawData = Array.isArray(json) ? json : json.data || [];
+
+      const formattedData = rawData
+        .map((item: BackendEmotion) => ({
+          label: item.label,
+          value: item.count,
+          color: EMOTION_CONFIG[item.label]?.color || "#EEEEEE",
+        }))
+        .filter((item: ChartData) => item.value > 0);
+
+      setEmotions(formattedData);
+    } catch (error) {
+      console.error("차트 데이터 로딩 에러:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // --- 화면 포커스 시마다 데이터 갱신 ---
+  useFocusEffect(
+    useCallback(() => {
+      fetchEmotions();
+    }, [])
+  );
+
+  // --- 애니메이션 설정 (컴포넌트 마운트 시 한 번만 실행) ---
   useEffect(() => {
-    //그래프 뒷부분에 블러 모션
+    // 그래프 뒷부분 블러 모션
     Animated.loop(
       Animated.sequence([
         Animated.timing(moveAnim, {
@@ -83,7 +131,7 @@ export default function EmotionPieChart() {
       ])
     ).start();
 
-    //그래프 모션 용
+    // 그래프 스케일 모션
     Animated.loop(
       Animated.sequence([
         Animated.timing(scaleAnim, {
@@ -100,50 +148,6 @@ export default function EmotionPieChart() {
         }),
       ])
     ).start();
-
-    const fetchEmotions = async () => {
-      try {
-        setLoading(true);
-
-        const token = await SecureStore.getItemAsync("accessToken");
-
-        if (!token) {
-          //console.error("토큰을 찾을 수 없습니다. 로그인이 필요합니다.");
-          setLoading(false);
-          return;
-        }
-
-        const response = await fetch(
-          "http://43.201.98.107:8000/memory/emotionStatics",
-          {
-            method: "GET",
-            headers: {
-              Accept: "application/json",
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
-
-        const json = await response.json();
-        const rawData = Array.isArray(json) ? json : json.data || [];
-
-        const formattedData = rawData
-          .map((item: BackendEmotion) => ({
-            label: item.label,
-            value: item.count,
-            color: EMOTION_CONFIG[item.label]?.color || "#EEEEEE",
-          }))
-          .filter((item: ChartData) => item.value > 0);
-
-        setEmotions(formattedData);
-      } catch (error) {
-        console.error("차트 데이터 로딩 에러:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchEmotions();
   }, []);
 
   const translateY = moveAnim.interpolate({
@@ -181,7 +185,7 @@ export default function EmotionPieChart() {
   const blurColor = dominantEmotion.color;
 
   return (
-    <View className="items-center justify-center mt-7">
+    <View className="items-center justify-center mt-4">
       <Text className="text-[20px] font-bold mb-3 text-[#4A5086]">
         {currentMonth}월의 감정
       </Text>
