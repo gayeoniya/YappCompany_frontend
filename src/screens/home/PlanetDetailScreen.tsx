@@ -18,15 +18,15 @@ import { Ionicons } from "@expo/vector-icons";
 import { EditIcon, LeftArrowIcon, TrashIcon } from "@/src/components/icons";
 import api from "@/src/api/api";
 import AlarmModal from "@/src/components/ui/AlarmModal";
-import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
 import CustomHeader from "@/src/components/ui/CustomHeader";
-import MemoryActionManager from "@/src/components/common/MemoryActionManager";
 import EditPlanetModal from "@/src/components/ui/EditPlanetModal";
+// ✅ 변경: DiaryPopup -> MemoPopup
+import MemoPopup, { MemoData } from "@/src/components/ui/MemoPopup";
 
 import { getBubbleImage } from "@/src/constants/bubble";
 import { getPlanetDesign } from "@/src/constants/planet_blur";
 import { RootStackParamList } from "@/src/navigation/types";
-import { useMemoryActions } from "@/src/hooks/useMemoryActions";
+// ❌ 삭제: useMemoryActions (화면에서 기억 액션 제어 안 함)
 
 type Props = NativeStackScreenProps<RootStackParamList, "PlanetDetail">;
 
@@ -36,7 +36,8 @@ const chunkArray = (arr: any[], size: number) =>
     arr.slice(i * size, i * size + size)
   );
 
-const toDiaryData = (m: any): DiaryData => ({
+// MemoData 타입과 호환되도록 변환
+const toMemoData = (m: any): MemoData => ({
   id: m.id,
   date: m.created_at ?? m.createdAt ?? new Date().toISOString(),
   content: m.content ?? "",
@@ -50,24 +51,19 @@ const toDiaryData = (m: any): DiaryData => ({
 const BubbleSlot = React.memo(
   ({
     bubble,
-    isCore,
     onPress,
-    onLongPress,
   }: {
-    bubble: DiaryData | undefined;
-    isCore: boolean;
-    onPress: (item: DiaryData) => void;
-    // 🛠️ Fix: id 타입을 number | string으로 수정하여 에러 해결
-    onLongPress: (id: number | string) => void;
+    bubble: MemoData | undefined;
+    onPress: (item: MemoData) => void;
   }) => {
     return (
       <View className="flex-1 aspect-square items-center justify-center">
         {bubble ? (
           <Pressable
             onPress={() => onPress(bubble)}
-            onLongPress={!isCore ? () => onLongPress(bubble.id) : undefined}
+            // LongPress도 그냥 팝업 열기로 통일 (UI 일관성)
+            onLongPress={() => onPress(bubble)}
             delayLongPress={500}
-            // Pressable 상태 기반 스타일링
             style={({ pressed }) => [
               {
                 opacity: pressed ? 0.9 : 1,
@@ -81,7 +77,6 @@ const BubbleSlot = React.memo(
               },
             ]}
           >
-            {/* 부모 대비 % 크기 지정 (반응형) */}
             <Image
               source={getBubbleImage(bubble.emotion)}
               className="w-[85%] h-[85%]"
@@ -89,7 +84,6 @@ const BubbleSlot = React.memo(
             />
           </Pressable>
         ) : (
-          // 빈 슬롯
           <View className="w-[70%] h-[70%]" />
         )}
       </View>
@@ -111,54 +105,63 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
   const [currentPlanetName, setCurrentPlanetName] =
     useState<string>(planetName);
   const [currentTypeId, setCurrentTypeId] = useState<number>(typeId);
-  const [bubbles, setBubbles] = useState<DiaryData[]>([]);
+  const [bubbles, setBubbles] = useState<MemoData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   // Modals
-  const [diaryModalOpen, setDiaryModalOpen] = useState(false);
-  const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
+  const [memoPopupOpen, setMemoPopupOpen] = useState(false);
+  const [selectedMemo, setSelectedMemo] = useState<MemoData | null>(null);
   const [isDeletePlanetModalOpen, setIsDeletePlanetModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
-  // --- [Actions] ---
+  // --- [Data Fetching] ---
   const fetchDiaries = useCallback(async () => {
     try {
       setIsLoading(true);
+
+      // 1. 핵심 기억만 조회
       if (isCore) {
         const res = await api.get("/memory/getCoreMemory");
         const list = Array.isArray(res.data) ? res.data : res.data?.data ?? [];
-        setBubbles(list.map(toDiaryData));
+        setBubbles(list.map(toMemoData));
         return;
       }
 
+      // 2. 일반 행성: 행성 정보 + 핵심 기억(즐겨찾기 여부 확인용) 조회
+      // Promise.all 실패 방지를 위해 분리 호출 권장하지만, 일단 기존 로직 유지하되 안전하게 파싱
       const [planetRes, coreRes] = await Promise.all([
         api.get(`/planet/getEachPlanet/${planetId}`),
-        api.get("/memory/getCoreMemory"),
+        api.get("/memory/getCoreMemory"), // 실패 시 catch로 가서 행성 데이터도 못 볼 수 있음 (추후 개선 포인트)
       ]);
 
-      if (planetRes.data) {
-        if (planetRes.data.name) setCurrentPlanetName(planetRes.data.name);
-        if (planetRes.data.image) setCurrentTypeId(planetRes.data.image);
+      // 행성 데이터 안전 추출
+      const planetData = planetRes.data?.data ?? planetRes.data;
+      if (planetData) {
+        if (planetData.name) setCurrentPlanetName(planetData.name);
+        if (planetData.image) setCurrentTypeId(planetData.image);
       }
 
+      // 핵심 기억 ID 집합 생성
       const coreList = Array.isArray(coreRes.data)
         ? coreRes.data
         : coreRes.data?.data ?? [];
       const coreIdSet = new Set(coreList.map((m: any) => String(m.id)));
-      const memories = planetRes.data?.memories ?? [];
 
+      // 행성 내 기억 목록 매핑
+      const memories = planetData?.memories ?? [];
       const mapped = (Array.isArray(memories) ? memories : []).map((m: any) => {
-        const d = toDiaryData(m);
+        const d = toMemoData(m);
         return { ...d, isFavorite: coreIdSet.has(String(d.id)) };
       });
 
       setBubbles(mapped);
+    } catch (error) {
+      console.error("행성 상세 데이터 로드 실패:", error);
+      // 에러가 나더라도 UI가 멈추지 않게 빈 배열 처리 등 필요
     } finally {
       setIsLoading(false);
     }
   }, [isCore, planetId]);
-
-  const memoryActions = useMemoryActions(fetchDiaries);
 
   useFocusEffect(
     useCallback(() => {
@@ -166,12 +169,13 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
     }, [fetchDiaries])
   );
 
+  // --- [행성 삭제 로직] (기억 삭제는 Popup이 함) ---
   const handleDeletePlanet = async () => {
     if (isCore) return;
     setIsDeletePlanetModalOpen(true);
   };
 
-  const performDelete = async () => {
+  const performDeletePlanet = async () => {
     try {
       await api.delete(`/planet/delete/${planetId}`);
       setIsDeletePlanetModalOpen(false);
@@ -180,11 +184,9 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
       ]);
     } catch (error) {
       Alert.alert("오류", "삭제 중 문제가 발생했습니다.");
-      console.error(error);
     }
   };
 
-  // 데이터 가공 최적화 (useMemo)
   const displayRows = useMemo(() => {
     const rows = chunkArray(bubbles, 5);
     while (rows.length < 4) rows.push([]);
@@ -223,15 +225,13 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         }
       />
 
-      {/* Planet Image Area: Flexbox & Scale Transform */}
-      <View className="h-[30%] w-full items-center justify-center py-4">
+      {/* Planet Image Area */}
+      <View className="h-[28%] w-full items-center justify-center py-4">
         <Image
           source={currentDesign.source}
           className="w-full h-full"
           resizeMode="contain"
-          style={{
-            transform: [{ scale: currentDesign.sizeScale || 1 }],
-          }}
+          style={{ transform: [{ scale: currentDesign.sizeScale || 1 }] }}
         />
       </View>
 
@@ -263,12 +263,10 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
                     <BubbleSlot
                       key={index}
                       bubble={rowItems[index]}
-                      isCore={isCore}
                       onPress={(b) => {
-                        setSelectedDiary(b);
-                        setDiaryModalOpen(true);
+                        setSelectedMemo(b);
+                        setMemoPopupOpen(true);
                       }}
-                      onLongPress={memoryActions.actions.openDelete}
                     />
                   ))}
                 </View>
@@ -278,44 +276,20 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         </ImageBackground>
       </View>
 
-      {/* --- Modals & Popups --- */}
-      <DiaryPopup
-        isVisible={diaryModalOpen}
-        onClose={() => setDiaryModalOpen(false)}
-        data={selectedDiary}
-        onDelete={(id) => {
-          setDiaryModalOpen(false);
-          memoryActions.actions.openDelete(id);
-        }}
-        onFavorite={async (id) => {
-          await memoryActions.actions.toggleFavorite(id);
-          setBubbles((prev) =>
-            prev.map((b) =>
-              b.id === id ? { ...b, isFavorite: !b.isFavorite } : b
-            )
-          );
-          setSelectedDiary((prev) =>
-            prev ? { ...prev, isFavorite: !prev.isFavorite } : null
-          );
-          if (isCore) setBubbles((prev) => prev.filter((b) => b.id !== id));
-        }}
-        onSend={(id) => {
-          setDiaryModalOpen(false);
-          memoryActions.actions.openShare(id);
-        }}
-        hideDelete={isCore}
+      {/* ✅ MemoPopup: 스스로 기능 수행 */}
+      <MemoPopup
+        isVisible={memoPopupOpen}
+        onClose={() => setMemoPopupOpen(false)}
+        data={selectedMemo}
+        onUpdate={fetchDiaries} // 삭제/수정 시 목록 새로고침
+        hideDelete={isCore} // 핵심 기억 화면에선 삭제 버튼 숨김 (기존 정책 유지)
       />
 
-      <MemoryActionManager
-        state={memoryActions.state}
-        actions={memoryActions.actions}
-        setters={memoryActions.setters}
-      />
-
+      {/* 행성 삭제 모달 */}
       <AlarmModal
         isVisible={isDeletePlanetModalOpen}
         onClose={() => setIsDeletePlanetModalOpen(false)}
-        onConfirm={performDelete}
+        onConfirm={performDeletePlanet}
         title={
           <Text>
             <Text style={{ color: "#A29AE8" }}>{currentPlanetName} 행성</Text>을
@@ -326,6 +300,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         confirmText="삭제"
       />
 
+      {/* 행성 수정 모달 */}
       <EditPlanetModal
         visible={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}

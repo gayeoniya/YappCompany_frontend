@@ -36,39 +36,18 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 const toastConfig = {
   customAlert: ({ text1 }: any) => (
     <View
-      style={{
-        width: "90%",
-        paddingVertical: 14,
-        backgroundColor: "#A29AE8",
-        borderRadius: 999,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.2,
-        shadowRadius: 5,
-        elevation: 9999,
-      }}
+      // w-11/12 (약 92%), py-3.5 (14px), rounded-full (999px)
+      className="w-11/12 py-3.5 bg-[#A29AE8] rounded-full flex-row items-center justify-center shadow-lg"
+      style={{ elevation: 10 }} // 안드로이드 최상단 노출을 위해 elevation은 style 유지 권장
     >
-      <View
-        style={{
-          width: 20,
-          height: 20,
-          backgroundColor: "white",
-          borderRadius: 999,
-          alignItems: "center",
-          justifyContent: "center",
-          marginRight: 8,
-        }}
-      >
-        <Text style={{ color: "#A29AE8", fontSize: 12, fontWeight: "700" }}>
-          !
-        </Text>
+      {/* 아이콘 원: w-5 (20px), h-5 (20px) */}
+      <View className="w-5 h-5 bg-white rounded-full items-center justify-center mr-2">
+        {/* 텍스트: text-xs (12px) */}
+        <Text className="text-[#A29AE8] text-xs font-bold">!</Text>
       </View>
-      <Text style={{ fontSize: 15, fontWeight: "700", color: "white" }}>
-        {text1}
-      </Text>
+
+      {/* 메시지: text-base (16px - 15px와 가장 유사한 표준값) */}
+      <Text className="text-base font-bold text-white">{text1}</Text>
     </View>
   ),
 };

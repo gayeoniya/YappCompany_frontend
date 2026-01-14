@@ -1,10 +1,5 @@
 import React, { useState, useCallback, useEffect, useMemo } from "react";
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  Image,
-} from "react-native";
+import { View, Text, TouchableOpacity, Image } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { RootStackParamList } from "@/src/navigation/types";
@@ -16,7 +11,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import CustomHeader from "@/src/components/ui/CustomHeader";
 import { LogoIcon } from "@/src/components/icons";
-import { DiaryData } from "@/src/components/ui/DiaryPopup";
+import { DiaryData } from "@/src/components/ui/MemoPopup";
 import DatePickerModal from "@/src/components/ui/DatePickerModal";
 
 import { getBubbleImage } from "@/src/constants/bubble";
@@ -24,9 +19,43 @@ import { getMemoryMonth } from "@/src/api/calendar";
 
 // 1. 한국어 설정
 LocaleConfig.locales["ko"] = {
-  monthNames: ["1월","2월","3월","4월","5월","6월","7월","8월","9월","10월","11월","12월"],
-  monthNamesShort: ["1월","2월","3월","4월","5월","6월","7월","8월","9월","10월","11월","12월"],
-  dayNames: ["일요일","월요일","화요일","수요일","목요일","금요일","토요일"],
+  monthNames: [
+    "1월",
+    "2월",
+    "3월",
+    "4월",
+    "5월",
+    "6월",
+    "7월",
+    "8월",
+    "9월",
+    "10월",
+    "11월",
+    "12월",
+  ],
+  monthNamesShort: [
+    "1월",
+    "2월",
+    "3월",
+    "4월",
+    "5월",
+    "6월",
+    "7월",
+    "8월",
+    "9월",
+    "10월",
+    "11월",
+    "12월",
+  ],
+  dayNames: [
+    "일요일",
+    "월요일",
+    "화요일",
+    "수요일",
+    "목요일",
+    "금요일",
+    "토요일",
+  ],
   dayNamesShort: ["일", "월", "화", "수", "목", "금", "토"],
   today: "오늘",
 };
@@ -86,7 +115,7 @@ const CustomDay = React.memo(
         </View>
 
         {/* 오늘 날짜인 경우 숫자를 감싸는 작은 원(진한 보라) 추가 */}
-        <View 
+        <View
           className={`items-center justify-center w-6 h-6 rounded-full ${
             isToday ? "bg-[#5F51E8]" : "bg-transparent"
           }`}
@@ -96,9 +125,9 @@ const CustomDay = React.memo(
               state === "disabled"
                 ? "text-gray-300"
                 : isToday
-                ? "text-white font-bold"           // 오늘은 흰색 글씨
+                ? "text-white font-bold" // 오늘은 흰색 글씨
                 : isSelected
-                ? "text-[#5F51E8] font-bold"       // 선택된 날은 보라색 글씨
+                ? "text-[#5F51E8] font-bold" // 선택된 날은 보라색 글씨
                 : "text-gray-600"
             }`}
           >
@@ -119,7 +148,8 @@ const CustomDay = React.memo(
 );
 
 export default function CalendarScreen() {
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   const [currentDate, setCurrentDate] = useState(moment().format("YYYY-MM-DD"));
   const [headerDate, setHeaderDate] = useState(moment().format("YYYY-MM-DD"));
@@ -140,9 +170,11 @@ export default function CalendarScreen() {
 
   const fetchMonthData = useCallback(async (dateString: string) => {
     try {
-      const monthStr = moment(dateString).format("YYYY-M"); 
+      const monthStr = moment(dateString).format("YYYY-M");
       const data = await getMemoryMonth(monthStr);
-      const fetchedMemories: any[] = Array.isArray(data) ? data : (data.memories || []);
+      const fetchedMemories: any[] = Array.isArray(data)
+        ? data
+        : data.memories || [];
 
       const processedDiaries: Record<string, DiaryData> = {};
 
@@ -150,20 +182,20 @@ export default function CalendarScreen() {
         const rawDate = memory.created_at || memory.date;
         if (!rawDate) return;
 
-        const dateKey = rawDate.split("T")[0]; 
+        const dateKey = rawDate.split("T")[0];
         const emotionVal = Number(memory.emotion);
 
         processedDiaries[dateKey] = {
-           id: -1, 
-           date: dateKey,
-           content: "", 
-           emotion: isNaN(emotionVal) ? 0 : emotionVal, 
-           isFavorite: false,
-           diaryImage: null
+          id: -1,
+          date: dateKey,
+          content: "",
+          emotion: isNaN(emotionVal) ? 0 : emotionVal,
+          isFavorite: false,
+          diaryImage: null,
         };
       });
 
-      setDiaries(prev => ({ ...prev, ...processedDiaries }));
+      setDiaries((prev) => ({ ...prev, ...processedDiaries }));
     } catch (error) {
       console.error("Month fetch error:", error);
     }
@@ -184,28 +216,34 @@ export default function CalendarScreen() {
     }, 50);
   };
 
-  const handleDayPress = useCallback((day: DateData) => {
-    setSelectedDate(day.dateString); // 하이라이트 갱신
+  const handleDayPress = useCallback(
+    (day: DateData) => {
+      setSelectedDate(day.dateString); // 하이라이트 갱신
 
-    const diary = diaries[day.dateString];
-    if (diary) {
-      // 애니메이션 없이 바로 이동 (빠름)
-      navigation.navigate("DailyMemory", { date: day.dateString });
-    }
-  }, [navigation, diaries]);
+      const diary = diaries[day.dateString];
+      if (diary) {
+        // 애니메이션 없이 바로 이동 (빠름)
+        navigation.navigate("DailyMemory", { date: day.dateString });
+      }
+    },
+    [navigation, diaries]
+  );
 
-  const renderDay = useCallback(({ date, state }: DayProps & { date?: DateData }) => {
-    const dateStr = date?.dateString || "";
-    return (
-      <CustomDay
-        date={date}
-        state={state}
-        diary={diaries[dateStr]}
-        isSelected={selectedDate === dateStr}
-        onPress={handleDayPress}
-      />
-    );
-  }, [selectedDate, handleDayPress, diaries]);
+  const renderDay = useCallback(
+    ({ date, state }: DayProps & { date?: DateData }) => {
+      const dateStr = date?.dateString || "";
+      return (
+        <CustomDay
+          date={date}
+          state={state}
+          diary={diaries[dateStr]}
+          isSelected={selectedDate === dateStr}
+          onPress={handleDayPress}
+        />
+      );
+    },
+    [selectedDate, handleDayPress, diaries]
+  );
 
   const addMonth = (val: number) => {
     const newDate = moment(headerDate).add(val, "months").format("YYYY-MM-DD");
@@ -213,7 +251,9 @@ export default function CalendarScreen() {
   };
 
   const handlePickerConfirm = (year: number, month: number) => {
-    const newDate = moment(`${year}-${month}-01`, "YYYY-M-D").format("YYYY-MM-DD");
+    const newDate = moment(`${year}-${month}-01`, "YYYY-M-D").format(
+      "YYYY-MM-DD"
+    );
     setPickerVisible(false);
     if (moment(newDate).isSame(headerDate, "month")) return;
     moveToDate(newDate, true);
@@ -225,7 +265,10 @@ export default function CalendarScreen() {
 
       <View className="flex-1 relative overflow-hidden">
         <View className="flex-row justify-between items-center px-4 py-4 bg-white mt-4 mb-2">
-          <TouchableOpacity onPress={() => addMonth(-1)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+          <TouchableOpacity
+            onPress={() => addMonth(-1)}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
             <Ionicons name="chevron-back" size={24} color="#4A5086" />
           </TouchableOpacity>
           <View className="flex-row items-center space-x-2 gap-1">
@@ -236,7 +279,10 @@ export default function CalendarScreen() {
               <Ionicons name="caret-down" size={24} color="#4A5086" />
             </TouchableOpacity>
           </View>
-          <TouchableOpacity onPress={() => addMonth(1)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+          <TouchableOpacity
+            onPress={() => addMonth(1)}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
             <Ionicons name="chevron-forward" size={24} color="#4A5086" />
           </TouchableOpacity>
         </View>
@@ -247,14 +293,12 @@ export default function CalendarScreen() {
           key={calendarKey}
           current={currentDate}
           dayComponent={renderDay}
-          
           markedDates={markedDates}
-          
           horizontal={true}
           pagingEnabled={true}
-          removeClippedSubviews={false} 
-          windowSize={10}               
-          initialNumToRender={10}       
+          removeClippedSubviews={false}
+          windowSize={10}
+          initialNumToRender={10}
           pastScrollRange={24}
           futureScrollRange={23}
           scrollEnabled={true}

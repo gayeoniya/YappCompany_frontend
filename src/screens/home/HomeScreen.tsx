@@ -20,11 +20,12 @@ import Animated, {
   withSequence,
   withTiming,
   Easing,
-} from "react-native-reanimated"; // ✅ Reanimated 사용
+} from "react-native-reanimated";
 
 import BubbleBox from "@/src/components/ui/BubbleBox";
 import CustomHeader from "@/src/components/ui/CustomHeader";
-import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
+// ✅ 변경: DiaryPopup -> MemoPopup (MemoData 타입도 여기서 가져옴)
+import MemoPopup, { MemoData } from "@/src/components/ui/MemoPopup";
 
 import {
   BellIcon,
@@ -37,17 +38,14 @@ import {
 import { getBubbleImage } from "@/src/constants/bubble";
 import { RootStackParamList } from "@/src/navigation/types";
 
-// ✅ 커스텀 훅 & 컴포넌트
 import AddPlanetModal from "@/src/components/ui/AddPlanetModal";
-import MemoryActionManager from "@/src/components/common/MemoryActionManager";
-import { useMemoryActions } from "@/src/hooks/useMemoryActions";
+// ❌ 삭제: useMemoryActions, MemoryActionManager (팝업이 스스로 처리함)
 import { useHomeData } from "@/src/hooks/useHomeData";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Main">;
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
-// 그라데이션 관련 상수
 const EDGE_W = 30;
 const MID_ALPHA = 0.32;
 const R = 81 / 2;
@@ -57,35 +55,28 @@ export default function HomeScreen() {
   const planetListRef = useRef<FlatList<any>>(null);
 
   // ✅ 1. 데이터 관리자
-  const { planets, diaries, isLoading, refresh, updateFavoriteLocally } =
-    useHomeData();
-
-  // ✅ 2. 액션 관리자
-  const memoryActions = useMemoryActions(refresh);
+  const { planets, diaries, isLoading, refresh } = useHomeData();
 
   // --- [UI 상태] ---
   const [isAddPlanetOpen, setIsAddPlanetOpen] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [diaryModalOpen, setDiaryModalOpen] = useState(false);
-  const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
 
-  // ✅ 3. Reanimated: 둥둥 떠다니는 애니메이션 (Hang Time 효과 적용)
+  // ✅ 팝업 상태 관리 (타입을 MemoData로 변경)
+  const [memoPopupOpen, setMemoPopupOpen] = useState(false);
+  const [selectedMemo, setSelectedMemo] = useState<MemoData | null>(null);
+
+  // ✅ 2. Reanimated: 둥둥 떠다니는 애니메이션
   const floatY = useSharedValue(0);
 
   useEffect(() => {
-    // 베지어 곡선으로 상하단에서 끈적하게 머무는 느낌 구현
-    // (0.37, 0, 0.63, 1) -> Sine보다 끝부분 감속이 더 뚜렷함
     const hangTimeEasing = Easing.bezier(0.37, 0, 0.63, 1);
-
     floatY.value = withRepeat(
       withSequence(
-        // 위로 18px 이동 (기존 8px -> 18px로 폭 증가)
         withTiming(-18, { duration: 2200, easing: hangTimeEasing }),
-        // 아래로 18px 이동
         withTiming(18, { duration: 2200, easing: hangTimeEasing })
       ),
-      -1, // 무한 반복
-      true // reverse (왔다 갔다)
+      -1,
+      true
     );
   }, []);
 
@@ -93,14 +84,13 @@ export default function HomeScreen() {
     transform: [{ translateY: floatY.value }],
   }));
 
-  // ✅ 4. 화면 포커스 감지 (데이터 갱신)
+  // ✅ 3. 화면 포커스 시 데이터 갱신
   useFocusEffect(
     useCallback(() => {
       refresh();
     }, [refresh])
   );
 
-  // 행성 목록 변경 시 인덱스 안전장치
   useEffect(() => {
     if (planets.length === 0) {
       setCurrentIndex(0);
@@ -111,10 +101,9 @@ export default function HomeScreen() {
 
   const currentPlanet = planets[currentIndex];
 
-  // ✅ 화살표 이동 핸들러
   const handleScrollTo = (index: number) => {
     if (index < 0 || index >= planets.length) return;
-    setCurrentIndex(index); // 상태 즉시 반영 (UI 반응성 향상)
+    setCurrentIndex(index);
     planetListRef.current?.scrollToIndex({ index, animated: true });
   };
 
@@ -144,8 +133,7 @@ export default function HomeScreen() {
               <Text className="text-[#4A5086]"> 행성</Text>
             </Text>
 
-            {/* ✅ 반응형 높이 설정 (화면 높이의 55% 차지) */}
-            <View className="w-full h-[60%] justify-center">
+            <View className="w-full h-[55%] justify-center">
               <FlatList
                 ref={planetListRef}
                 data={planets}
@@ -153,7 +141,6 @@ export default function HomeScreen() {
                 pagingEnabled
                 showsHorizontalScrollIndicator={false}
                 keyExtractor={(item) => String(item.id)}
-                // getItemLayout은 FlatList 최적화에 필수
                 getItemLayout={(_, index) => ({
                   length: SCREEN_WIDTH,
                   offset: SCREEN_WIDTH * index,
@@ -187,13 +174,11 @@ export default function HomeScreen() {
                         justifyContent: "center",
                       }}
                     >
-                      {/* ✅ Reanimated View 적용 */}
-                      <Animated.View style={animatedStyle} className="mt-2">
+                      <Animated.View style={animatedStyle} className="mt-10">
                         <Image
                           resizeMode="contain"
                           source={item.design.source}
-                          // 이미지 크기를 부모의 92%까지 키움 (화살표와 높이 밸런스 맞춤)
-                          className="h-full aspect-square"
+                          className="h-[92%] aspect-square"
                           style={{
                             transform: [{ scale: item.design.sizeScale || 1 }],
                           }}
@@ -204,7 +189,7 @@ export default function HomeScreen() {
                 )}
               />
 
-              {/* 왼쪽 화살표 */}
+              {/* 화살표 버튼들 */}
               <TouchableOpacity
                 onPress={() => handleScrollTo(currentIndex - 1)}
                 disabled={currentIndex === 0}
@@ -216,7 +201,6 @@ export default function HomeScreen() {
                 />
               </TouchableOpacity>
 
-              {/* 오른쪽 화살표 */}
               <TouchableOpacity
                 onPress={() => handleScrollTo(currentIndex + 1)}
                 disabled={currentIndex === planets.length - 1}
@@ -259,7 +243,7 @@ export default function HomeScreen() {
                   flexDirection: "row",
                   alignItems: "center",
                   paddingHorizontal: 15,
-                  paddingVertical: 1,
+                  paddingVertical: 10,
                 }}
               >
                 {diaries.length > 0 ? (
@@ -267,8 +251,9 @@ export default function HomeScreen() {
                     <TouchableOpacity
                       key={String(item.id)}
                       onPress={() => {
-                        setSelectedDiary(item);
-                        setDiaryModalOpen(true);
+                        // ✅ 데이터 타입 변환 필요 시 여기서 처리 (현재는 호환됨)
+                        setSelectedMemo(item as MemoData);
+                        setMemoPopupOpen(true);
                       }}
                       activeOpacity={0.7}
                       className="mr-3"
@@ -287,7 +272,7 @@ export default function HomeScreen() {
                 )}
               </ScrollView>
 
-              {/* 그라데이션 오버레이 (왼쪽) */}
+              {/* 그라데이션 오버레이들 */}
               <View
                 pointerEvents="none"
                 className="absolute left-0 top-0 bottom-0 overflow-hidden"
@@ -308,8 +293,6 @@ export default function HomeScreen() {
                   style={{ flex: 1 }}
                 />
               </View>
-
-              {/* 그라데이션 오버레이 (오른쪽) */}
               <View
                 pointerEvents="none"
                 className="absolute right-0 top-0 bottom-0 overflow-hidden"
@@ -335,43 +318,19 @@ export default function HomeScreen() {
         </BubbleBox>
       </View>
 
-      {/* --- 일기 상세 팝업 --- */}
-      <DiaryPopup
-        isVisible={diaryModalOpen}
-        onClose={() => setDiaryModalOpen(false)}
-        data={selectedDiary}
-        onDelete={(id) => {
-          setDiaryModalOpen(false);
-          memoryActions.actions.openDelete(id);
-        }}
-        onFavorite={(id) => {
-          memoryActions.actions.toggleFavorite(id);
-          updateFavoriteLocally(id);
-          setSelectedDiary((prev) =>
-            prev ? { ...prev, isFavorite: !prev.isFavorite } : null
-          );
-        }}
-        onSend={(id) => {
-          setDiaryModalOpen(false);
-          memoryActions.actions.openShare(id);
-        }}
-        onAddPlanet={(id) => {
-          setDiaryModalOpen(false);
-          memoryActions.actions.openAddToPlanet(id);
-        }}
-      />
-
-      {/* ✅ 모달 관리자 & 행성 추가 모달 (수정된 규격 반영) */}
-      <MemoryActionManager
-        state={memoryActions.state}
-        actions={memoryActions.actions}
-        setters={memoryActions.setters}
+      {/* ✅ MemoPopup: 이제 팝업이 스스로 모든 액션을 처리합니다. */}
+      {/* onUpdate: 팝업에서 삭제/수정 등 변경사항이 생기면 목록을 새로고침 */}
+      <MemoPopup
+        isVisible={memoPopupOpen}
+        onClose={() => setMemoPopupOpen(false)}
+        data={selectedMemo}
+        onUpdate={refresh}
       />
 
       <AddPlanetModal
         visible={isAddPlanetOpen}
         onClose={() => setIsAddPlanetOpen(false)}
-        onSuccess={() => refresh()} // 성공 시 목록 갱신
+        onSuccess={() => refresh()}
       />
     </SafeAreaView>
   );
