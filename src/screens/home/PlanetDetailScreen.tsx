@@ -1,11 +1,11 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Dimensions,
   FlatList,
   Image,
   ImageBackground,
+  Pressable,
   Text,
   TouchableOpacity,
   View,
@@ -13,29 +13,24 @@ import {
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useFocusEffect } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { EditIcon, LeftArrowIcon, TrashIcon } from "@/src/components/icons";
+import { Ionicons } from "@expo/vector-icons";
 
+import { EditIcon, LeftArrowIcon, TrashIcon } from "@/src/components/icons";
 import api from "@/src/api/api";
 import AlarmModal from "@/src/components/ui/AlarmModal";
 import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
+import CustomHeader from "@/src/components/ui/CustomHeader";
+import MemoryActionManager from "@/src/components/common/MemoryActionManager";
+import EditPlanetModal from "@/src/components/ui/EditPlanetModal";
+
 import { getBubbleImage } from "@/src/constants/bubble";
 import { getPlanetDesign } from "@/src/constants/planet_blur";
-import { RootStackParamList } from "../../navigation/types";
-
-// ✅ 리팩토링된 모듈 Import
-import MemoryActionManager from "@/src/components/common/MemoryActionManager";
+import { RootStackParamList } from "@/src/navigation/types";
 import { useMemoryActions } from "@/src/hooks/useMemoryActions";
-import CustomHeader from "@/src/components/ui/CustomHeader";
-import { Ionicons } from "@expo/vector-icons";
 
 type Props = NativeStackScreenProps<RootStackParamList, "PlanetDetail">;
 
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const PLANET_IMG_HEIGHT = 200;
-
-// 구슬 슬롯 너비 계산 (화면 너비의 88%에서 패딩 제외하고 5등분)
-const SLOT_WIDTH = (SCREEN_WIDTH * 0.88 - 60) / 5;
-
+// --- [Helper Functions] ---
 const chunkArray = (arr: any[], size: number) =>
   Array.from({ length: Math.ceil(arr.length / size) }, (_, i) =>
     arr.slice(i * size, i * size + size)
@@ -51,6 +46,57 @@ const toDiaryData = (m: any): DiaryData => ({
   from: m.from_nickname,
 });
 
+// ✅ [Sub Component] 개별 구슬 슬롯
+const BubbleSlot = React.memo(
+  ({
+    bubble,
+    isCore,
+    onPress,
+    onLongPress,
+  }: {
+    bubble: DiaryData | undefined;
+    isCore: boolean;
+    onPress: (item: DiaryData) => void;
+    // 🛠️ Fix: id 타입을 number | string으로 수정하여 에러 해결
+    onLongPress: (id: number | string) => void;
+  }) => {
+    return (
+      <View className="flex-1 aspect-square items-center justify-center">
+        {bubble ? (
+          <Pressable
+            onPress={() => onPress(bubble)}
+            onLongPress={!isCore ? () => onLongPress(bubble.id) : undefined}
+            delayLongPress={500}
+            // Pressable 상태 기반 스타일링
+            style={({ pressed }) => [
+              {
+                opacity: pressed ? 0.9 : 1,
+                transform: [{ scale: pressed ? 0.92 : 1 }],
+              },
+              {
+                width: "100%",
+                height: "100%",
+                alignItems: "center",
+                justifyContent: "center",
+              },
+            ]}
+          >
+            {/* 부모 대비 % 크기 지정 (반응형) */}
+            <Image
+              source={getBubbleImage(bubble.emotion)}
+              className="w-[85%] h-[85%]"
+              resizeMode="contain"
+            />
+          </Pressable>
+        ) : (
+          // 빈 슬롯
+          <View className="w-[70%] h-[70%]" />
+        )}
+      </View>
+    );
+  }
+);
+
 export default function PlanetDetailScreen({ route, navigation }: Props) {
   const {
     planetId,
@@ -60,23 +106,21 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
   } = route.params;
 
   const isCore = !!isCoreParam;
-  const planetDesign = getPlanetDesign(typeId);
 
-  // --- [로컬 상태] ---
+  // --- [State] ---
   const [currentPlanetName, setCurrentPlanetName] =
     useState<string>(planetName);
   const [currentTypeId, setCurrentTypeId] = useState<number>(typeId);
   const [bubbles, setBubbles] = useState<DiaryData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  // 일기 팝업 상태
+  // Modals
   const [diaryModalOpen, setDiaryModalOpen] = useState(false);
   const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
-
-  // 행성 삭제 모달 상태
   const [isDeletePlanetModalOpen, setIsDeletePlanetModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
-  // --- [데이터 로드] ---
+  // --- [Actions] ---
   const fetchDiaries = useCallback(async () => {
     try {
       setIsLoading(true);
@@ -114,7 +158,6 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
     }
   }, [isCore, planetId]);
 
-  // ✅ 액션 관리자 (훅) 사용
   const memoryActions = useMemoryActions(fetchDiaries);
 
   useFocusEffect(
@@ -123,41 +166,17 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
     }, [fetchDiaries])
   );
 
-  // --- [행성 삭제 로직] ---
   const handleDeletePlanet = async () => {
-    Alert.alert("행성 삭제", "정말로 이 행성을 삭제하시겠습니까?", [
-      { text: "취소", style: "cancel" },
-      {
-        text: "삭제",
-        style: "destructive",
-        onPress: performDelete, // 실제 삭제 로직 실행
-      },
-    ]);
+    if (isCore) return;
+    setIsDeletePlanetModalOpen(true);
   };
+
   const performDelete = async () => {
     try {
-      // 여기에 API 삭제 요청 로직이 들어갑니다.
-      const planetNameToDelete = currentPlanetName;
-      try {
-        await api.delete(`/planet/delete/${planetId}`);
-        navigation.goBack();
-      } catch (error) {
-        console.error(error);
-      }
-
-      console.log("행성 삭제 성공");
-
-      // 삭제 성공 후 알림 모달 띄우기
+      await api.delete(`/planet/delete/${planetId}`);
+      setIsDeletePlanetModalOpen(false);
       Alert.alert("삭제 완료", "행성이 성공적으로 삭제되었습니다.", [
-        {
-          text: "확인",
-          onPress: () => {
-            // 3. 확인 누르면 홈으로 이동
-            // popToTop()은 스택을 다 비우고 첫 화면(홈)으로 돌아갑니다.
-            navigation.popToTop();
-            // 또는 navigation.navigate('Home');
-          },
-        },
+        { text: "확인", onPress: () => navigation.popToTop() },
       ]);
     } catch (error) {
       Alert.alert("오류", "삭제 중 문제가 발생했습니다.");
@@ -165,9 +184,14 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
     }
   };
 
-  const actualRows = chunkArray(bubbles, 5);
-  const displayRows = [...actualRows];
-  while (displayRows.length < 4) displayRows.push([]);
+  // 데이터 가공 최적화 (useMemo)
+  const displayRows = useMemo(() => {
+    const rows = chunkArray(bubbles, 5);
+    while (rows.length < 4) rows.push([]);
+    return rows;
+  }, [bubbles]);
+
+  const currentDesign = getPlanetDesign(currentTypeId);
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-white">
@@ -184,55 +208,30 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
           </View>
         }
         right={
-          <View className="flex-row gap-1">
-            <Ionicons name="trash-outline" size={24} color="#4A5086" />
+          <View className="flex-row items-center gap-x-4">
+            {!isCore && (
+              <>
+                <TouchableOpacity onPress={() => setIsEditModalOpen(true)}>
+                  <EditIcon size={22} color="#4A5086" />
+                </TouchableOpacity>
+                <TouchableOpacity onPress={handleDeletePlanet}>
+                  <TrashIcon size={24} color="#4A5086" />
+                </TouchableOpacity>
+              </>
+            )}
           </View>
         }
-        onRightPress={handleDeletePlanet}
       />
-      <View className="w-full flex-row justify-between items-center px-6 py-2">
-        <View className="flex-row items-center gap-x-4">
-          {!isCore && (
-            <>
-              <TouchableOpacity
-                onPress={() =>
-                  navigation.navigate("PlanetAddModal", {
-                    isEdit: true,
-                    planetId,
-                    currentName: currentPlanetName,
-                    currentImageId: currentTypeId,
-                    disableNameEdit: isCore,
-                    onSuccess: (newName: string, newImageId: number) => {
-                      setCurrentPlanetName(newName);
-                      setCurrentTypeId(newImageId);
-                    },
-                  })
-                }
-              >
-                <EditIcon size={22} color="#4A5086" />
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => setIsDeletePlanetModalOpen(true)}
-              >
-                <TrashIcon size={24} color="#4A5086" />
-              </TouchableOpacity>
-            </>
-          )}
-        </View>
-      </View>
 
-      {/* Planet Image Area */}
-      <View
-        className="items-center justify-center py-2.5"
-        style={{ height: PLANET_IMG_HEIGHT + 40 }}
-      >
+      {/* Planet Image Area: Flexbox & Scale Transform */}
+      <View className="h-[30%] w-full items-center justify-center py-4">
         <Image
-          source={planetDesign.source}
-          style={{
-            width: PLANET_IMG_HEIGHT * (planetDesign.sizeScale || 1),
-            height: PLANET_IMG_HEIGHT * (planetDesign.sizeScale || 1),
-          }}
+          source={currentDesign.source}
+          className="w-full h-full"
           resizeMode="contain"
+          style={{
+            transform: [{ scale: currentDesign.sizeScale || 1 }],
+          }}
         />
       </View>
 
@@ -254,47 +253,24 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
               data={displayRows}
               keyExtractor={(_, index) => `row-${index}`}
               contentContainerStyle={{
-                paddingHorizontal: SCREEN_WIDTH * 0.06,
+                paddingHorizontal: 24,
                 paddingVertical: 35,
               }}
               showsVerticalScrollIndicator={false}
               renderItem={({ item: rowItems }) => (
-                <View className="bg-white/45 rounded-[40px] flex-row justify-between items-center px-4 mb-5 h-[81px] border border-white/20">
-                  {[0, 1, 2, 3, 4].map((index) => {
-                    const bubble = rowItems[index];
-                    return (
-                      <View
-                        key={`slot-${index}`}
-                        className="aspect-square items-center justify-center"
-                        style={{ width: SLOT_WIDTH }}
-                      >
-                        {bubble ? (
-                          <TouchableOpacity
-                            onPress={() => {
-                              setSelectedDiary(bubble);
-                              setDiaryModalOpen(true);
-                            }}
-                            onLongPress={
-                              !isCore
-                                ? () =>
-                                    memoryActions.actions.openDelete(bubble.id)
-                                : undefined
-                            }
-                            delayLongPress={600}
-                            activeOpacity={0.7}
-                          >
-                            <Image
-                              source={getBubbleImage(bubble.emotion)}
-                              className="w-[55px] h-[55px]"
-                              resizeMode="contain"
-                            />
-                          </TouchableOpacity>
-                        ) : (
-                          <View className="w-[70%] h-[70%]" />
-                        )}
-                      </View>
-                    );
-                  })}
+                <View className="bg-white/45 rounded-[40px] flex-row justify-between items-center px-3 mb-5 h-[81px] border border-white/20">
+                  {[0, 1, 2, 3, 4].map((index) => (
+                    <BubbleSlot
+                      key={index}
+                      bubble={rowItems[index]}
+                      isCore={isCore}
+                      onPress={(b) => {
+                        setSelectedDiary(b);
+                        setDiaryModalOpen(true);
+                      }}
+                      onLongPress={memoryActions.actions.openDelete}
+                    />
+                  ))}
                 </View>
               )}
             />
@@ -302,7 +278,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         </ImageBackground>
       </View>
 
-      {/* Diary Popup */}
+      {/* --- Modals & Popups --- */}
       <DiaryPopup
         isVisible={diaryModalOpen}
         onClose={() => setDiaryModalOpen(false)}
@@ -330,18 +306,16 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         hideDelete={isCore}
       />
 
-      {/* 모달 관리자 */}
       <MemoryActionManager
         state={memoryActions.state}
         actions={memoryActions.actions}
         setters={memoryActions.setters}
       />
 
-      {/* 행성 삭제 확인 모달 */}
       <AlarmModal
         isVisible={isDeletePlanetModalOpen}
         onClose={() => setIsDeletePlanetModalOpen(false)}
-        onConfirm={handleDeletePlanet}
+        onConfirm={performDelete}
         title={
           <Text>
             <Text style={{ color: "#A29AE8" }}>{currentPlanetName} 행성</Text>을
@@ -350,6 +324,18 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         }
         description="행성 속 기억들은 삭제되지 않아요."
         confirmText="삭제"
+      />
+
+      <EditPlanetModal
+        visible={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        planetId={planetId}
+        initialName={currentPlanetName}
+        initialImageId={currentTypeId}
+        onSuccess={(newName, newImageId) => {
+          setCurrentPlanetName(newName);
+          setCurrentTypeId(newImageId);
+        }}
       />
     </SafeAreaView>
   );

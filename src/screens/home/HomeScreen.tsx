@@ -1,9 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Animated,
   Dimensions,
-  Easing,
   FlatList,
   Image,
   ScrollView,
@@ -11,18 +9,19 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-
-import {
-  useFocusEffect,
-  useNavigation,
-  useRoute,
-  RouteProp,
-} from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+  Easing,
+} from "react-native-reanimated"; // ✅ Reanimated 사용
 
-import AlarmModal from "@/src/components/ui/AlarmModal";
 import BubbleBox from "@/src/components/ui/BubbleBox";
 import CustomHeader from "@/src/components/ui/CustomHeader";
 import DiaryPopup, { DiaryData } from "@/src/components/ui/DiaryPopup";
@@ -47,14 +46,14 @@ import { useHomeData } from "@/src/hooks/useHomeData";
 type Props = NativeStackScreenProps<RootStackParamList, "Main">;
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const PLANET_SIZE = SCREEN_WIDTH * 0.65;
+
+// 그라데이션 관련 상수
 const EDGE_W = 30;
 const MID_ALPHA = 0.32;
 const R = 81 / 2;
 
 export default function HomeScreen() {
   const navigation = useNavigation<Props["navigation"]>();
-  const route = useRoute<RouteProp<RootStackParamList, "Main">>(); // ✅ Route 추가
   const planetListRef = useRef<FlatList<any>>(null);
 
   // ✅ 1. 데이터 관리자
@@ -70,66 +69,54 @@ export default function HomeScreen() {
   const [diaryModalOpen, setDiaryModalOpen] = useState(false);
   const [selectedDiary, setSelectedDiary] = useState<DiaryData | null>(null);
 
-  // 행성 삭제 알림용
-  const [deleteSuccessOpen, setDeleteSuccessOpen] = useState(false);
-  const [deletedName, setDeletedName] = useState("");
+  // ✅ 3. Reanimated: 둥둥 떠다니는 애니메이션 (Hang Time 효과 적용)
+  const floatY = useSharedValue(0);
 
-  const floatAnim = useRef(new Animated.Value(-1)).current;
+  useEffect(() => {
+    // 베지어 곡선으로 상하단에서 끈적하게 머무는 느낌 구현
+    // (0.37, 0, 0.63, 1) -> Sine보다 끝부분 감속이 더 뚜렷함
+    const hangTimeEasing = Easing.bezier(0.37, 0, 0.63, 1);
 
-  // ✅ 3. 네비게이션 파라미터 감지 (행성 삭제 후 복귀 처리)
+    floatY.value = withRepeat(
+      withSequence(
+        // 위로 18px 이동 (기존 8px -> 18px로 폭 증가)
+        withTiming(-18, { duration: 2200, easing: hangTimeEasing }),
+        // 아래로 18px 이동
+        withTiming(18, { duration: 2200, easing: hangTimeEasing })
+      ),
+      -1, // 무한 반복
+      true // reverse (왔다 갔다)
+    );
+  }, []);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: floatY.value }],
+  }));
+
+  // ✅ 4. 화면 포커스 감지 (데이터 갱신)
   useFocusEffect(
     useCallback(() => {
-      // 행성 상세 화면에서 'deletedPlanetName'을 가지고 돌아왔다면
-      if (route.params?.deletedPlanetName) {
-        setDeletedName(route.params.deletedPlanetName);
-        setDeleteSuccessOpen(true);
-        refresh(); // 데이터 갱신
-
-        // 파라미터 초기화 (다시 포커스될 때 알림이 또 뜨지 않도록)
-        navigation.setParams({ deletedPlanetName: undefined } as any);
-      }
-    }, [route.params?.deletedPlanetName, refresh, navigation])
+      refresh();
+    }, [refresh])
   );
 
+  // 행성 목록 변경 시 인덱스 안전장치
   useEffect(() => {
     if (planets.length === 0) {
       setCurrentIndex(0);
-      return;
+    } else if (currentIndex >= planets.length) {
+      setCurrentIndex(planets.length - 1);
     }
-    setCurrentIndex((prev) => Math.min(prev, planets.length - 1));
   }, [planets.length]);
 
-  useEffect(() => {
-    if (planets.length > 0) {
-      planetListRef.current?.scrollToIndex({
-        index: currentIndex,
-        animated: true,
-      });
-    }
-  }, [currentIndex, planets.length]);
-
-  useEffect(() => {
-    const anim = Animated.loop(
-      Animated.sequence([
-        Animated.timing(floatAnim, {
-          toValue: 1,
-          duration: 2600,
-          easing: Easing.linear,
-          useNativeDriver: true,
-        }),
-        Animated.timing(floatAnim, {
-          toValue: -1,
-          duration: 2600,
-          easing: Easing.linear,
-          useNativeDriver: true,
-        }),
-      ])
-    );
-    anim.start();
-    return () => anim.stop();
-  }, []);
-
   const currentPlanet = planets[currentIndex];
+
+  // ✅ 화살표 이동 핸들러
+  const handleScrollTo = (index: number) => {
+    if (index < 0 || index >= planets.length) return;
+    setCurrentIndex(index); // 상태 즉시 반영 (UI 반응성 향상)
+    planetListRef.current?.scrollToIndex({ index, animated: true });
+  };
 
   return (
     <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-white">
@@ -145,7 +132,7 @@ export default function HomeScreen() {
         onRightPress={() => setIsAddPlanetOpen(true)}
       />
 
-      {/* --- 행성 캐러셀 --- */}
+      {/* --- 행성 캐러셀 영역 --- */}
       <View className="flex-1 items-center justify-center">
         {currentPlanet ? (
           <>
@@ -157,8 +144,8 @@ export default function HomeScreen() {
               <Text className="text-[#4A5086]"> 행성</Text>
             </Text>
 
-            {/* 동적 크기(SCREEN_WIDTH)를 사용하므로 style 유지 */}
-            <View style={{ width: SCREEN_WIDTH, height: PLANET_SIZE }}>
+            {/* ✅ 반응형 높이 설정 (화면 높이의 55% 차지) */}
+            <View className="w-full h-[60%] justify-center">
               <FlatList
                 ref={planetListRef}
                 data={planets}
@@ -166,6 +153,7 @@ export default function HomeScreen() {
                 pagingEnabled
                 showsHorizontalScrollIndicator={false}
                 keyExtractor={(item) => String(item.id)}
+                // getItemLayout은 FlatList 최적화에 필수
                 getItemLayout={(_, index) => ({
                   length: SCREEN_WIDTH,
                   offset: SCREEN_WIDTH * index,
@@ -173,15 +161,16 @@ export default function HomeScreen() {
                 })}
                 onMomentumScrollEnd={(e) => {
                   const x = e.nativeEvent.contentOffset.x;
-                  setCurrentIndex(Math.round(x / SCREEN_WIDTH));
+                  const nextIndex = Math.round(x / SCREEN_WIDTH);
+                  setCurrentIndex(nextIndex);
                 }}
                 renderItem={({ item }) => (
                   <View
                     className="items-center justify-center"
-                    style={{ width: SCREEN_WIDTH, height: PLANET_SIZE }}
+                    style={{ width: SCREEN_WIDTH, height: "100%" }}
                   >
                     <TouchableOpacity
-                      activeOpacity={0.8}
+                      activeOpacity={0.9}
                       onPress={() =>
                         navigation.navigate("PlanetDetail", {
                           planetId: item.id,
@@ -191,25 +180,22 @@ export default function HomeScreen() {
                           planetImage: item.design.source,
                         })
                       }
+                      style={{
+                        flex: 1,
+                        width: "100%",
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
                     >
-                      <Animated.View
-                        style={{
-                          transform: [
-                            {
-                              translateY: floatAnim.interpolate({
-                                inputRange: [-1, 1],
-                                outputRange: [-8, 8],
-                              }),
-                            },
-                          ],
-                        }}
-                      >
+                      {/* ✅ Reanimated View 적용 */}
+                      <Animated.View style={animatedStyle} className="mt-2">
                         <Image
                           resizeMode="contain"
                           source={item.design.source}
+                          // 이미지 크기를 부모의 92%까지 키움 (화살표와 높이 밸런스 맞춤)
+                          className="h-full aspect-square"
                           style={{
-                            width: PLANET_SIZE * (item.design.sizeScale || 1),
-                            height: PLANET_SIZE * (item.design.sizeScale || 1),
+                            transform: [{ scale: item.design.sizeScale || 1 }],
                           }}
                         />
                       </Animated.View>
@@ -218,16 +204,11 @@ export default function HomeScreen() {
                 )}
               />
 
-              {/* 왼쪽 화살표: absolute left-4 top-1/2 -mt-4 */}
+              {/* 왼쪽 화살표 */}
               <TouchableOpacity
-                onPress={() =>
-                  planetListRef.current?.scrollToIndex({
-                    index: currentIndex - 1,
-                    animated: true,
-                  })
-                }
+                onPress={() => handleScrollTo(currentIndex - 1)}
                 disabled={currentIndex === 0}
-                className="absolute left-4 top-1/2 -mt-4"
+                className="absolute left-4 top-1/2 -mt-6 p-2"
               >
                 <LeftArrowIcon
                   size={32}
@@ -235,16 +216,11 @@ export default function HomeScreen() {
                 />
               </TouchableOpacity>
 
-              {/* 오른쪽 화살표: absolute right-4 top-1/2 -mt-4 */}
+              {/* 오른쪽 화살표 */}
               <TouchableOpacity
-                onPress={() =>
-                  planetListRef.current?.scrollToIndex({
-                    index: currentIndex + 1,
-                    animated: true,
-                  })
-                }
+                onPress={() => handleScrollTo(currentIndex + 1)}
                 disabled={currentIndex === planets.length - 1}
-                className="absolute right-4 top-1/2 -mt-4"
+                className="absolute right-4 top-1/2 -mt-6 p-2"
               >
                 <RightArrowIcon
                   size={32}
@@ -266,12 +242,11 @@ export default function HomeScreen() {
       <View className="w-full px-6 pb-10">
         <Text
           allowFontScaling={false}
-          className="font-bold text-[16px] mb-4 ml-2 text-[#333]"
+          className="font-bold text-lg mb-4 ml-6 text-gray-700"
         >
           오늘의 기억 구슬들
         </Text>
 
-        {/* min-h-[81px] py-0.5 */}
         <BubbleBox className="bg-[#E9E9FA] overflow-hidden min-h-[81px] py-0.5 relative">
           {isLoading ? (
             <ActivityIndicator color="#A29AE8" className="mt-2.5" />
@@ -386,7 +361,7 @@ export default function HomeScreen() {
         }}
       />
 
-      {/* ✅ 모달 관리자 & 행성 추가 모달 */}
+      {/* ✅ 모달 관리자 & 행성 추가 모달 (수정된 규격 반영) */}
       <MemoryActionManager
         state={memoryActions.state}
         actions={memoryActions.actions}
@@ -396,23 +371,7 @@ export default function HomeScreen() {
       <AddPlanetModal
         visible={isAddPlanetOpen}
         onClose={() => setIsAddPlanetOpen(false)}
-        onSuccess={() => refresh()}
-      />
-
-      {/* 행성 삭제 성공 알림 */}
-      <AlarmModal
-        isVisible={deleteSuccessOpen}
-        onClose={() => setDeleteSuccessOpen(false)}
-        onConfirm={() => setDeleteSuccessOpen(false)}
-        title={
-          <Text>
-            <Text className="text-[#A29AE8] font-extrabold">{deletedName}</Text>{" "}
-            행성이 삭제되었습니다.
-          </Text>
-        }
-        description="행성 속 기억들은 안전하게 보관되어 있어요."
-        confirmText="확인"
-        hideCancel
+        onSuccess={() => refresh()} // 성공 시 목록 갱신
       />
     </SafeAreaView>
   );
