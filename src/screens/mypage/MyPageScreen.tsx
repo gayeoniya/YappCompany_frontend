@@ -14,9 +14,16 @@ import EmotionBarChart from "@/src/components/ui/EmotionBarChart";
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 export default function MyPageScreen() {
+  const [dominantEmotion, setDominantEmotion] = useState({
+    label: "...",
+    color: "#7B7CFF",
+    count: 0,
+  });
+
   const navigation = useNavigation<NavigationProp>();
   const { userInfo } = useAuth();
   const intro = userInfo?.intro || "";
+  const currentMonth = new Date().getMonth() + 1;
 
   const [showBarChart, setShowBarChart] = useState(false);
   const fadeAnim = useRef(new Animated.Value(1)).current;
@@ -32,17 +39,13 @@ export default function MyPageScreen() {
     ? { uri: userInfo.profile_img }
     : require("@/src/assets/img/noneprofile.png");
 
-  // 2. 토글 핸들러 (애니메이션 적용)
   const toggleChart = () => {
-    // 1단계: 기존 차트 숨기기
     Animated.timing(fadeAnim, {
       toValue: 0,
       duration: 200,
       useNativeDriver: true,
     }).start(() => {
-      // 2단계: 상태 변경
       setShowBarChart(!showBarChart);
-      // 3단계: 새 차트 보여주기
       Animated.timing(fadeAnim, {
         toValue: 1,
         duration: 200,
@@ -98,9 +101,6 @@ export default function MyPageScreen() {
             border-l-transparent border-r-transparent border-b-gray-600 z-10"
           />
 
-          {/* 말풍선 꼬리 (내부 - White)
-            외곽선보다 1~2px 작게 설정하여 선 두께 표현
-          */}
           <View
             className="absolute left-[23px] -top-[10px] w-0 h-0 
             border-l-[9px] border-r-[9px] border-b-[12px] 
@@ -122,13 +122,31 @@ export default function MyPageScreen() {
         </View>
       </View>
 
+      <View className="items-center justify-center mt-8 px-6">
+        <Text className="text-[20px] font-bold mb-3 text-[#4A5086]">
+          {currentMonth}월의 감정
+        </Text>
+        <Text className="text-[15px] text-gray-500 mb-2 text-center">
+          이번 달에 가장 많이 느낀 감정은{" "}
+          <Text className="text-[#7B7CFF]">{dominantEmotion.label}</Text>
+          이에요.
+        </Text>
+        <Text className="text-[12px] text-gray-400">
+          그래프를 클릭하면 형태가 바뀌어요
+        </Text>
+      </View>
+
       <TouchableOpacity
         activeOpacity={1}
         onPress={toggleChart}
-        className="mt-8 items-center px-6 w-full"
+        className="mt-2 items-center px-6 w-full"
       >
         <Animated.View style={{ opacity: fadeAnim, width: "100%" }}>
-          {showBarChart ? <EmotionBarChart /> : <EmotionDonutChart />}
+          {showBarChart ? (
+            <EmotionBarChart onDataLoaded={setDominantEmotion} /> // 데이터 전달받기
+          ) : (
+            <EmotionDonutChart onDataLoaded={setDominantEmotion} /> // 데이터 전달받기
+          )}
         </Animated.View>
       </TouchableOpacity>
     </SafeAreaView>

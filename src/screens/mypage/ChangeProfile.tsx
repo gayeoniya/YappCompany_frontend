@@ -281,13 +281,13 @@ export default function ChangeProfileScreen() {
               multiline
               numberOfLines={4}
               textAlignVertical="top"
-              maxLength={100}
+              maxLength={50}
               onFocus={() => setIsIntroFocused(true)}
               onBlur={() => setIsIntroFocused(false)}
               className="text-base h-[85%]"
             />
             <Text className="text-right text-gray-400 text-xs absolute bottom-2 right-4">
-              {intro.length}/100
+              {intro.length}/50
             </Text>
           </View>
 

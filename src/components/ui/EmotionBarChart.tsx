@@ -21,6 +21,15 @@ type ChartData = {
   color: string;
 };
 
+interface EmotionBarChartProps {
+  // 부모의 setDominantEmotion 상태 변경 함수를 받을 타입을 정의합니다.
+  onDataLoaded?: (data: {
+    label: string;
+    color: string;
+    count: number;
+  }) => void;
+}
+
 const EMOTION_CONFIG: Record<string, { color: string; image: any }> = {
   기쁨: {
     color: "#FFFBB1",
@@ -52,7 +61,9 @@ const EMOTION_CONFIG: Record<string, { color: string; image: any }> = {
   },
 };
 
-export default function EmotionBarChart() {
+export default function EmotionBarChart({
+  onDataLoaded,
+}: EmotionBarChartProps) {
   const [emotions, setEmotions] = useState<ChartData[]>([]);
   const [loading, setLoading] = useState(true);
   const currentMonth = new Date().getMonth() + 1;
@@ -115,6 +126,16 @@ export default function EmotionBarChart() {
           .sort((a: ChartData, b: ChartData) => b.value - a.value);
 
         setEmotions(formattedData);
+        if (formattedData.length > 0) {
+          const dominant = formattedData[0]; // 이미 위에서 sort했으므로 첫 번째가 가장 큰 값입니다.
+
+          // 부모 컴포넌트의 setDominantEmotion을 호출합니다.
+          onDataLoaded?.({
+            label: dominant.label,
+            color: dominant.color,
+            count: dominant.value,
+          });
+        }
       } catch (error) {
         console.error("막대 그래프 데이터 로딩 에러:", error);
       } finally {
@@ -144,10 +165,6 @@ export default function EmotionBarChart() {
 
   return (
     <View className="w-full px-6 py-4 bg-white rounded-3xl mt-8 items-center">
-      <Text className="text-[20px] font-bold mb-9 text-[#4A5086]">
-        {currentMonth}월의 감정
-      </Text>
-
       {/* 막대 그래프 리스트 */}
       <View className="w-full">
         {emotions.map((item, index) => {
