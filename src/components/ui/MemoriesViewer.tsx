@@ -8,7 +8,7 @@ import {
   Image,
   LayoutChangeEvent,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons"; // 아이콘 사용
+import { Ionicons } from "@expo/vector-icons";
 import MemoCard from "@/src/components/ui/MemoCard";
 import { getBubbleImage } from "@/src/constants/bubble";
 
@@ -16,68 +16,60 @@ import { getBubbleImage } from "@/src/constants/bubble";
 // 1. 타입 정의
 // ------------------------------------------------------------------
 export interface MemoryData {
-  id: number;
-  emotion: number; // 0 ~ 27
+  id: number | string;
+  emotion: number;
   content: string;
   photo_url?: string;
-  created_at: string; // ISO String
+  created_at: string;
+  isFavorite?: boolean;
 }
 
 interface MemoriesViewerProps {
-  memories: MemoryData[]; // 기억 리스트
-  initialIndex?: number; // 시작 인덱스
-  onIndexChange?: (index: number) => void; // 인덱스 변경 시 콜백
+  memories: MemoryData[];
+  initialIndex?: number;
+  onIndexChange?: (index: number) => void;
+
+  // ✅ [추가] 기능 핸들러 (클릭된 메모 데이터를 인자로 넘겨줌)
+  onHeartPress?: (item: MemoryData) => void;
+  onPlanetPress?: (item: MemoryData) => void;
+  onSendPress?: (item: MemoryData) => void;
+  onDeletePress?: (item: MemoryData) => void;
 }
 
-// ------------------------------------------------------------------
-// 2. 상수 설정
-// ------------------------------------------------------------------
-const ITEM_SIZE = 60; // 구슬 영역 크기 (터치 영역 포함)
-const BUBBLE_SIZE = 50; // 실제 구슬 이미지 크기
+const ITEM_SIZE = 60;
+const BUBBLE_SIZE = 50;
 
 export default function MemoriesViewer({
   memories = [],
   initialIndex = 0,
   onIndexChange,
+  onHeartPress,
+  onPlanetPress,
+  onSendPress,
+  onDeletePress,
 }: MemoriesViewerProps) {
   // ----------------------------------------------------------------
-  // 3. State & Ref
+  // 2. State & Hooks
   // ----------------------------------------------------------------
   const [containerWidth, setContainerWidth] = useState(0);
   const scrollX = useRef(new Animated.Value(0)).current;
   const flatListRef = useRef<FlatList>(null);
   const [activeIndex, setActiveIndex] = useState(initialIndex);
-
-  // 화살표 애니메이션 (위아래 둥둥)
   const arrowAnim = useRef(new Animated.Value(0)).current;
 
-  // Spacer용 ID 상수 (숫자형)
   const SPACER_LEFT_ID = -1;
   const SPACER_RIGHT_ID = -2;
 
-  // ----------------------------------------------------------------
-  // 4. 데이터 준비
-  // ----------------------------------------------------------------
   const dataWithSpacers = useMemo(() => {
     if (!memories || memories.length === 0) return [];
     return [{ id: SPACER_LEFT_ID }, ...memories, { id: SPACER_RIGHT_ID }];
   }, [memories]);
 
-  // 데이터 없음 처리
-  if (!memories || memories.length === 0) {
-    return (
-      <View className="flex-1 justify-center items-center p-4">
-        <Text className="text-gray-400 font-medium">
-          저장된 기억이 없습니다.
-        </Text>
-      </View>
-    );
-  }
+  // ----------------------------------------------------------------
+  // 3. Effects
+  // ----------------------------------------------------------------
 
-  // ----------------------------------------------------------------
-  // 5. Effects (스크롤 & 애니메이션)
-  // ----------------------------------------------------------------
-  // 초기 인덱스 이동
+  // ✅ initialIndex가 바뀌거나 데이터가 로드되면 해당 위치로 이동
   useEffect(() => {
     if (
       flatListRef.current &&
@@ -85,11 +77,13 @@ export default function MemoriesViewer({
       containerWidth > 0 &&
       memories.length > 0
     ) {
+      // 약간의 지연 후 이동해야 레이아웃 계산 후 정확히 이동됨
       setTimeout(() => {
         flatListRef.current?.scrollToOffset({
           offset: initialIndex * ITEM_SIZE,
-          animated: false,
+          animated: false, // 초기 진입 시엔 애니메이션 없이 즉시 이동
         });
+        setActiveIndex(initialIndex);
       }, 100);
     }
   }, [initialIndex, containerWidth, memories]);
@@ -101,17 +95,17 @@ export default function MemoriesViewer({
     }
   }, [activeIndex, onIndexChange]);
 
-  // 화살표 둥둥 애니메이션 (Loop)
+  // 화살표 애니메이션
   useEffect(() => {
     Animated.loop(
       Animated.sequence([
         Animated.timing(arrowAnim, {
-          toValue: -5, // 위로 5px
+          toValue: -5,
           duration: 1000,
           useNativeDriver: true,
         }),
         Animated.timing(arrowAnim, {
-          toValue: 0, // 원위치
+          toValue: 0,
           duration: 1000,
           useNativeDriver: true,
         }),
@@ -119,6 +113,9 @@ export default function MemoriesViewer({
     ).start();
   }, []);
 
+  // ----------------------------------------------------------------
+  // 4. 로직 및 렌더링 함수
+  // ----------------------------------------------------------------
   const handleScroll = Animated.event(
     [{ nativeEvent: { contentOffset: { x: scrollX } } }],
     {
@@ -136,11 +133,6 @@ export default function MemoriesViewer({
     }
   );
 
-  const activeMemory = memories[activeIndex] || memories[0];
-
-  // ----------------------------------------------------------------
-  // 6. 렌더링 (구슬 아이템)
-  // ----------------------------------------------------------------
   const renderItem = ({ item, index }: { item: any; index: number }) => {
     if (item.id === SPACER_LEFT_ID || item.id === SPACER_RIGHT_ID) {
       const spacerSize = (containerWidth - ITEM_SIZE) / 2;
@@ -178,10 +170,7 @@ export default function MemoriesViewer({
         className="items-center justify-center"
       >
         <Animated.View
-          style={{
-            transform: [{ scale }, { translateY }],
-            opacity,
-          }}
+          style={{ transform: [{ scale }, { translateY }], opacity }}
         >
           <TouchableOpacity
             activeOpacity={0.9}
@@ -203,9 +192,23 @@ export default function MemoriesViewer({
     );
   };
 
-  // ----------------------------------------------------------------
-  // 7. 메인 구조
-  // ----------------------------------------------------------------
+  if (!memories || memories.length === 0) {
+    return (
+      <View
+        className="flex-1 justify-center items-center p-4"
+        onLayout={(e: LayoutChangeEvent) =>
+          setContainerWidth(e.nativeEvent.layout.width)
+        }
+      >
+        <Text className="text-gray-400 font-medium">
+          저장된 기억이 없습니다.
+        </Text>
+      </View>
+    );
+  }
+
+  const activeMemory = memories[activeIndex] || memories[0];
+
   return (
     <View
       className="flex-1 w-full"
@@ -220,19 +223,26 @@ export default function MemoriesViewer({
           content={activeMemory.content}
           photo_url={activeMemory.photo_url}
           created_at={activeMemory.created_at}
-          hideActions={false}
-          onHeartPress={() => {}}
-          onPlanetPress={() => {}}
-          onSendPress={() => {}}
+          isLiked={activeMemory.isFavorite}
+          // ✅ 핸들러 연결
+          onHeartPress={() => onHeartPress?.(activeMemory)}
+          onPlanetPress={() => onPlanetPress?.(activeMemory)}
+          onSendPress={() => onSendPress?.(activeMemory)}
+          onDeletePress={() => onDeletePress?.(activeMemory)}
           className="w-full max-w-[350px]"
         />
       </View>
 
-      {/* 2) 중단: 화살표 인디케이터 (메모와 구슬 사이) */}
-      <View className="items-center justify-center pt-2">
-        <View className="items-center opacity-60">
+      {/* 2) 중단: 화살표 */}
+      <View className="items-center justify-center pt-2 h-8">
+        <Animated.View
+          style={{
+            transform: [{ translateY: arrowAnim }],
+            opacity: 0.6,
+          }}
+        >
           <Ionicons name="chevron-up" size={24} color="#9CA3AF" />
-        </View>
+        </Animated.View>
       </View>
 
       {/* 3) 하단: 구슬 리스트 */}
@@ -251,6 +261,11 @@ export default function MemoriesViewer({
             onScroll={handleScroll}
             scrollEventThrottle={16}
             contentContainerStyle={{ alignItems: "center" }}
+            getItemLayout={(data, index) => ({
+              length: ITEM_SIZE,
+              offset: ITEM_SIZE * index,
+              index,
+            })}
           />
         )}
       </View>

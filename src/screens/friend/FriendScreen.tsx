@@ -95,7 +95,6 @@ function BeadStorage({
   );
 }
 
-
 export default function FriendScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
@@ -249,7 +248,6 @@ export default function FriendScreen() {
                     created_at={selected.created_at}
                     photo_url={selected.photo_url}
                     //className="rounded-[18px] overflow-hidden"
-                    hideActions
                   />
                 )}
 

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { View, ActivityIndicator } from "react-native"; // 로딩 화면용
+import { View, Text, ActivityIndicator } from "react-native"; // 로딩 화면용
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -11,16 +11,18 @@ import { RootStackParamList } from "./src/navigation/types";
 import MainTabScreen from "./src/screens/MainTabScreen";
 import LoginScreen from "./src/screens/LoginScreen";
 import UploadNavigator from "./src/screens/upload";
-import AddPlanetScreen from "./src/screens/home/AddPlanetScreen";
 import AlarmScreen from "./src/screens/home/AlarmScreen";
 import PlanetDetailScreen from "./src/screens/home/PlanetDetailScreen";
+import MemoPopupScreen from "./src/screens/memory/MemoPopupScreen";
 import SettingScreen from "./src/screens/mypage/SettingScreen";
 import ChangeProfileScreen from "./src/screens/mypage/ChangeProfile";
 import FriendManageScreen from "./src/screens/friend/FriendManageScreen";
 import FriendAddScreen from "./src/screens/friend/FriendAddScreen";
 import FriendDetailScreen from "./src/screens/friend/FreindDetailScreen";
-import DailyMemoryScreen from "./src/screens/calendar/DailyMemoryScreen";
+import DailyMemoryScreen from "./src/screens/memory/DailyMemoryScreen";
 import Register from "./src/screens/Register";
+import Toast from "react-native-toast-message";
+import { AlertProvider } from "@/src/context/AlertContext";
 // import DiaryModalScreen from "./src/screens/DiaryModalScreen";
 
 import "@/global.css";
@@ -32,6 +34,25 @@ import HomeScreen from "./src/screens/home/HomeScreen";
 cssInterop(LinearGradient, { className: "style" });
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+
+const toastConfig = {
+  customAlert: ({ text1 }: any) => (
+    <View
+      // w-11/12 (약 92%), py-3.5 (14px), rounded-full (999px)
+      className="w-11/12 py-3.5 bg-[#A29AE8] rounded-full flex-row items-center justify-center shadow-lg"
+      style={{ elevation: 10 }} // 안드로이드 최상단 노출을 위해 elevation은 style 유지 권장
+    >
+      {/* 아이콘 원: w-5 (20px), h-5 (20px) */}
+      <View className="w-5 h-5 bg-white rounded-full items-center justify-center mr-2">
+        {/* 텍스트: text-xs (12px) */}
+        <Text className="text-[#A29AE8] text-xs font-bold">!</Text>
+      </View>
+
+      {/* 메시지: text-base (16px - 15px와 가장 유사한 표준값) */}
+      <Text className="text-base font-bold text-white">{text1}</Text>
+    </View>
+  ),
+};
 
 function RootStack() {
   const { userInfo, isLoading } = useAuth(); // 로그인 상태 감시
@@ -64,20 +85,30 @@ function RootStack() {
             />
 
             {/* 홈스크린 알림 / 행성 내용 / 행성추가 모달 */}
-            <Stack.Screen name="Alarm" component={AlarmScreen} />
-            <Stack.Screen name="PlanetDetail" component={PlanetDetailScreen} />
             <Stack.Screen
-              name="PlanetAddModal"
-              component={AddPlanetScreen}
+              name="Alarm"
+              component={AlarmScreen}
               options={{
-                headerShown: false,
-                presentation: "transparentModal",
-                contentStyle: { backgroundColor: "transparent" },
+                animation: "slide_from_left", // 왼쪽에서 오른쪽으로 슬라이드
               }}
             />
+            <Stack.Screen name="PlanetDetail" component={PlanetDetailScreen} />
 
             {/* 캘린더 기억 목록 페이지 */}
-            <Stack.Screen name="DailyMemory" component={DailyMemoryScreen} />
+            <Stack.Screen
+              name="DailyMemory"
+              component={DailyMemoryScreen}
+              // options={}
+            />
+            <Stack.Screen
+              name="MemoPopup"
+              component={MemoPopupScreen}
+              options={{
+                presentation: "transparentModal", // 투명 배경 모달 모드
+                headerShown: false,
+                animation: "fade", // 부드럽게 나타나기
+              }}
+            />
 
             {/* 설정 화면 필요 모달*/}
             <Stack.Screen
@@ -122,9 +153,12 @@ export default function App() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <AuthProvider>
         <ProfileProvider>
-          <NavigationContainer>
-            <RootStack />
-          </NavigationContainer>
+          <AlertProvider>
+            <NavigationContainer>
+              <RootStack />
+              <Toast config={toastConfig} />
+            </NavigationContainer>
+          </AlertProvider>
         </ProfileProvider>
       </AuthProvider>
     </GestureHandlerRootView>

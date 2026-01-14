@@ -1,6 +1,14 @@
-import React, { useEffect, useState, useRef } from "react";
-import { View, Text, ActivityIndicator, Animated, Easing } from "react-native";
-import Svg, { G, Path, Circle } from "react-native-svg";
+import React, { useEffect, useState, useRef, useCallback } from "react";
+import { useFocusEffect } from "@react-navigation/native";
+import {
+  View,
+  Text,
+  ActivityIndicator,
+  Animated,
+  Easing,
+  StyleSheet,
+} from "react-native";
+import Svg, { G, Path } from "react-native-svg";
 import * as SecureStore from "expo-secure-store";
 
 type BackendEmotion = {
@@ -14,17 +22,17 @@ type ChartData = {
   color: string;
 };
 
-const EMOTION_CONFIG: Record<string, { color: string; emoji: string }> = {
-  기쁨: { color: "#FFF6A5", emoji: "😊" },
-  슬픔: { color: "#CFE0FF", emoji: "😢" },
-  웃김: { color: "#FFD1A5", emoji: "😂" },
-  화남: { color: "#FBD0D0", emoji: "😡" },
-  불안: { color: "#F1D8FF", emoji: "😰" },
-  설렘: { color: "#D7F7FF", emoji: "😍" },
-  놀람: { color: "#DFF5C8", emoji: "😲" },
+const EMOTION_CONFIG: Record<string, { color: string }> = {
+  기쁨: { color: "#FFFBB1" },
+  슬픔: { color: "#D4E7FF" },
+  웃김: { color: "#E7FBD7" },
+  화남: { color: "#FFC3C3" },
+  불안: { color: "#FEE8C9" },
+  설렘: { color: "#FFDAF9" },
+  놀람: { color: "#D7FAFF" },
 };
 
-const SIZE = 220;
+const SIZE = 260;
 const RADIUS = SIZE / 2;
 const CENTER = SIZE / 2;
 
@@ -54,51 +62,102 @@ export default function EmotionPieChart() {
   const [loading, setLoading] = useState(true);
   const currentMonth = new Date().getMonth() + 1;
 
-  useEffect(() => {
-    const fetchEmotions = async () => {
-      try {
-        setLoading(true);
+  const moveAnim = useRef(new Animated.Value(0)).current;
+  const scaleAnim = useRef(new Animated.Value(1)).current;
 
-        const token = await SecureStore.getItemAsync("accessToken");
+  const fetchEmotions = async () => {
+    try {
+      const token = await SecureStore.getItemAsync("accessToken");
 
-        if (!token) {
-          console.error("토큰을 찾을 수 없습니다. 로그인이 필요합니다.");
-          setLoading(false);
-          return;
-        }
-
-        const response = await fetch(
-          "http://43.201.98.107:8000/memory/emotionStatics",
-          {
-            method: "GET",
-            headers: {
-              Accept: "application/json",
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
-
-        const json = await response.json();
-        const rawData = Array.isArray(json) ? json : json.data || [];
-
-        const formattedData = rawData
-          .map((item: BackendEmotion) => ({
-            label: item.label,
-            value: item.count,
-            color: EMOTION_CONFIG[item.label]?.color || "#EEEEEE",
-          }))
-          .filter((item: ChartData) => item.value > 0);
-
-        setEmotions(formattedData);
-      } catch (error) {
-        console.error("차트 데이터 로딩 에러:", error);
-      } finally {
+      if (!token) {
         setLoading(false);
+        return;
       }
-    };
 
-    fetchEmotions();
+      const response = await fetch(
+        "http://43.201.98.107:8000/memory/emotionStatics",
+        {
+          method: "GET",
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      const json = await response.json();
+      const rawData = Array.isArray(json) ? json : json.data || [];
+
+      const formattedData = rawData
+        .map((item: BackendEmotion) => ({
+          label: item.label,
+          value: item.count,
+          color: EMOTION_CONFIG[item.label]?.color || "#EEEEEE",
+        }))
+        .filter((item: ChartData) => item.value > 0);
+
+      setEmotions(formattedData);
+    } catch (error) {
+      console.error("차트 데이터 로딩 에러:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // --- 화면 포커스 시마다 데이터 갱신 ---
+  useFocusEffect(
+    useCallback(() => {
+      fetchEmotions();
+    }, [])
+  );
+
+  // --- 애니메이션 설정 (컴포넌트 마운트 시 한 번만 실행) ---
+  useEffect(() => {
+    // 그래프 뒷부분 블러 모션
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(moveAnim, {
+          toValue: 1,
+          duration: 3000,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+        Animated.timing(moveAnim, {
+          toValue: 0,
+          duration: 3000,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+      ])
+    ).start();
+
+    // 그래프 스케일 모션
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(scaleAnim, {
+          toValue: 1.03,
+          duration: 1500,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(scaleAnim, {
+          toValue: 1,
+          duration: 1500,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ])
+    ).start();
   }, []);
+
+  const translateY = moveAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-20, 20],
+  });
+  const translateX = moveAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-10, 10],
+  });
 
   if (loading) {
     return (
@@ -123,8 +182,10 @@ export default function EmotionPieChart() {
   const total = emotions.reduce((s, e) => s + e.value, 0);
   let currentAngle = 0;
 
+  const blurColor = dominantEmotion.color;
+
   return (
-    <View className="items-center justify-center mt-7">
+    <View className="items-center justify-center mt-4">
       <Text className="text-[20px] font-bold mb-3 text-[#4A5086]">
         {currentMonth}월의 감정
       </Text>
@@ -134,43 +195,47 @@ export default function EmotionPieChart() {
         이에요.
       </Text>
 
-      <View className="items-center justify-center mt-5">
-        <Svg width={SIZE} height={SIZE}>
-          <G>
-            {emotions.map((emotion, index) => {
-              const angle = (emotion.value / total) * 360;
-              const path = describeArc(currentAngle, currentAngle + angle);
-              currentAngle += angle;
-              return <Path key={index} d={path} fill={emotion.color} />;
-            })}
-            <Circle cx={CENTER} cy={CENTER} r={38} fill="white" />
-          </G>
-        </Svg>
-
-        <View
-          className="absolute items-center justify-center"
-          style={{
-            width: 100,
-            height: 100,
-            overflow: "visible",
-          }}
-        >
-          <Text
-            className="text-6xl"
-            style={{
-              includeFontPadding: false,
-              textAlign: "center",
-              textAlignVertical: "center",
-              lineHeight: 65,
-              height: 70,
-              marginTop: 4,
-              marginLeft: 2,
-            }}
-          >
-            {EMOTION_CONFIG[dominantEmotion.label]?.emoji || "😶"}
-          </Text>
-        </View>
+      <View
+        className="items-center justify-center mt-5"
+        style={{ width: SIZE, height: SIZE }}
+      >
+        <Animated.View
+          style={[
+            styles.blurBackground,
+            {
+              backgroundColor: blurColor,
+              shadowColor: blurColor,
+              transform: [{ translateX }, { translateY }],
+            },
+          ]}
+        />
+        <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
+          <Svg width={SIZE} height={SIZE}>
+            <G>
+              {emotions.map((emotion, index) => {
+                const angle = (emotion.value / total) * 360;
+                const path = describeArc(currentAngle, currentAngle + angle);
+                currentAngle += angle;
+                return <Path key={index} d={path} fill={emotion.color} />;
+              })}
+            </G>
+          </Svg>
+        </Animated.View>
       </View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  blurBackground: {
+    position: "absolute",
+    width: SIZE * 0.8,
+    height: SIZE * 0.8,
+    borderRadius: (SIZE * 0.8) / 2,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 1,
+    shadowRadius: 50,
+    elevation: 20, // 안드로이드용
+    zIndex: -1,
+  },
+});

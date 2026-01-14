@@ -36,27 +36,29 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const loadUser = async () => {
     try {
       const accessToken = await SecureStore.getItemAsync("accessToken");
-      
+
       // 리프레시 토큰이 진짜 있는지 확인하는 로그
       const refreshToken = await SecureStore.getItemAsync("refreshToken");
-      console.log(`[진단] 앱 시작 - AT 존재: ${!!accessToken}, RT 존재: ${!!refreshToken}`); 
+      console.log(
+        `[진단] 앱 시작 - AT 존재: ${!!accessToken}, RT 존재: ${!!refreshToken}`
+      );
 
       if (!accessToken) {
-        setIsLoading(false); 
+        setIsLoading(false);
         return;
       }
 
       console.log("[Auth] 자동 로그인 시도...");
       const res = await api.get("/auth/me");
 
-      setUserInfo(res.data); 
+      setUserInfo(res.data);
       setIsLoggedIn(true);
       console.log(`[Auth] 자동 로그인 성공: ${res.data.user_name}`);
     } catch (error: any) {
       console.log(`[Auth] 자동 로그인 실패 (만료/비활성): ${error.message}`);
       await logout();
     } finally {
-      setIsLoading(false); 
+      setIsLoading(false);
     }
   };
 
@@ -72,7 +74,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       ];
 
       if (refreshToken) {
-        storageTasks.push(SecureStore.setItemAsync("refreshToken", refreshToken));
+        storageTasks.push(
+          SecureStore.setItemAsync("refreshToken", refreshToken)
+        );
       }
 
       // 두 저장이 모두 끝날 때까지 확실히 기다림
@@ -82,7 +86,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       // 저장이 잘 됐는지 즉시 검증 (Double Check)
       const savedRT = await SecureStore.getItemAsync("refreshToken");
       if (refreshToken && !savedRT) {
-        console.error("🚨 [치명적 오류] 리프레시 토큰 저장 실패! (재시도 필요)");
+        console.error(
+          "🚨 [치명적 오류] 리프레시 토큰 저장 실패! (재시도 필요)"
+        );
         // 필요하다면 여기서 다시 저장을 시도하거나 에러 처리
       }
 
@@ -120,7 +126,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       await SecureStore.deleteItemAsync("accessToken");
       await SecureStore.deleteItemAsync("refreshToken");
 
-      setUserInfo(null); 
+      setUserInfo(null);
       setIsLoggedIn(false);
 
       console.log("[Auth] 로그아웃 프로세스 완료");

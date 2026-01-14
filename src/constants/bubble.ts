@@ -11,7 +11,7 @@ export const BUBBLE_IMAGES: { [key: number]: any } = {
   6: require("@/src/assets/bubble/놀람.png"),
   7: require("@/src/assets/bubble/슬픔기쁨.png"),
   8: require("@/src/assets/bubble/기쁨웃김.png"),
-  9: require("@/src/assets/bubble/기쁨웃김.png"), //뭐지 이새끼 인식을 못해서 원래 기쁨화남인데 다른 걸로 바꾸겠음
+  9: require("@/src/assets/bubble/기쁨화남.png"),
   10: require("@/src/assets/bubble/불안기쁨.png"),
   11: require("@/src/assets/bubble/기쁨설렘.png"),
   12: require("@/src/assets/bubble/놀람기쁨.png"),
@@ -22,10 +22,10 @@ export const BUBBLE_IMAGES: { [key: number]: any } = {
   17: require("@/src/assets/bubble/슬픔놀람.png"),
   18: require("@/src/assets/bubble/화남웃김.png"),
   19: require("@/src/assets/bubble/불안웃김.png"),
-  20: require("@/src/assets/bubble/웃김설렘.png"), //없는데 일단 임시로 함
+  20: require("@/src/assets/bubble/웃김설렘.png"),
   21: require("@/src/assets/bubble/놀람웃김.png"),
   22: require("@/src/assets/bubble/불안화남.png"),
-  23: require("@/src/assets/bubble/화남설렘.png"), //없는데 일단 임시로 함 
+  23: require("@/src/assets/bubble/화남설렘.png"),
   24: require("@/src/assets/bubble/놀람화남.png"),
   25: require("@/src/assets/bubble/불안설렘.png"),
   26: require("@/src/assets/bubble/불안놀람.png"),

@@ -160,7 +160,11 @@ export default function FriendDetailScreen() {
         onLeftPress={() => navigation.goBack()}
         title={<LogoIcon size={75} />}
         right={
-          <DeleteFriend size={27} color="#4A5086" />
+          <Image
+            source={require("@/src/assets/img/delete_friend.png")}
+            style={{ width: 27, height: 27 }}
+            resizeMode="contain"
+          />
         }
         onRightPress={onPressTrash}
       />
@@ -398,7 +402,6 @@ export default function FriendDetailScreen() {
                 created_at={selected.created_at}
                 photo_url={selected.photo_url}
                 className="rounded-[18px] overflow-hidden"
-                hideActions
               />
             )}
           </Pressable>

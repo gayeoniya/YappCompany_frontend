@@ -21,6 +21,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { UploadNavigationProp } from "./uploadTypes";
 import { useNavigation } from "@react-navigation/native";
 import clsx from "clsx";
+import AlarmModal from "@/src/components/ui/AlarmModal";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Upload">;
 
@@ -33,20 +34,12 @@ export default function UploadScreen() {
   const [isFocused, setIsFocused] = useState(false);
   const inputRef = useRef<TextInput>(null);
 
+  // 모달 상태 관리
+  const [isModalVisible, setIsModalVisible] = useState(false);
+
   const handleGoBack = () => {
     if (text.trim().length > 0 || image) {
-      Alert.alert(
-        "기록을 중단하고 나갈까요?",
-        "작성된 내용은 저장되지 않습니다.",
-        [
-          { text: "취소", style: "cancel" },
-          {
-            text: "그만하기",
-            style: "destructive",
-            onPress: () => navigation.goBack(),
-          },
-        ]
-      );
+      setIsModalVisible(true);
     } else {
       navigation.goBack();
     }
@@ -227,6 +220,18 @@ export default function UploadScreen() {
           </View>
         </Pressable>
       </KeyboardAvoidingView>
+      <AlarmModal
+        isVisible={isModalVisible}
+        onClose={() => setIsModalVisible(false)}
+        onConfirm={() => {
+          setIsModalVisible(false);
+          navigation.goBack();
+        }}
+        title={`기록을 중단하고나갈까요?`}
+        description="작성된 내용은 저장되지 않습니다."
+        confirmText="그만하기"
+        cancelText="취소"
+      />
     </SafeAreaView>
   );
 }
