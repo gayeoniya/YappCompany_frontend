@@ -47,7 +47,7 @@ const formatDateTime = (dateString: string) => {
   const ampm = hour >= 12 ? "PM" : "AM";
 
   hour = hour % 12;
-  hour = hour ? hour : 12; 
+  hour = hour ? hour : 12;
   const strHour = String(hour).padStart(2, "0");
   return `${year}/${month}/${day} ${strHour}:${minute} ${ampm}`;
 };
@@ -67,10 +67,13 @@ export default function AlarmScreen() {
   const [clickedId, setClickedId] = useState<number | null>(null);
 
   const [memoryModalVisible, setMemoryModalVisible] = useState(false);
-  const [selectedMemory, setSelectedMemory] = useState<SelectedMemoryData | null>(null);
+  const [selectedMemory, setSelectedMemory] =
+    useState<SelectedMemoryData | null>(null);
 
   const [requestModalVisible, setRequestModalVisible] = useState(false);
-  const [selectedRequest, setSelectedRequest] = useState<AlarmItem | null>(null);
+  const [selectedRequest, setSelectedRequest] = useState<AlarmItem | null>(
+    null
+  );
 
   /* 1. 알림 목록 조회 */
   const fetchNotifications = useCallback(async () => {
@@ -266,13 +269,15 @@ export default function AlarmScreen() {
         try {
           // 1. 친구가 보낸 전체 구슬 목록 가져오기
           const res = await api.get("/friend/friend_shared", {
-            params: { friend_id: item.sender_ID }
+            params: { friend_id: item.sender_ID },
           });
 
           const list = Array.isArray(res.data) ? res.data : [];
 
           // 2. 목록 중에서 내 알림 ID와 같은 구슬 찾기
-          const memoryData = list.find((m: any) => m.id === item.sharedmemory_id);
+          const memoryData = list.find(
+            (m: any) => m.id === item.sharedmemory_id
+          );
 
           if (memoryData) {
             setSelectedMemory({
@@ -284,7 +289,10 @@ export default function AlarmScreen() {
             });
             setMemoryModalVisible(true);
           } else {
-            Alert.alert("알림", "해당 기억 구슬을 찾을 수 없어요. (삭제되었을 수 있습니다)");
+            Alert.alert(
+              "알림",
+              "해당 기억 구슬을 찾을 수 없어요. (삭제되었을 수 있습니다)"
+            );
           }
         } catch (err) {
           console.error("기억 구슬 로딩 실패:", err);
@@ -297,20 +305,25 @@ export default function AlarmScreen() {
       }
 
       // [CASE 2] 친구 요청 알림 (기존 로직 유지)
-      else if (item.notification_type === "friend_request" && item.friend_request_id) {
+      else if (
+        item.notification_type === "friend_request" &&
+        item.friend_request_id
+      ) {
         try {
           const res = await api.get("/friend/requests_list");
           const pendingList = Array.isArray(res.data) ? res.data : [];
-          const isValid = pendingList.some((req: any) => req.id === item.friend_request_id);
+          const isValid = pendingList.some(
+            (req: any) => req.id === item.friend_request_id
+          );
 
           if (isValid) {
             setSelectedRequest(item);
             setRequestModalVisible(true);
           } else {
             Toast.show({
-              type: 'customAlert',
-              text1: '이미 처리된 요청이에요.',
-              position: 'top',
+              type: "customAlert",
+              text1: "이미 처리된 요청이에요.",
+              position: "top",
               topOffset: 60,
             });
             fetchNotifications();
@@ -318,9 +331,9 @@ export default function AlarmScreen() {
         } catch (checkErr) {
           console.error("요청 확인 실패:", checkErr);
           Toast.show({
-            type: 'error',
-            text1: '요청 상태를 확인할 수 없어요.',
-            position: 'bottom',
+            type: "error",
+            text1: "요청 상태를 확인할 수 없어요.",
+            position: "bottom",
           });
         }
       }
@@ -329,7 +342,6 @@ export default function AlarmScreen() {
       else {
         console.log("처리할 수 없는 알림: ", item);
       }
-
     } catch (error) {
       console.error("알림 처리 중 오류:", error);
     } finally {
@@ -347,23 +359,26 @@ export default function AlarmScreen() {
         <TouchableOpacity
           activeOpacity={0.9}
           onPress={() => handleAlarmClick(item)}
-          className={`flex-row items-center px-6 py-[18px] border-b border-[#F5F5F5] ${isClicked ? "bg-[#E8EAF6]" : "bg-white"
-            }`}
-
+          className={`flex-row items-center px-6 py-[18px] border-b border-[#F5F5F5] ${
+            isClicked ? "bg-[#E8EAF6]" : "bg-white"
+          }`}
         >
           <View className="w-12 h-12 rounded-full bg-[#EAEAEA] items-center justify-center overflow-hidden">
             <Image
-              source={item.profileUrl
-                ? { uri: item.profileUrl }
-                : require("@/src/assets/img/noneprofile.png")}
+              source={
+                item.profileUrl
+                  ? { uri: item.profileUrl }
+                  : require("@/src/assets/img/noneprofile.png")
+              }
               className="w-full h-full"
               resizeMode="contain"
             />
           </View>
           <View className="ml-4 flex-1 mr-4">
             <Text
-              className={`text-[15px] text-[#333333] leading-5 ${!item.is_read ? "font-bold" : "font-normal"
-                }`}
+              className={`text-[15px] text-[#333333] leading-5 ${
+                !item.is_read ? "font-bold" : "font-normal"
+              }`}
             >
               <Text className="text-[#A29AE8]">{item.name} </Text>
               {item.message}
@@ -388,7 +403,11 @@ export default function AlarmScreen() {
 
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-white">
-      <Modal visible={memoryModalVisible} transparent onRequestClose={closeMemoryModal}>
+      <Modal
+        visible={memoryModalVisible}
+        transparent
+        onRequestClose={closeMemoryModal}
+      >
         <Pressable
           onPress={closeMemoryModal}
           style={{
@@ -401,7 +420,7 @@ export default function AlarmScreen() {
         >
           {/* 바깥 클릭 방지용 내부 Pressable */}
           <Pressable
-            onPress={() => { }}
+            onPress={() => {}}
             style={{
               width: "100%",
               maxWidth: 360,
@@ -420,7 +439,6 @@ export default function AlarmScreen() {
                   content={selectedMemory.content}
                   created_at={selectedMemory.created_at}
                   photo_url={selectedMemory.photo_url}
-                  hideActions={true}
                 />
               )}
 

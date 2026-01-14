@@ -48,6 +48,7 @@ const toMemoData = (m: any): MemoData => ({
 });
 
 // ✅ [Sub Component] 개별 구슬 슬롯
+// ✅ [Sub Component] 개별 구슬 슬롯 (수정됨)
 const BubbleSlot = React.memo(
   ({
     bubble,
@@ -57,34 +58,33 @@ const BubbleSlot = React.memo(
     onPress: (item: MemoData) => void;
   }) => {
     return (
-      <View className="flex-1 aspect-square items-center justify-center">
+      // 1. aspect-square 제거: 부모 높이(81px)에 종속되지 않고 너비만 1/5로 나눔
+      <View className="flex-1 items-center justify-center h-full">
         {bubble ? (
           <Pressable
             onPress={() => onPress(bubble)}
-            // LongPress도 그냥 팝업 열기로 통일 (UI 일관성)
             onLongPress={() => onPress(bubble)}
             delayLongPress={500}
+            // 2. 구슬 크기를 고정값(w-14 h-14 등)으로 명시하여 안전하게 렌더링
+            // 부모 Row 높이가 81px이므로, 약 56~60px 정도가 적당합니다.
+            // w-14 (56px) 또는 w-16 (64px) 추천
+            className="w-16 h-16 items-center justify-center"
             style={({ pressed }) => [
               {
                 opacity: pressed ? 0.9 : 1,
                 transform: [{ scale: pressed ? 0.92 : 1 }],
               },
-              {
-                width: "100%",
-                height: "100%",
-                alignItems: "center",
-                justifyContent: "center",
-              },
             ]}
           >
             <Image
               source={getBubbleImage(bubble.emotion)}
-              className="w-[85%] h-[85%]"
+              className="w-full h-full"
               resizeMode="contain"
             />
           </Pressable>
         ) : (
-          <View className="w-[70%] h-[70%]" />
+          // 빈 슬롯도 동일한 크기로 자리 잡기
+          <View className="w-16 h-16" />
         )}
       </View>
     );
@@ -119,50 +119,67 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
     try {
       setIsLoading(true);
 
-      // 1. 핵심 기억만 조회
+      // 1. 핵심 기억(Core) 조회 모드
       if (isCore) {
-        const res = await api.get("/memory/getCoreMemory");
-        const list = Array.isArray(res.data) ? res.data : res.data?.data ?? [];
-        setBubbles(list.map(toMemoData));
+        try {
+          const res = await api.get("/memory/getCoreMemory");
+          const list = Array.isArray(res.data)
+            ? res.data
+            : res.data?.data ?? [];
+          setBubbles(list.map(toMemoData));
+        } catch (e) {
+          // 핵심 기억이 아직 하나도 없으면 404가 뜰 수 있음 -> 빈 배열 처리
+          setBubbles([]);
+        }
         return;
       }
 
-      // 2. 일반 행성: 행성 정보 + 핵심 기억(즐겨찾기 여부 확인용) 조회
-      // Promise.all 실패 방지를 위해 분리 호출 권장하지만, 일단 기존 로직 유지하되 안전하게 파싱
-      const [planetRes, coreRes] = await Promise.all([
-        api.get(`/planet/getEachPlanet/${planetId}`),
-        api.get("/memory/getCoreMemory"), // 실패 시 catch로 가서 행성 데이터도 못 볼 수 있음 (추후 개선 포인트)
-      ]);
+      // 2. 일반 행성 상세 조회 모드
+      // (A) 행성 데이터 로드 (필수)
+      let planetData = null;
+      try {
+        const planetRes = await api.get(`/planet/getEachPlanet/${planetId}`);
+        planetData = planetRes.data?.data ?? planetRes.data;
 
-      // 행성 데이터 안전 추출
-      const planetData = planetRes.data?.data ?? planetRes.data;
-      if (planetData) {
-        if (planetData.name) setCurrentPlanetName(planetData.name);
-        if (planetData.image) setCurrentTypeId(planetData.image);
+        if (planetData) {
+          if (planetData.name) setCurrentPlanetName(planetData.name);
+          if (planetData.image) setCurrentTypeId(planetData.image);
+        }
+      } catch (e) {
+        // 행성 정보 자체를 못 가져오면 화면을 그릴 수 없으므로 알림 표시
+        Alert.alert("오류", "행성 정보를 불러오지 못했습니다.");
+        return;
       }
 
-      // 핵심 기억 ID 집합 생성
-      const coreList = Array.isArray(coreRes.data)
-        ? coreRes.data
-        : coreRes.data?.data ?? [];
-      const coreIdSet = new Set(coreList.map((m: any) => String(m.id)));
+      // (B) 즐겨찾기(핵심 기억) 여부 확인용 데이터 로드 (선택)
+      // 실패하더라도 목록은 보여줘야 하므로 별도 try-catch 처리
+      let coreIdSet = new Set<string>();
+      try {
+        const coreRes = await api.get("/memory/getCoreMemory");
+        const coreList = Array.isArray(coreRes.data)
+          ? coreRes.data
+          : coreRes.data?.data ?? [];
+        coreIdSet = new Set(coreList.map((m: any) => String(m.id)));
+      } catch (e) {
+        // 핵심 기억 로드 실패 시, 하트 표시는 안 되지만 목록은 정상 출력
+      }
 
-      // 행성 내 기억 목록 매핑
-      const memories = planetData?.memories ?? [];
-      const mapped = (Array.isArray(memories) ? memories : []).map((m: any) => {
-        const d = toMemoData(m);
-        return { ...d, isFavorite: coreIdSet.has(String(d.id)) };
-      });
+      // (C) 데이터 병합 및 상태 업데이트
+      const rawMemories = planetData?.memories ?? [];
+      const mappedBubbles = (Array.isArray(rawMemories) ? rawMemories : []).map(
+        (m: any) => {
+          const d = toMemoData(m);
+          return { ...d, isFavorite: coreIdSet.has(String(d.id)) };
+        }
+      );
 
-      setBubbles(mapped);
+      setBubbles(mappedBubbles);
     } catch (error) {
-      console.error("행성 상세 데이터 로드 실패:", error);
-      // 에러가 나더라도 UI가 멈추지 않게 빈 배열 처리 등 필요
+      console.error("fetchDiaries Error:", error);
     } finally {
       setIsLoading(false);
     }
   }, [isCore, planetId]);
-
   useFocusEffect(
     useCallback(() => {
       fetchDiaries();
@@ -282,7 +299,10 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         onClose={() => setMemoPopupOpen(false)}
         data={selectedMemo}
         onUpdate={fetchDiaries} // 삭제/수정 시 목록 새로고침
-        hideDelete={isCore} // 핵심 기억 화면에선 삭제 버튼 숨김 (기존 정책 유지)
+        showTrash={!isCore}
+        showPlanet={isCore}
+        showHeart={true}
+        showSend={true}
       />
 
       {/* 행성 삭제 모달 */}

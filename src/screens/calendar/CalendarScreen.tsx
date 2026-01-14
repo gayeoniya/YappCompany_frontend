@@ -11,7 +11,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import CustomHeader from "@/src/components/ui/CustomHeader";
 import { LogoIcon } from "@/src/components/icons";
-import { DiaryData } from "@/src/components/ui/MemoPopup";
+import { MemoData } from "@/src/components/ui/MemoPopup";
 import DatePickerModal from "@/src/components/ui/DatePickerModal";
 
 import { getBubbleImage } from "@/src/constants/bubble";
@@ -155,7 +155,7 @@ export default function CalendarScreen() {
   const [headerDate, setHeaderDate] = useState(moment().format("YYYY-MM-DD"));
   const [calendarKey, setCalendarKey] = useState(0);
 
-  const [diaries, setDiaries] = useState<Record<string, DiaryData>>({});
+  const [diaries, setDiaries] = useState<Record<string, MemoData>>({});
   const [selectedDate, setSelectedDate] = useState<string>("");
   const [isPickerVisible, setPickerVisible] = useState(false);
 
@@ -176,7 +176,7 @@ export default function CalendarScreen() {
         ? data
         : data.memories || [];
 
-      const processedDiaries: Record<string, DiaryData> = {};
+      const processedDiaries: Record<string, MemoData> = {};
 
       fetchedMemories.forEach((memory) => {
         const rawDate = memory.created_at || memory.date;
