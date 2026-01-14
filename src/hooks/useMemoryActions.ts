@@ -1,9 +1,6 @@
-import { useState } from "react";
-// ❌ Alert 제거
-// import { Alert } from "react-native";
+import { useState, useCallback } from "react";
 import api from "@/src/api/api";
 import Toast from "react-native-toast-message";
-// ✅ [추가] 전역 알림 Hook
 import { useAlert } from "@/src/context/AlertContext";
 
 export type MemoryItem = {
@@ -13,50 +10,72 @@ export type MemoryItem = {
 };
 
 export const useMemoryActions = (refreshCallback?: () => void) => {
-  // ✅ 전역 알림 리모컨
   const { showAlert } = useAlert();
 
-  // --- [상태] ---
-  const [targetMemoryId, setTargetMemoryId] = useState<number | string | null>(
-    null
-  );
+  const [targetMemoryId, setTargetMemoryId] = useState<number | string | null>(null);
+  
   const [isShareSheetOpen, setIsShareSheetOpen] = useState(false);
-  const [isPlanetPickerOpen, setIsPlanetPickerOpen] = useState(false);
-
-  const [friends, setFriends] = useState<any[]>([]);
   const [isFriendsLoading, setIsFriendsLoading] = useState(false);
-  const [selectedFriendIds, setSelectedFriendIds] = useState<
-    Array<number | string>
-  >([]);
-  const [disabledFriendIds, setDisabledFriendIds] = useState<
-    Array<number | string>
-  >([]);
+  const [friends, setFriends] = useState<any[]>([]);
+  const [selectedFriendIds, setSelectedFriendIds] = useState<Array<number | string>>([]);
+  const [disabledFriendIds, setDisabledFriendIds] = useState<Array<number | string>>([]);
 
+  const [isPlanetPickerOpen, setIsPlanetPickerOpen] = useState(false);
   const [candidatePlanets, setCandidatePlanets] = useState<any[]>([]);
   const [selectedPlanetIds, setSelectedPlanetIds] = useState<number[]>([]);
   const [initialPlanetIds, setInitialPlanetIds] = useState<number[]>([]);
 
-  // ... (fetchFriends 등 기존 로직 유지) ...
+  // --- [내부 로직: 친구 관련 API 호출] ---
+
+  // 1. 전체 친구 목록 가져오기
+  const fetchFriends = useCallback(async () => {
+    try {
+      const res = await api.get("/friend/list");
+      const mapped = (Array.isArray(res.data) ? res.data : []).map((f: any) => ({
+        id: f.user_ID ?? f.id,
+        name: f.user_name ?? "친구",
+        avatarUri: f.profile_img,
+      }));
+      setFriends(mapped);
+    } catch (e) {
+      setFriends([]);
+    }
+  }, []);
+
+  // 2. 이미 이 기억을 받은 친구 목록 가져오기 (핵심 기능)
+  const fetchFriendsSended = useCallback(async (memoryId: number | string) => {
+    try {
+      const res = await api.get("/friend/friends_sended", {
+        params: { memory_id: String(memoryId) },
+      });
+      // 백엔드 응답 구조에 따라 res.data 또는 res.data.friends 등으로 수정 필요할 수 있음
+      const ids = res.data?.friends ?? res.data ?? [];
+      setDisabledFriendIds(Array.isArray(ids) ? ids : []);
+    } catch (e) {
+      setDisabledFriendIds([]);
+    }
+  }, []);
+
+  // --- [액션: 친구 공유] ---
 
   const openShare = async (memoryId: number | string) => {
     setTargetMemoryId(memoryId);
     setSelectedFriendIds([]);
-    setIsShareSheetOpen(true);
-
-    // 친구 목록 불러오기 로직 (기존 유지)
+    
     try {
       setIsFriendsLoading(true);
-      const listRes = await api.get("/friend/list");
-      const mapped = (Array.isArray(listRes.data) ? listRes.data : []).map(
-        (f: any) => ({
-          id: f.user_ID ?? f.id,
-          name: f.user_name ?? "친구",
-          avatarUri: f.profile_img,
-        })
-      );
-      setFriends(mapped);
+      // ✅ 외부 훅 호출 대신 내부 함수를 직접 실행
+      await Promise.all([
+        fetchFriends(),
+        fetchFriendsSended(memoryId)
+      ]);
+      setIsShareSheetOpen(true);
     } catch (e) {
-      setFriends([]);
+      showAlert({
+        title: "오류",
+        description: "친구 목록을 불러오지 못했습니다.",
+        hideCancel: true,
+      });
     } finally {
       setIsFriendsLoading(false);
     }
@@ -88,7 +107,6 @@ export const useMemoryActions = (refreshCallback?: () => void) => {
         visibilityTime: 2000,
       });
     } catch (e) {
-      // ✅ [변경] Alert -> showAlert
       showAlert({
         title: "오류",
         description: "전송에 실패했어요.",
@@ -97,15 +115,16 @@ export const useMemoryActions = (refreshCallback?: () => void) => {
     }
   };
 
+  // --- [액션: 행성 담기 / 삭제 / 좋아요] ---
+  // (기존과 동일하므로 생략 없이 유지하세요)
+  
   const openAddToPlanet = async (memoryId: number | string) => {
     setTargetMemoryId(memoryId);
     setSelectedPlanetIds([]);
     setCandidatePlanets([]);
     try {
       const planetRes = await api.get("/planet/getMyPlanets");
-      const pList =
-        planetRes.data?.planets ??
-        (Array.isArray(planetRes.data) ? planetRes.data : []);
+      const pList = planetRes.data?.planets ?? (Array.isArray(planetRes.data) ? planetRes.data : []);
       setCandidatePlanets(pList);
       setIsPlanetPickerOpen(true);
     } catch {
@@ -115,92 +134,42 @@ export const useMemoryActions = (refreshCallback?: () => void) => {
 
   const togglePlanetSelect = (id: number) => {
     if (initialPlanetIds.includes(id)) return;
-    setSelectedPlanetIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
+    setSelectedPlanetIds((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
   };
 
   const submitAddToPlanet = async () => {
     if (!targetMemoryId) return;
-    const newIds = selectedPlanetIds.filter(
-      (id) => !initialPlanetIds.includes(id)
-    );
-    if (newIds.length === 0) {
-      setIsPlanetPickerOpen(false);
-      return;
-    }
-
+    const newIds = selectedPlanetIds.filter((id) => !initialPlanetIds.includes(id));
+    if (newIds.length === 0) { setIsPlanetPickerOpen(false); return; }
     try {
-      await Promise.all(
-        newIds.map((pid) =>
-          api.post("/planet/addMemoryToPlanet", {
-            planet_id: pid,
-            memory_id: targetMemoryId,
-          })
-        )
-      );
+      await Promise.all(newIds.map((pid) => api.post("/planet/addMemoryToPlanet", { planet_id: pid, memory_id: targetMemoryId })));
       setIsPlanetPickerOpen(false);
       if (refreshCallback) refreshCallback();
-
-      Toast.show({
-        type: "customAlert",
-        text1: "기억을 행성에 담았어요!",
-        position: "bottom",
-        visibilityTime: 2000,
-      });
+      Toast.show({ type: "customAlert", text1: "기억을 행성에 담았어요!", position: "bottom" });
     } catch (e) {
-      // ✅ [변경] Alert -> showAlert
-      showAlert({
-        title: "오류",
-        description: "행성에 담기를 실패했어요.",
-        hideCancel: true,
-      });
+      showAlert({ title: "오류", description: "행성에 담기를 실패했어요.", hideCancel: true });
     }
   };
 
-  // ✅ [수정] 삭제 확인 모달 열기 (이제 전역 알림 사용)
   const openDelete = (memoryId: number | string) => {
     setTargetMemoryId(memoryId);
-
-    // 내부 상태 isDeleteAlertOpen 대신 바로 showAlert 호출
     showAlert({
       title: "기억 삭제",
       description: "정말로 이 기억을 삭제하시겠어요?",
       confirmText: "삭제",
-      closeOnConfirm: false, // 로딩/완료 처리를 위해 닫기 지연 가능
-      onConfirm: async () => {
-        await confirmDelete(memoryId); // ID 직접 전달
-      },
+      onConfirm: async () => { await confirmDelete(memoryId); },
     });
   };
 
-  // ✅ [수정] 실제 삭제 로직 (ID 옵셔널 처리로 안전성 강화)
   const confirmDelete = async (idOverride?: number | string) => {
     const idToDelete = idOverride || targetMemoryId;
     if (!idToDelete) return;
-
     try {
       await api.delete(`/memory/delete/${idToDelete}`);
-
-      // 만약 openDelete를 통해 열린 전역 알림이 있다면 여기서 닫거나 성공 메시지로 교체 가능
-      // (여기서는 Toast를 띄우므로 알림창은 닫아주는 게 자연스러움)
-      // showAlert로 열린 모달은 closeOnConfirm이 true라면 자동 닫힘.
-
       if (refreshCallback) refreshCallback();
-
-      Toast.show({
-        type: "customAlert",
-        text1: "기억이 삭제되었어요.",
-        position: "bottom",
-        visibilityTime: 2000,
-      });
+      Toast.show({ type: "customAlert", text1: "기억이 삭제되었어요.", position: "bottom" });
     } catch (e) {
-      // ✅ [변경] 실패 시 알림
-      showAlert({
-        title: "오류",
-        description: "삭제에 실패했어요.",
-        hideCancel: true,
-      });
+      showAlert({ title: "오류", description: "삭제에 실패했어요.", hideCancel: true });
     }
   };
 
@@ -208,16 +177,13 @@ export const useMemoryActions = (refreshCallback?: () => void) => {
     try {
       await api.patch(`/memory/setCoreMemory/${memoryId}`);
       if (refreshCallback) refreshCallback();
-    } catch (e) {
-      console.error(e);
-    }
+    } catch (e) { console.error(e); }
   };
 
   return {
     state: {
       isShareSheetOpen,
       isPlanetPickerOpen,
-      // isDeleteAlertOpen 삭제됨
       targetMemoryId,
       friends,
       isFriendsLoading,
@@ -230,7 +196,6 @@ export const useMemoryActions = (refreshCallback?: () => void) => {
     setters: {
       setIsShareSheetOpen,
       setIsPlanetPickerOpen,
-      // setIsDeleteAlertOpen 삭제됨
     },
     actions: {
       openShare,
