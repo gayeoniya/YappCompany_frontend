@@ -67,8 +67,8 @@ export default function HomeScreen() {
     const hangTimeEasing = Easing.bezier(0.37, 0, 0.63, 1);
     floatY.value = withRepeat(
       withSequence(
-        withTiming(-18, { duration: 2200, easing: hangTimeEasing }),
-        withTiming(18, { duration: 2200, easing: hangTimeEasing })
+        withTiming(-8, { duration: 2200, easing: hangTimeEasing }),
+        withTiming(8, { duration: 2200, easing: hangTimeEasing })
       ),
       -1,
       true
@@ -184,7 +184,7 @@ export default function HomeScreen() {
                         <Image
                           resizeMode="contain"
                           source={item.design.source}
-                          className="h-[92%] aspect-square"
+                          className="h-[102%] aspect-square"
                           style={{
                             transform: [{ scale: item.design.sizeScale || 1 }],
                           }}
@@ -261,11 +261,11 @@ export default function HomeScreen() {
                     key={String(item.id)}
                     onPress={() => handleBubblePress(item)}
                     activeOpacity={0.7}
-                    className="mr-3"
+                    className="mr-0"
                   >
                     <Image
                       source={getBubbleImage(item.emotion)}
-                      className="w-[55px] h-[55px]"
+                      className="w-[65px] h-[65px]"
                       resizeMode="contain"
                     />
                   </TouchableOpacity>
