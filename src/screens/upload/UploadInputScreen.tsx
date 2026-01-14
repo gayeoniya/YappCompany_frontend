@@ -222,12 +222,12 @@ export default function UploadScreen() {
       </KeyboardAvoidingView>
       <AlarmModal
         isVisible={isModalVisible}
-        onClose={() => setIsModalVisible(false)} 
+        onClose={() => setIsModalVisible(false)}
         onConfirm={() => {
           setIsModalVisible(false);
           navigation.goBack();
         }}
-        title={`기록을 중단하고나갈까요?`} 
+        title={`기록을 중단하고나갈까요?`}
         description="작성된 내용은 저장되지 않습니다."
         confirmText="그만하기"
         cancelText="취소"

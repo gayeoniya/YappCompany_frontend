@@ -17,12 +17,13 @@ import { EditIcon, LeftArrowIcon, TrashIcon } from "@/src/components/icons";
 import api from "@/src/api/api";
 import CustomHeader from "@/src/components/ui/CustomHeader";
 import EditPlanetModal from "@/src/components/ui/EditPlanetModal";
-import MemoPopup, { MemoData } from "@/src/components/ui/MemoPopup";
+
+// MemoPopup으로 데이터를 넘기기 위해 타입 import
+import { MemoData } from "@/src/screens/memory/MemoPopupScreen";
 
 import { getBubbleImage } from "@/src/constants/bubble";
 import { getPlanetDesign } from "@/src/constants/planet_blur";
 import { RootStackParamList } from "@/src/navigation/types";
-// ✅ [추가] 전역 알림 Hook
 import { useAlert } from "@/src/context/AlertContext";
 
 type Props = NativeStackScreenProps<RootStackParamList, "PlanetDetail">;
@@ -89,10 +90,9 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
     isCore: isCoreParam,
   } = route.params;
 
-  const isCore = !!isCoreParam;
+  const isCore = !!isCoreParam; // 핵심 기억 여부
 
-  // --- [Hook] ---
-  const { showAlert } = useAlert(); // ✅ 리모컨 가져오기
+  const { showAlert } = useAlert();
 
   // --- [State] ---
   const [currentPlanetName, setCurrentPlanetName] =
@@ -100,20 +100,14 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
   const [currentTypeId, setCurrentTypeId] = useState<number>(typeId);
   const [bubbles, setBubbles] = useState<MemoData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-
-  // Modals
-  const [memoPopupOpen, setMemoPopupOpen] = useState(false);
-  const [selectedMemo, setSelectedMemo] = useState<MemoData | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-
-  // ❌ 삭제: 알림 관련 로컬 State들 (isDeletePlanetModalOpen, resultModalVisible 등)
 
   // --- [Data Fetching] ---
   const fetchDiaries = useCallback(async () => {
     try {
       setIsLoading(true);
 
-      // 1. 핵심 기억(Core) 조회 모드
+      // 1. 핵심 기억(Core) 모드
       if (isCore) {
         try {
           const res = await api.get("/memory/getCoreMemory");
@@ -127,8 +121,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         return;
       }
 
-      // 2. 일반 행성 상세 조회 모드
-      // (A) 행성 데이터 로드
+      // 2. 일반 행성 모드
       let planetData = null;
       try {
         const planetRes = await api.get(`/planet/getEachPlanet/${planetId}`);
@@ -139,7 +132,6 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
           if (planetData.image) setCurrentTypeId(planetData.image);
         }
       } catch (e) {
-        // ✅ [변경] Alert -> showAlert
         showAlert({
           title: "오류",
           description: "행성 정보를 불러오지 못했습니다.",
@@ -148,7 +140,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         return;
       }
 
-      // (B) 즐겨찾기 여부 확인
+      // Core ID Set 확인 (즐겨찾기 여부 매핑)
       let coreIdSet = new Set<string>();
       try {
         const coreRes = await api.get("/memory/getCoreMemory");
@@ -158,7 +150,6 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         coreIdSet = new Set(coreList.map((m: any) => String(m.id)));
       } catch (e) {}
 
-      // (C) 데이터 병합
       const rawMemories = planetData?.memories ?? [];
       const mappedBubbles = (Array.isArray(rawMemories) ? rawMemories : []).map(
         (m: any) => {
@@ -182,21 +173,17 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
   );
 
   // --- [행성 삭제 로직] ---
-  // ✅ [변경] 전역 알림을 사용하여 삭제 확인 -> 결과 알림 흐름 제어
   const performDeletePlanet = async () => {
     try {
       await api.delete(`/planet/delete/${planetId}`);
-
-      // 성공 알림 (내용 교체)
       showAlert({
         title: "삭제 완료",
         description: "행성이 성공적으로 삭제되었습니다.",
         hideCancel: true,
-        closeOnConfirm: true, // 확인 누르면 모달 닫힘
-        onConfirm: () => navigation.popToTop(), // 화면 이동
+        closeOnConfirm: true,
+        onConfirm: () => navigation.popToTop(),
       });
     } catch (error) {
-      // 실패 알림
       showAlert({
         title: "오류 발생",
         description: "삭제 중 문제가 발생했습니다.",
@@ -208,8 +195,6 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
 
   const handleDeletePlanet = () => {
     if (isCore) return;
-
-    // 삭제 질문 모달 띄우기
     showAlert({
       title: (
         <Text>
@@ -219,7 +204,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
       ),
       description: "행성 속 기억들은 삭제되지 않아요.",
       confirmText: "삭제",
-      closeOnConfirm: false, // ✅ 중요: 로딩/성공 메시지로 이어지기 위해 바로 닫지 않음
+      closeOnConfirm: false,
       onConfirm: performDeletePlanet,
     });
   };
@@ -301,8 +286,20 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
                       key={index}
                       bubble={rowItems[index]}
                       onPress={(b) => {
-                        setSelectedMemo(b);
-                        setMemoPopupOpen(true);
+                        // 1. Core(핵심) 행성: 좋아요(O), 행성담기(O), 보내기(O), 삭제(X)
+                        // 2. 일반 행성: 좋아요(O), 행성담기(X), 보내기(O), 삭제(O)
+
+                        navigation.navigate("MemoPopup", {
+                          data: b,
+                          showHeart: true, // 항상 보임
+                          showSend: true, // 항상 보임
+
+                          // Core면 행성담기 보이고, 아니면 숨김
+                          showPlanet: isCore,
+
+                          // Core면 삭제 숨기고, 아니면 보임
+                          showTrash: !isCore,
+                        });
                       }}
                     />
                   ))}
@@ -313,19 +310,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         </ImageBackground>
       </View>
 
-      {/* MemoPopup */}
-      <MemoPopup
-        isVisible={memoPopupOpen}
-        onClose={() => setMemoPopupOpen(false)}
-        data={selectedMemo}
-        onUpdate={fetchDiaries}
-        showTrash={!isCore}
-        showPlanet={isCore}
-        showHeart={true}
-        showSend={true}
-      />
-
-      {/* 행성 수정 모달 (이건 개별 로직이 복잡해서 유지) */}
+      {/* 행성 수정 모달 */}
       <EditPlanetModal
         visible={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
@@ -337,8 +322,6 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
           setCurrentTypeId(newImageId);
         }}
       />
-
-      {/* ❌ 삭제: 하단에 있던 <AlarmModal> 컴포넌트들 제거됨 */}
     </SafeAreaView>
   );
 }

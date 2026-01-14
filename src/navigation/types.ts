@@ -1,4 +1,5 @@
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { MemoData } from "../screens/memory/MemoPopupScreen";
 
 export type RootStackParamList = {
   Login: undefined;
@@ -15,6 +16,15 @@ export type RootStackParamList = {
   };
   Upload: undefined;
   DailyMemory: { date: string; memoryId?: number | string };
+  MemoPopup: {
+    data: MemoData;
+    hideActions?: boolean;
+    hideDelete?: boolean;
+    showHeart?: boolean;
+    showPlanet?: boolean;
+    showSend?: boolean;
+    showTrash?: boolean;
+  };
   Alarm: undefined;
   PlanetDetail: {
     planetId: number;

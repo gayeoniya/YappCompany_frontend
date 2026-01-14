@@ -11,7 +11,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import CustomHeader from "@/src/components/ui/CustomHeader";
 import { LogoIcon } from "@/src/components/icons";
-import { MemoData } from "@/src/components/ui/MemoPopup";
+import { MemoData } from "@/src/screens/memory/MemoPopupScreen";
 import DatePickerModal from "@/src/components/ui/DatePickerModal";
 
 import { getBubbleImage } from "@/src/constants/bubble";

@@ -8,11 +8,14 @@ import {
   Text,
   TouchableOpacity,
   View,
+  RefreshControl,
 } from "react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import { NativeStackScreenProps } from "@react-navigation/native-stack";
+import {
+  NativeStackNavigationProp,
+  NativeStackScreenProps,
+} from "@react-navigation/native-stack";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { LinearGradient } from "expo-linear-gradient";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -24,9 +27,7 @@ import Animated, {
 
 import BubbleBox from "@/src/components/ui/BubbleBox";
 import CustomHeader from "@/src/components/ui/CustomHeader";
-// ✅ 변경: DiaryPopup -> MemoPopup (MemoData 타입도 여기서 가져옴)
-import MemoPopup, { MemoData } from "@/src/components/ui/MemoPopup";
-
+import AddPlanetModal from "@/src/components/ui/AddPlanetModal";
 import {
   BellIcon,
   LogoIcon,
@@ -36,31 +37,29 @@ import {
 } from "@/src/components/icons";
 
 import { getBubbleImage } from "@/src/constants/bubble";
-import { useHomeData, HomeMemory } from "@/src/hooks/useHomeData"; // ✅ 타입 import
+import { useHomeData, HomeMemory } from "@/src/hooks/useHomeData";
 import { RootStackParamList } from "@/src/navigation/types";
 
-import AddPlanetModal from "@/src/components/ui/AddPlanetModal";
+// ✅ MemoPopup 관련 import 모두 제거함!
 
 type Props = NativeStackScreenProps<RootStackParamList, "Main">;
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
-const EDGE_W = 30;
-const MID_ALPHA = 0.32;
-const R = 81 / 2;
-
 export default function HomeScreen() {
-  const navigation = useNavigation<Props["navigation"]>();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const planetListRef = useRef<FlatList<any>>(null);
 
-  // ✅ 1. 데이터 관리자
+  // 1. 데이터 관리자
   const { planets, bubbles, isLoading, refresh } = useHomeData();
 
   // --- [UI 상태] ---
   const [isAddPlanetOpen, setIsAddPlanetOpen] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
 
-  // ✅ 2. Reanimated: 둥둥 떠다니는 애니메이션
+  // 2. Reanimated: 둥둥 떠다니는 애니메이션
   const floatY = useSharedValue(0);
 
   useEffect(() => {
@@ -79,12 +78,19 @@ export default function HomeScreen() {
     transform: [{ translateY: floatY.value }],
   }));
 
-  // ✅ 3. 화면 포커스 시 데이터 갱신
+  // 3. 화면 포커스 시 데이터 갱신
   useFocusEffect(
     useCallback(() => {
       refresh();
     }, [refresh])
   );
+
+  // 당겨서 새로고침
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await refresh();
+    setRefreshing(false);
+  }, [refresh]);
 
   useEffect(() => {
     if (planets.length === 0) {
@@ -102,184 +108,194 @@ export default function HomeScreen() {
     planetListRef.current?.scrollToIndex({ index, animated: true });
   };
 
-  // [수정] 날짜와 함께 '선택한 기억의 ID'도 전달
-  const handleBubblePress = (memo: MemoData) => {
+  // ✅ 4. 구슬 클릭 핸들러 (타입을 HomeMemory로 수정)
+  const handleBubblePress = (memo: HomeMemory) => {
     const dateStr = new Date(memo.date).toISOString();
     const targetDate = dateStr.split("T")[0];
 
     navigation.navigate("DailyMemory", {
       date: targetDate,
-      memoryId: memo.id, // 추가됨!
+      memoryId: memo.id,
     });
   };
 
   return (
-    <SafeAreaView edges={["top", "bottom"]} className="flex-1 bg-white">
+    <SafeAreaView edges={["top"]} className="flex-1 bg-white">
       <CustomHeader
         left={
           <View className="ml-1">
-            <BellIcon />
+            <TouchableOpacity onPress={() => navigation.navigate("Alarm")}>
+              <BellIcon />
+            </TouchableOpacity>
           </View>
         }
-        onLeftPress={() => navigation.navigate("Alarm")}
         title={<LogoIcon size={75} />}
         right={<PlusPlanetIcon />}
         onRightPress={() => setIsAddPlanetOpen(true)}
       />
 
-      {/* --- 행성 캐러셀 영역 --- */}
-      <View className="flex-1 items-center justify-center">
-        {currentPlanet ? (
-          <>
-            <Text
-              allowFontScaling={false}
-              className="text-[24px] font-extrabold mb-6"
-            >
-              <Text className="text-[#A29AE8]">{currentPlanet.name}</Text>
-              <Text className="text-[#4A5086]"> 행성</Text>
-            </Text>
+      <ScrollView
+        contentContainerStyle={{ flexGrow: 1 }}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+        }
+      >
+        {/* --- 행성 캐러셀 영역 --- */}
+        <View className="h-[420px] items-center justify-center mt-4">
+          {currentPlanet ? (
+            <>
+              <Text
+                allowFontScaling={false}
+                className="text-[24px] font-extrabold mb-6"
+              >
+                <Text className="text-[#A29AE8]">{currentPlanet.name}</Text>
+                <Text className="text-[#4A5086]"> 행성</Text>
+              </Text>
 
-            <View className="w-full h-[55%] justify-center">
-              <FlatList
-                ref={planetListRef}
-                data={planets}
-                horizontal
-                pagingEnabled
-                showsHorizontalScrollIndicator={false}
-                keyExtractor={(item) => String(item.id)}
-                getItemLayout={(_, index) => ({
-                  length: SCREEN_WIDTH,
-                  offset: SCREEN_WIDTH * index,
-                  index,
-                })}
-                onMomentumScrollEnd={(e) => {
-                  const x = e.nativeEvent.contentOffset.x;
-                  const nextIndex = Math.round(x / SCREEN_WIDTH);
-                  setCurrentIndex(nextIndex);
-                }}
-                renderItem={({ item }) => (
-                  <View
-                    className="items-center justify-center"
-                    style={{ width: SCREEN_WIDTH, height: "100%" }}
-                  >
-                    <TouchableOpacity
-                      activeOpacity={0.9}
-                      onPress={() =>
-                        navigation.navigate("PlanetDetail", {
-                          planetId: item.id,
-                          typeId: item.typeId ?? 1,
-                          planetName: item.name,
-                          isCore: !!item.isCore,
-                          planetImage: item.design.source,
-                        })
-                      }
-                      style={{
-                        flex: 1,
-                        width: "100%",
-                        alignItems: "center",
-                        justifyContent: "center",
-                      }}
+              <View className="w-full h-[300px] justify-center">
+                <FlatList
+                  ref={planetListRef}
+                  data={planets}
+                  horizontal
+                  pagingEnabled
+                  showsHorizontalScrollIndicator={false}
+                  keyExtractor={(item) => String(item.id)}
+                  getItemLayout={(_, index) => ({
+                    length: SCREEN_WIDTH,
+                    offset: SCREEN_WIDTH * index,
+                    index,
+                  })}
+                  onMomentumScrollEnd={(e) => {
+                    const x = e.nativeEvent.contentOffset.x;
+                    const nextIndex = Math.round(x / SCREEN_WIDTH);
+                    setCurrentIndex(nextIndex);
+                  }}
+                  renderItem={({ item }) => (
+                    <View
+                      className="items-center justify-center"
+                      style={{ width: SCREEN_WIDTH, height: "100%" }}
                     >
-                      <Animated.View style={animatedStyle} className="mt-10">
-                        <Image
-                          resizeMode="contain"
-                          source={item.design.source}
-                          className="h-[102%] aspect-square"
-                          style={{
-                            transform: [{ scale: item.design.sizeScale || 1 }],
-                          }}
-                        />
-                      </Animated.View>
-                    </TouchableOpacity>
-                  </View>
-                )}
-              />
-
-              {/* 화살표 버튼들 */}
-              <TouchableOpacity
-                onPress={() => handleScrollTo(currentIndex - 1)}
-                disabled={currentIndex === 0}
-                className="absolute left-4 top-1/2 -mt-6 p-2"
-              >
-                <LeftArrowIcon
-                  size={32}
-                  color={currentIndex === 0 ? "#D1D1D1" : "#4A5086"}
+                      <TouchableOpacity
+                        activeOpacity={0.9}
+                        onPress={() =>
+                          navigation.navigate("PlanetDetail", {
+                            planetId: item.id,
+                            typeId: item.typeId ?? 1,
+                            planetName: item.name,
+                            isCore: !!item.isCore,
+                            planetImage: item.design.source,
+                          })
+                        }
+                        style={{
+                          flex: 1,
+                          width: "100%",
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}
+                      >
+                        <Animated.View style={animatedStyle} className="mt-2">
+                          <Image
+                            resizeMode="contain"
+                            source={item.design.source}
+                            className="h-[102%] aspect-square"
+                            style={{
+                              transform: [
+                                { scale: item.design.sizeScale || 1 },
+                              ],
+                            }}
+                          />
+                        </Animated.View>
+                      </TouchableOpacity>
+                    </View>
+                  )}
                 />
-              </TouchableOpacity>
 
-              <TouchableOpacity
-                onPress={() => handleScrollTo(currentIndex + 1)}
-                disabled={currentIndex === planets.length - 1}
-                className="absolute right-4 top-1/2 -mt-6 p-2"
-              >
-                <RightArrowIcon
-                  size={32}
-                  color={
-                    currentIndex === planets.length - 1
-                      ? "rgba(74, 80, 134, 0.1)"
-                      : "#4A5086"
-                  }
-                />
-              </TouchableOpacity>
-            </View>
-          </>
-        ) : (
-          <Text className="text-gray-400">등록된 행성이 없습니다.</Text>
-        )}
-      </View>
+                <TouchableOpacity
+                  onPress={() => handleScrollTo(currentIndex - 1)}
+                  disabled={currentIndex === 0}
+                  className="absolute left-4 top-1/2 -mt-6 p-2"
+                >
+                  <LeftArrowIcon
+                    size={32}
+                    color={currentIndex === 0 ? "#D1D1D1" : "#4A5086"}
+                  />
+                </TouchableOpacity>
 
-      {/* --- 하단 구슬 리스트 --- */}
-      <View className="w-full px-6 pb-10">
-        <Text
-          allowFontScaling={false}
-          className="font-bold text-lg mb-4 ml-6 text-gray-700"
-        >
-          오늘의 기억 구슬들
-        </Text>
-
-        {/* ✅ BubbleBox 컨테이너 수정 */}
-        <BubbleBox className="bg-[#E9E9FA] overflow-hidden min-h-[81px] py-0.5 relative rounded-2xl">
-          {isLoading ? (
-            <View className="flex-1 justify-center items-center py-4">
-              <ActivityIndicator color="#A29AE8" size="small" />
-            </View>
+                <TouchableOpacity
+                  onPress={() => handleScrollTo(currentIndex + 1)}
+                  disabled={currentIndex === planets.length - 1}
+                  className="absolute right-4 top-1/2 -mt-6 p-2"
+                >
+                  <RightArrowIcon
+                    size={32}
+                    color={
+                      currentIndex === planets.length - 1
+                        ? "rgba(74, 80, 134, 0.1)"
+                        : "#4A5086"
+                    }
+                  />
+                </TouchableOpacity>
+              </View>
+            </>
           ) : (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{
-                flexDirection: "row",
-                alignItems: "center",
-                paddingHorizontal: 15,
-                paddingVertical: 10,
-              }}
-            >
-              {bubbles.length > 0 ? (
-                // ✅ [타입 해결] diaries가 HomeMemory[] 이므로 item 타입 자동 추론됨
-                bubbles.map((item) => (
-                  <TouchableOpacity
-                    key={String(item.id)}
-                    onPress={() => handleBubblePress(item)}
-                    activeOpacity={0.7}
-                    className="mr-0"
-                  >
-                    <Image
-                      source={getBubbleImage(item.emotion)}
-                      className="w-[65px] h-[65px]"
-                      resizeMode="contain"
-                    />
-                  </TouchableOpacity>
-                ))
-              ) : (
-                <Text className="text-gray-400 ml-2 font-medium">
-                  오늘 수집한 기억 구슬이 없어요.
-                </Text>
-              )}
-            </ScrollView>
+            <View className="flex-1 justify-center items-center">
+              <Text className="text-gray-400">등록된 행성이 없습니다.</Text>
+            </View>
           )}
-        </BubbleBox>
-      </View>
+        </View>
 
+        {/* --- 하단 구슬 리스트 --- */}
+        <View className="w-full px-6 pb-10 mt-2">
+          <Text
+            allowFontScaling={false}
+            className="font-bold text-lg mb-4 ml-6 text-gray-700"
+          >
+            오늘의 기억 구슬들
+          </Text>
+
+          <BubbleBox className="bg-[#E9E9FA] overflow-hidden min-h-[81px] py-0.5 relative rounded-2xl">
+            {isLoading ? (
+              <View className="flex-1 justify-center items-center py-4">
+                <ActivityIndicator color="#A29AE8" size="small" />
+              </View>
+            ) : (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  paddingHorizontal: 15,
+                  paddingVertical: 10,
+                }}
+              >
+                {bubbles.length > 0 ? (
+                  bubbles.map((item) => (
+                    <TouchableOpacity
+                      key={String(item.id)}
+                      onPress={() => handleBubblePress(item)}
+                      activeOpacity={0.7}
+                      className="mr-0"
+                    >
+                      <Image
+                        source={getBubbleImage(item.emotion)}
+                        className="w-[65px] h-[65px]"
+                        resizeMode="contain"
+                      />
+                    </TouchableOpacity>
+                  ))
+                ) : (
+                  <Text className="text-gray-400 ml-2 font-medium">
+                    오늘 수집한 기억 구슬이 없어요.
+                  </Text>
+                )}
+              </ScrollView>
+            )}
+          </BubbleBox>
+        </View>
+      </ScrollView>
+
+      {/* 행성 추가 모달 */}
       <AddPlanetModal
         visible={isAddPlanetOpen}
         onClose={() => setIsAddPlanetOpen(false)}

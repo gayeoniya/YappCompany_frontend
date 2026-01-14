@@ -13,12 +13,13 @@ import LoginScreen from "./src/screens/LoginScreen";
 import UploadNavigator from "./src/screens/upload";
 import AlarmScreen from "./src/screens/home/AlarmScreen";
 import PlanetDetailScreen from "./src/screens/home/PlanetDetailScreen";
+import MemoPopupScreen from "./src/screens/memory/MemoPopupScreen";
 import SettingScreen from "./src/screens/mypage/SettingScreen";
 import ChangeProfileScreen from "./src/screens/mypage/ChangeProfile";
 import FriendManageScreen from "./src/screens/friend/FriendManageScreen";
 import FriendAddScreen from "./src/screens/friend/FriendAddScreen";
 import FriendDetailScreen from "./src/screens/friend/FreindDetailScreen";
-import DailyMemoryScreen from "./src/screens/calendar/DailyMemoryScreen";
+import DailyMemoryScreen from "./src/screens/memory/DailyMemoryScreen";
 import Register from "./src/screens/Register";
 import Toast from "react-native-toast-message";
 import { AlertProvider } from "@/src/context/AlertContext";
@@ -88,15 +89,27 @@ function RootStack() {
               name="Alarm"
               component={AlarmScreen}
               options={{
-                presentation: "card",
-                animation: "slide_from_left",
-                gestureEnabled: false,
+                animation: "slide_from_left", // 왼쪽에서 오른쪽으로 슬라이드
+                // 뒤로가기 제스쳐 방향 바꾸는게 안된대,,,,
               }}
             />
             <Stack.Screen name="PlanetDetail" component={PlanetDetailScreen} />
 
             {/* 캘린더 기억 목록 페이지 */}
-            <Stack.Screen name="DailyMemory" component={DailyMemoryScreen} />
+            <Stack.Screen
+              name="DailyMemory"
+              component={DailyMemoryScreen}
+              // options={}
+            />
+            <Stack.Screen
+              name="MemoPopup"
+              component={MemoPopupScreen}
+              options={{
+                presentation: "transparentModal", // 투명 배경 모달 모드
+                headerShown: false,
+                animation: "fade", // 부드럽게 나타나기
+              }}
+            />
 
             {/* 설정 화면 필요 모달*/}
             <Stack.Screen
