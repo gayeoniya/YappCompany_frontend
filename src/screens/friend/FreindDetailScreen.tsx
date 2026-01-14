@@ -12,7 +12,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import type { RootStackParamList } from "@/src/navigation/types";
 import { deleteFriend } from "@/src/api/friend";
-import { getFriendSharedMemories } from "@/src/api/friend";
+import { getOurMemory } from "@/src/api/friend";
+import SharedMemorySection from "@/src/screens/friend/SharedMemorySection"
 import MemoCard from "@/src/components/ui/MemoCard";
 import { getBubbleImage } from "@/src/constants/bubble";
 import CustomHeader from "@/src/components/ui/CustomHeader";
@@ -42,6 +43,7 @@ type SharedMemory = {
 
 type Bead = {
   id: number;
+  sender_ID: string,
   emotion: number;
   content: string;
   created_at: string;
@@ -82,11 +84,12 @@ export default function FriendDetailScreen() {
       if (!userId) return; // friend_id에 넣을 값 (지금 params의 userId가 친구의 user_ID임)
       try {
         setBeadLoading(true);
-        const list: SharedMemory[] = await getFriendSharedMemories(userId);
+        const list: SharedMemory[] = await getOurMemory(userId);
 
         setBeads(
           list.map((x) => ({
             id: x.id,
+            sender_ID: x.sender_ID,
             emotion: Number(x.emotion) || 0,
             content: x.content ?? "",
             created_at: x.created_at,
@@ -198,13 +201,25 @@ export default function FriendDetailScreen() {
             />
           </View>
 
-          <Text
-            style={{ marginLeft: 23, fontSize: 22, color: "#000000" }}
-            numberOfLines={1}
-            className="font-extrabold"
-          >
-            {friendName}
-          </Text>
+          <View style={{ marginLeft: 23 }}>
+            <Text
+              numberOfLines={1}
+              style={{ fontSize: 22, color: "#000000" }}
+              className="font-extrabold"
+            >
+              {friendName}
+            </Text>
+
+            <Text
+              numberOfLines={1}
+              style={{ fontSize: 15, color: "#6B7280", marginTop: 4 }}
+              className="font-semibold"
+              
+            >
+              @{userId}
+            </Text>
+          </View>
+
         </View>
 
         <View
@@ -264,79 +279,16 @@ export default function FriendDetailScreen() {
         </View>
       </View>
 
-      {/* Memories */}
-      <View style={{ paddingHorizontal: 29, paddingTop: 31 }}>
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            marginBottom: 13,
-          }}
-        >
-          <Text
-            numberOfLines={1}
-            style={{
-              fontSize: 20,
-              fontWeight: "800",
-              color: "#A29AE8",
-            }}
-          >
-            {friendName}
-          </Text>
-
-          <Text
-            numberOfLines={1}
-            style={{
-              fontSize: 20,
-              fontWeight: "800",
-              color: "#252831",
-            }}
-          >
-            님과 나의 추억
-          </Text>
-        </View>
-
-        {beads.length === 0 ? (
-          // 비어 있을 때
-          <View
-            style={{
-              backgroundColor: "#F3F4F6",
-              borderRadius: 15,
-              paddingVertical: 36,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Text
-              style={{
-                fontSize: 14,
-                fontWeight: "700",
-                color: "#9CA3AF",
-              }}
-            >
-              친구가 공유한 기억 구슬이 없어요
-            </Text>
-          </View>
-        ) : (
-          // 구슬 있을 때
-          <View
-            style={{
-              backgroundColor: "#E6E9F0",
-              borderRadius: 15,
-              padding: 16,
-              gap: 14,
-            }}
-          >
-            <MarbleSlots
-              beads={beads}
-              onPressBead={(b) => {
-                setSelected(b);
-                setOpen(true);
-              }}
-            />
-          </View>
-        )}
-      </View>
+      <SharedMemorySection
+        friendName={friendName}
+        friendId={userId}   // ✅ 친구 user_ID
+        beads={beads}
+        MarbleSlots={MarbleSlots}
+        onPressBead={(b) => {
+          setSelected(b);
+          setOpen(true);
+        }}
+      />
 
       {/* 삭제 알림창 */}
       <Modal
@@ -471,19 +423,27 @@ export default function FriendDetailScreen() {
   );
 }
 
+
 function MarbleSlots({
   beads,
   onPressBead,
+  cardWidth,
 }: {
   beads: Bead[];
   onPressBead: (b: Bead) => void;
+  cardWidth: number;
 }) {
-  // 5개 기준 슬라이싱
+  const ROW_H = 81;      
+  const ROW_PAD = 16;     
+  const ROW_GAP = 14;
+  
+
+  const BUBBLE_W = 64; 
+  const SLOT_W = (cardWidth - ROW_PAD * 2) / 5;
+
   const rows = useMemo(() => {
     const out: Bead[][] = [];
-    for (let i = 0; i < beads.length; i += 5) {
-      out.push(beads.slice(i, i + 5));
-    }
+    for (let i = 0; i < beads.length; i += 5) out.push(beads.slice(i, i + 5));
     return out;
   }, [beads]);
 
@@ -494,44 +454,51 @@ function MarbleSlots({
           { length: 5 },
           (_, i) => row[i] ?? null
         );
+        const isLast = rowIdx === rows.length - 1;
+
         return (
           <View
             key={rowIdx}
             style={{
-              width: 296,
-              height: 61,
-              backgroundColor: "rgba(255, 255, 255, 0.45)",
-              borderColor: "rgba(255, 255, 255, 0.2)",
-              borderRadius: 30.5,
-              paddingHorizontal: 16,
+              width: cardWidth,
+              height: ROW_H,
+              backgroundColor: "rgba(229, 231, 235, 0.75)",
+              borderColor: "rgba(209, 213, 219, 0.8)",
+              borderRadius: ROW_H / 2, 
               flexDirection: "row",
+              justifyContent: "space-between", 
               alignItems: "center",
-              justifyContent: "space-between",
+              paddingHorizontal: ROW_PAD,
+              borderWidth: 1,
+              marginBottom: isLast ? 0 : ROW_GAP,
+              alignSelf: "center",
             }}
           >
-            {slots.map((b, idx) => {
-              if (!b) {
-                return (
-                  <View
-                    key={`empty-${rowIdx}-${idx}`}
-                    style={{ width: 46, height: 46 }}
-                  />
-                );
-              }
-              return (
-                <TouchableOpacity
-                  key={b.id}
-                  activeOpacity={0.85}
-                  onPress={() => onPressBead(b)}
-                >
-                  <Image
-                    source={getBubbleImage(b.emotion)}
-                    style={{ width: 46, height: 46 }}
-                    resizeMode="contain"
-                  />
-                </TouchableOpacity>
-              );
-            })}
+            {slots.map((b, idx) => (
+              <View
+                key={idx}
+                style={{
+                  width: SLOT_W,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                {b ? (
+                  <TouchableOpacity
+                    activeOpacity={0.7}
+                    onPress={() => onPressBead(b)}
+                  >
+                    <Image
+                      source={getBubbleImage(b.emotion)}
+                      style={{ width: BUBBLE_W, height: BUBBLE_W }} 
+                      resizeMode="contain"
+                    />
+                  </TouchableOpacity>
+                ) : (
+                  <View style={{ width: "70%", height: "70%" }} />
+                )}
+              </View>
+            ))}
           </View>
         );
       })}

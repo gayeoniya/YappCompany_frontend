@@ -365,7 +365,7 @@ export default function FriendManageScreen() {
             </View>
 
             <Text className="mt-3 text-[13px] text-[#808080] mx-3">
-              구슬 친구 {friends.length}
+              친구 {friends.length}
             </Text>
           </>
         ) : (

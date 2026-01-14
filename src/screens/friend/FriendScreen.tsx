@@ -18,11 +18,18 @@ import { getSharedMemories } from "@/src/api/friend";
 import { getBubbleImage } from "@/src/constants/bubble";
 import CustomHeader from "@/src/components/ui/CustomHeader";
 import { LogoIcon } from "@/src/components/icons";
+import { Dimensions } from "react-native";
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
 const FRIEND = require("@/src/assets/img/friendIcon.png");
 const BEAD = require("@/src/assets/img/marbleAngry.png");
 const BG = require("@/src/assets/img/starball.png");
 const LOGO = require("@/src/assets/img/logo_purple.png");
+
+const LIST_SIDE = SCREEN_WIDTH * 0.06;     // Planet listContent와 동일
+const ROW_PAD_X = 16;                      // whiteRowBox paddingHorizontal
+const SLOT_W = (SCREEN_WIDTH - LIST_SIDE * 2 - ROW_PAD_X * 2) / 5;
+
 
 type Bead = {
   id: number;
@@ -40,36 +47,51 @@ function BeadStorage({
   beads: Bead[];
   onPressBead: (bead: Bead) => void;
 }) {
+  const filled = [...beads];
+  while (filled.length < 5) filled.push(null as any);
   return (
     <View
-      style={{
-        width: "100%",
-        borderRadius: 9999,
-        paddingHorizontal: 16,
-        paddingVertical: 12,
-        backgroundColor: "rgba(255, 255, 255, 0.45)",
-        borderWidth: 1,
-        borderColor: "rgba(255, 255, 255, 0.2)",
-        overflow: "hidden",
-      }}
-    >
-      <View style={{ flexDirection: "row", alignItems: "center" }}>
-        {beads.map((bead, idx) => (
-          <TouchableOpacity
-            key={bead.id}
-            activeOpacity={0.85}
-            onPress={() => onPressBead(bead)}
-            style={{ marginRight: idx === beads.length - 1 ? 0 : 11 }}
-          >
-            <Image
-              source={getBubbleImage(bead.emotion)}
-              style={{ width: 55, height: 55 }}
-              resizeMode="contain"
-            />
-          </TouchableOpacity>
-        ))}
+        style={{
+          backgroundColor: "rgba(255, 255, 255, 0.45)",
+          borderRadius: 40,
+          flexDirection: "row",
+          justifyContent: "space-between",
+          alignItems: "center",
+          paddingHorizontal: 16,
+          height: 81,
+          borderWidth: 1,
+          borderColor: "rgba(255, 255, 255, 0.2)",
+          width: "100%",
+        }}
+      >
+        {[0, 1, 2, 3, 4].map((i) => {
+          const bead = beads[i];
+          return (
+            <View
+              key={i}
+              style={{
+                width: SLOT_W,
+                aspectRatio: 1,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              {bead ? (
+                <TouchableOpacity onPress={() => onPressBead(bead)} activeOpacity={0.7}>
+                  <Image
+                    source={getBubbleImage(bead.emotion)}
+                    style={{ width: 65, height: 65 }}   // Planet bubbleImage랑 동일
+                    resizeMode="contain"
+                  />
+                </TouchableOpacity>
+              ) : (
+                <View style={{ width: "70%", height: "70%" }} />
+              )}
+            </View>
+          );
+        })}
       </View>
-    </View>
+
   );
 }
 
@@ -179,7 +201,7 @@ export default function FriendScreen() {
 
         {/* 친구에게 받은 기억 구슬 */}
         <ScrollView
-          className="flex-1 px-5 pt-2"
+          contentContainerStyle={{ paddingHorizontal: SCREEN_WIDTH * 0.06, paddingTop: 8, paddingBottom: 20 }}
           showsVerticalScrollIndicator={false}
         >
           {rows.map((row, idx) => (
