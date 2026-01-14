@@ -1,5 +1,5 @@
 import React from "react";
-import FriendShareSheet from "@/src/components/ui/FriendShareSheet";
+import FriendShareSheet from "@/src/components/ui/FriendShareModal";
 import PlanetPickerModal from "@/src/components/ui/PlanetPickerModal";
 // ❌ AlarmModal import 제거 (전역 Alert로 대체됨)
 

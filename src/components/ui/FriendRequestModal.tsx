@@ -13,9 +13,9 @@ const { width: SCREEN_WIDTH } = Dimensions.get("window");
 type Props = {
   isVisible: boolean;
   name: string;
-  onClose: () => void;   // 배경 터치(취소)
-  onAccept: () => void;  // 수락
-  onDeny: () => void;    // 거절
+  onClose: () => void; // 배경 터치(취소)
+  onAccept: () => void; // 수락
+  onDeny: () => void; // 거절
 };
 
 export default function FriendRequestModal({
@@ -48,11 +48,17 @@ export default function FriendRequestModal({
           </Text>
 
           <View style={styles.buttonContainer}>
-            <Pressable style={[styles.button, styles.cancelBtn]} onPress={onDeny}>
+            <Pressable
+              style={[styles.button, styles.cancelBtn]}
+              onPress={onDeny}
+            >
               <Text style={styles.cancelText}>거절</Text>
             </Pressable>
 
-            <Pressable style={[styles.button, styles.confirmBtn]} onPress={onAccept}>
+            <Pressable
+              style={[styles.button, styles.confirmBtn]}
+              onPress={onAccept}
+            >
               <Text style={styles.confirmText}>수락</Text>
             </Pressable>
           </View>
