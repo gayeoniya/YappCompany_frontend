@@ -83,7 +83,7 @@ export const useMemoryActions = (refreshCallback?: () => void) => {
 
       Toast.show({
         type: "customAlert",
-        text1: "친구에게 기억을 보냈습니다.",
+        text1: "친구에게 기억을 보냈어요.",
         position: "bottom",
         visibilityTime: 2000,
       });
@@ -91,7 +91,7 @@ export const useMemoryActions = (refreshCallback?: () => void) => {
       // ✅ [변경] Alert -> showAlert
       showAlert({
         title: "오류",
-        description: "전송에 실패했습니다.",
+        description: "전송에 실패했어요.",
         hideCancel: true,
       });
     }
@@ -144,7 +144,7 @@ export const useMemoryActions = (refreshCallback?: () => void) => {
 
       Toast.show({
         type: "customAlert",
-        text1: "기억을 행성에 담았습니다!",
+        text1: "기억을 행성에 담았어요!",
         position: "bottom",
         visibilityTime: 2000,
       });
@@ -152,7 +152,7 @@ export const useMemoryActions = (refreshCallback?: () => void) => {
       // ✅ [변경] Alert -> showAlert
       showAlert({
         title: "오류",
-        description: "행성에 담지 못했습니다.",
+        description: "행성에 담기를 실패했어요.",
         hideCancel: true,
       });
     }
@@ -165,7 +165,7 @@ export const useMemoryActions = (refreshCallback?: () => void) => {
     // 내부 상태 isDeleteAlertOpen 대신 바로 showAlert 호출
     showAlert({
       title: "기억 삭제",
-      description: "정말로 이 기억을 삭제하시겠습니까?",
+      description: "정말로 이 기억을 삭제하시겠어요?",
       confirmText: "삭제",
       closeOnConfirm: false, // 로딩/완료 처리를 위해 닫기 지연 가능
       onConfirm: async () => {
@@ -190,7 +190,7 @@ export const useMemoryActions = (refreshCallback?: () => void) => {
 
       Toast.show({
         type: "customAlert",
-        text1: "기억이 삭제되었습니다.",
+        text1: "기억이 삭제되었어요.",
         position: "bottom",
         visibilityTime: 2000,
       });
@@ -198,7 +198,7 @@ export const useMemoryActions = (refreshCallback?: () => void) => {
       // ✅ [변경] 실패 시 알림
       showAlert({
         title: "오류",
-        description: "삭제에 실패했습니다.",
+        description: "삭제에 실패했어요.",
         hideCancel: true,
       });
     }
