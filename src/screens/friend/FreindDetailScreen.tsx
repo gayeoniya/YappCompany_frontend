@@ -12,7 +12,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import type { RootStackParamList } from "@/src/navigation/types";
 import { deleteFriend } from "@/src/api/friend";
-import { getFriendSharedMemories } from "@/src/api/friend";
+import { getOurMemory } from "@/src/api/friend";
+import SharedMemorySection from "@/src/screens/friend/SharedMemorySection"
 import MemoCard from "@/src/components/ui/MemoCard";
 import { getBubbleImage } from "@/src/constants/bubble";
 import CustomHeader from "@/src/components/ui/CustomHeader";
@@ -42,6 +43,7 @@ type SharedMemory = {
 
 type Bead = {
   id: number;
+  sender_ID: string,
   emotion: number;
   content: string;
   created_at: string;
@@ -82,11 +84,12 @@ export default function FriendDetailScreen() {
       if (!userId) return; // friend_id에 넣을 값 (지금 params의 userId가 친구의 user_ID임)
       try {
         setBeadLoading(true);
-        const list: SharedMemory[] = await getFriendSharedMemories(userId);
+        const list: SharedMemory[] = await getOurMemory(userId);
 
         setBeads(
           list.map((x) => ({
             id: x.id,
+            sender_ID: x.sender_ID,
             emotion: Number(x.emotion) || 0,
             content: x.content ?? "",
             created_at: x.created_at,
@@ -260,73 +263,16 @@ export default function FriendDetailScreen() {
         </View>
       </View>
 
-      {/* Memories */}
-      <View style={{ paddingHorizontal: 29, paddingTop: 31 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 13 }}>
-          <Text
-            numberOfLines={1}
-            style={{
-              fontSize: 20,
-              fontWeight: "800",
-              color: "#A29AE8",
-            }}
-          >
-            {friendName}
-          </Text>
-
-          <Text
-            numberOfLines={1}
-            style={{
-              fontSize: 20,
-              fontWeight: "800",
-              color: "#252831",
-            }}
-          >
-            님과 나의 추억
-          </Text>
-        </View>
-
-        {beads.length === 0 ? (
-          // 비어 있을 때
-          <View
-            style={{
-              backgroundColor: "#F3F4F6",
-              borderRadius: 15,
-              paddingVertical: 36,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Text
-              style={{
-                fontSize: 14,
-                fontWeight: "700",
-                color: "#9CA3AF",
-              }}
-            >
-              친구가 공유한 기억 구슬이 없어요
-            </Text>
-          </View>
-        ) : (
-          // 구슬 있을 때
-          <View
-            style={{
-              backgroundColor: "#E6E9F0",
-              borderRadius: 15,
-              padding: 16,
-              gap: 14,
-            }}
-          >
-            <MarbleSlots
-              beads={beads}
-              onPressBead={(b) => {
-                setSelected(b);
-                setOpen(true);
-              }}
-            />
-          </View>
-        )}
-      </View>
+      <SharedMemorySection
+        friendName={friendName}
+        friendId={userId}   // ✅ 친구 user_ID
+        beads={beads}
+        MarbleSlots={MarbleSlots}
+        onPressBead={(b) => {
+          setSelected(b);
+          setOpen(true);
+        }}
+      />
 
       {/* 삭제 알림창 */}
       <Modal
@@ -482,19 +428,21 @@ function MarbleSlots({
     <>
       {rows.map((row, rowIdx) => {
           const slots: (Bead | null)[] = Array.from({ length: 5 }, (_, i) => row[i] ?? null);
+          const isLast = rowIdx === rows.length - 1;
         return (
           <View
             key={rowIdx}
             style={{
               width: 296,
               height: 61,
-              backgroundColor: "rgba(255, 255, 255, 0.45)",
-              borderColor: "rgba(255, 255, 255, 0.2)",
+              backgroundColor: "rgba(229, 231, 235, 0.75)",
+              borderColor: "rgba(209, 213, 219, 0.8)",  
               borderRadius: 30.5,
               paddingHorizontal: 16,
               flexDirection: "row",
               alignItems: "center",
               justifyContent: "space-between",
+              marginBottom: isLast ? 0 : 14,
             }}
           >
             {slots.map((b, idx) => {

@@ -77,10 +77,10 @@ export async function getSharedMemories() {
   return res.data; 
 }
 
-//친구 개인에게 받은 기억 구슬
-export const getFriendSharedMemories = async (friendId: string) => {
-  const res = await api.get("/friend/friend_shared", {
+//친구 개인과 공유한 기억 구슬
+export async function getOurMemory(friendId: string) {
+  const res = await api.get("/friend/our_memory", {
     params: { friend_id: friendId },
   });
-  return res.data; // 배열
-};
+  return res.data;
+}
