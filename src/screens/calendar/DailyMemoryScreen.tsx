@@ -79,7 +79,7 @@ export default function DailyMemoryScreen() {
           content: item.content,
           created_at: item.created_at,
           photo_url: item.photo_url || item.image_url || null,
-          isFavorite: coreIdSet.has(String(memId)),
+          isFavorite: coreIdSet.has(String(item.id ?? item.memory_id)),
         };
       });
 
