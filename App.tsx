@@ -90,7 +90,6 @@ function RootStack() {
               component={AlarmScreen}
               options={{
                 animation: "slide_from_left", // 왼쪽에서 오른쪽으로 슬라이드
-                // 뒤로가기 제스쳐 방향 바꾸는게 안된대,,,,
               }}
             />
             <Stack.Screen name="PlanetDetail" component={PlanetDetailScreen} />
@@ -115,7 +114,7 @@ function RootStack() {
             <Stack.Screen
               name="SettingScreen"
               component={SettingScreen}
-              options={{ headerShown: false, gestureEnabled: false }}
+              options={{ headerShown: false }}
             />
             <Stack.Screen
               name="ChangeProfile"
