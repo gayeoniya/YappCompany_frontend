@@ -33,7 +33,7 @@ export default function SharedMemorySection<T extends { sender_ID: string }>({
   beads,
   MarbleSlots,
   onPressBead,
-  sidePadding = 29,
+  sidePadding = 17,
 }: Props<T>) {
   const [page, setPage] = useState(0);
   const listRef = useRef<FlatList>(null);
@@ -82,11 +82,11 @@ export default function SharedMemorySection<T extends { sender_ID: string }>({
 
   return (
     <View style={{ paddingHorizontal: sidePadding, paddingTop: 31 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 13 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 13, marginLeft: 12 }}>
         <Text numberOfLines={1} style={{ fontSize: 20, fontWeight: "800", color: "#A29AE8" }}>
           {friendName}
         </Text>
-        <Text numberOfLines={1} style={{ fontSize: 20, fontWeight: "800", color: "#252831" }}>
+        <Text numberOfLines={1} style={{ fontSize: 20, fontWeight: "800", color: "#252831", }}>
           {pages[page]?.titleRight ?? "님과 나의 추억"}
         </Text>
       </View>

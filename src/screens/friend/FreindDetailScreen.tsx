@@ -201,13 +201,25 @@ export default function FriendDetailScreen() {
             />
           </View>
 
-          <Text
-            style={{ marginLeft: 23, fontSize: 22, color: "#000000" }}
-            numberOfLines={1}
-            className="font-extrabold"
-          >
-            {friendName}
-          </Text>
+          <View style={{ marginLeft: 23 }}>
+            <Text
+              numberOfLines={1}
+              style={{ fontSize: 22, color: "#000000" }}
+              className="font-extrabold"
+            >
+              {friendName}
+            </Text>
+
+            <Text
+              numberOfLines={1}
+              style={{ fontSize: 15, color: "#6B7280", marginTop: 4 }}
+              className="font-semibold"
+              
+            >
+              @{userId}
+            </Text>
+          </View>
+
         </View>
 
         <View
@@ -411,6 +423,7 @@ export default function FriendDetailScreen() {
   );
 }
 
+
 function MarbleSlots({
   beads,
   onPressBead,
@@ -420,13 +433,13 @@ function MarbleSlots({
   onPressBead: (b: Bead) => void;
   cardWidth: number;
 }) {
-
+  const ROW_H = 81;      
   const ROW_PAD = 16;     
-  const ROW_GAP_FIX = 0;  
-  const SLOT_W = (cardWidth - ROW_PAD * 2) / 5;
+  const ROW_GAP = 14;
+  
 
-  const BUBBLE_W = Math.min(65, SLOT_W);
-  const EMPTY_W = BUBBLE_W; 
+  const BUBBLE_W = 64; 
+  const SLOT_W = (cardWidth - ROW_PAD * 2) / 5;
 
   const rows = useMemo(() => {
     const out: Bead[][] = [];
@@ -447,44 +460,45 @@ function MarbleSlots({
           <View
             key={rowIdx}
             style={{
-              width: cardWidth,        
-              height: 61,
+              width: cardWidth,
+              height: ROW_H,
               backgroundColor: "rgba(229, 231, 235, 0.75)",
               borderColor: "rgba(209, 213, 219, 0.8)",
-              borderWidth: 1,
-              borderRadius: 30.5,
-              paddingHorizontal: ROW_PAD,
+              borderRadius: ROW_H / 2, 
               flexDirection: "row",
+              justifyContent: "space-between", 
               alignItems: "center",
-              justifyContent: "space-between",
-              marginBottom: isLast ? 0 : 14,
+              paddingHorizontal: ROW_PAD,
+              borderWidth: 1,
+              marginBottom: isLast ? 0 : ROW_GAP,
+              alignSelf: "center",
             }}
           >
-            {slots.map((b, idx) => {
-              if (!b) {
-                return (
-                  <View
-                    key={`empty-${rowIdx}-${idx}`}
-                    style={{ width: EMPTY_W, height: EMPTY_W }}
-                  />
-                );
-              }
-
-              return (
-                <TouchableOpacity
-                  key={b.id}
-                  activeOpacity={0.85}
-                  onPress={() => onPressBead(b)}
-                  style={{ width: SLOT_W, alignItems: "center" }} 
-                >
-                  <Image
-                    source={getBubbleImage(b.emotion)}
-                    style={{ width: BUBBLE_W, height: BUBBLE_W }}
-                    resizeMode="contain"
-                  />
-                </TouchableOpacity>
-              );
-            })}
+            {slots.map((b, idx) => (
+              <View
+                key={idx}
+                style={{
+                  width: SLOT_W,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                {b ? (
+                  <TouchableOpacity
+                    activeOpacity={0.7}
+                    onPress={() => onPressBead(b)}
+                  >
+                    <Image
+                      source={getBubbleImage(b.emotion)}
+                      style={{ width: BUBBLE_W, height: BUBBLE_W }} 
+                      resizeMode="contain"
+                    />
+                  </TouchableOpacity>
+                ) : (
+                  <View style={{ width: "70%", height: "70%" }} />
+                )}
+              </View>
+            ))}
           </View>
         );
       })}
