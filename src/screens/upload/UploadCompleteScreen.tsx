@@ -28,6 +28,7 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import api from "@/src/api/api";
+import AlarmModal from "@/src/components/ui/AlarmModal";
 
 type Props = NativeStackScreenProps<UploadStackParamList, "Complete">;
 
@@ -181,6 +182,12 @@ export default function UploadCompleteScreen({ route }: Props) {
   const navigation = useNavigation<UploadNavigationProp>();
   const insets = useSafeAreaInsets();
   const { text, image, emotion_code } = route.params;
+  
+  // 성공 모달 상태
+  const [isSuccessModalVisible, setIsSuccessModalVisible] = useState(false);
+
+  // 삭제 모달 상태
+  const [isDiscardModalVisible, setIsDiscardModalVisible] = useState(false);
 
   const [savedEmotionIds, setSavedEmotionIds] = useState<number[]>([
     emotion_code,
@@ -433,9 +440,8 @@ export default function UploadCompleteScreen({ route }: Props) {
         await shareMemoryToFriends(memoryId, selectedFriendIds);
       }
 
-      Alert.alert("성공", "기억이 저장되었습니다.");
+      setIsSuccessModalVisible(true);
 
-      navigation.getParent()?.goBack();
     } catch (error) {
       Alert.alert("오류", "저장에 실패했습니다.");
     } finally {
@@ -448,20 +454,7 @@ export default function UploadCompleteScreen({ route }: Props) {
   // ---------------------------
   const handleDiscard = () => {
     if (isSubmitting) return;
-    Alert.alert(
-      "기록을 삭제할까요?",
-      "정말 삭제하시겠습니까?\n작성한 내용은 저장되지 않습니다.",
-      [
-        { text: "취소", style: "cancel" },
-        {
-          text: "삭제",
-          style: "destructive",
-          onPress: () => {
-            navigation.getParent()?.goBack();
-          },
-        },
-      ]
-    );
+    setIsDiscardModalVisible(true);
   };
 
   // ---------------------------
@@ -481,7 +474,7 @@ export default function UploadCompleteScreen({ route }: Props) {
         closeSheet();
         return true;
       }
-      navigation.getParent()?.goBack();
+      handleDiscard();
       return true;
     };
     const backHandler = BackHandler.addEventListener(
@@ -582,12 +575,40 @@ export default function UploadCompleteScreen({ route }: Props) {
             {isSubmitting ? (
               <ActivityIndicator color="white" />
             ) : (
-              <Text className="text-white text-lg font-bold">확인</Text>
+              <Text className="text-white text-lg font-bold">저장</Text>
             )}
           </TouchableOpacity>
         </View>
       </SafeAreaView>
-
+      {/* ===================== 저장 성공 알람 모달 ===================== */}
+      <AlarmModal
+        isVisible={isSuccessModalVisible}
+        onClose={() => {
+            setIsSuccessModalVisible(false);
+            navigation.getParent()?.goBack(); // 배경 눌러도 뒤로가기
+          }}
+        onConfirm={() => {
+          setIsSuccessModalVisible(false);
+          navigation.getParent()?.goBack(); // 모달 확인 후 이전 화면으로 이동
+        }}
+        title="기억 저장 성공"
+        description="기억이 저장되었습니다"
+        confirmText="확인"
+        hideCancel={true} // 성공 알림이므로 취소 버튼 숨김
+      />
+      {/* ===================== 삭제 확인 알람 모달  ===================== */}
+      <AlarmModal
+        isVisible={isDiscardModalVisible}
+        onClose={() => setIsDiscardModalVisible(false)} // 취소 시 닫기만 함
+        onConfirm={() => {
+          setIsDiscardModalVisible(false);
+          navigation.getParent()?.goBack(); // 확인(삭제) 시 뒤로 가기 실행
+        }}
+        title="기억을 삭제할까요?"
+        description={"정말 삭제하시겠습니까?\n작성한 내용은 저장되지 않습니다."}
+        confirmText="삭제"
+        cancelText="취소"
+      />
       {/* ===================== 감정 바텀시트 ===================== */}
       <Modal
         visible={sheetVisible}

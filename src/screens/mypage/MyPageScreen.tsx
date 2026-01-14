@@ -58,10 +58,46 @@ export default function MyPageScreen() {
           </View>
         </View>
 
-        <View className="mt-6 items-start">
-          <View className="p-5 w-full bg-white border-2 border-gray-600 rounded-2xl">
+        <View className="mt-6 relative">
+          {/* 말풍선 꼬리 외곽선 */}
+          <View
+            style={{
+              position: "absolute",
+              left: 22,
+              top: -14,
+              width: 0,
+              height: 0,
+              borderLeftWidth: 10,
+              borderRightWidth: 10,
+              borderBottomWidth: 14,
+              borderLeftColor: "transparent",
+              borderRightColor: "transparent",
+              borderBottomColor: "#4B5563", // gray-600과 유사한 색상
+              zIndex: 1,
+            }}
+          />
+          {/* 말풍선 꼬리 내부 흰색 */}
+          <View
+            style={{
+              position: "absolute",
+              left: 23,
+              top: -10,
+              width: 0,
+              height: 0,
+              borderLeftWidth: 9,
+              borderRightWidth: 9,
+              borderBottomWidth: 12,
+              borderLeftColor: "transparent",
+              borderRightColor: "transparent",
+              borderBottomColor: "white",
+              zIndex: 2,
+            }}
+          />
+
+          {/* 말풍선 본체 */}
+          <View className="p-6 w-full bg-white border-2 border-gray-600 rounded-2xl">
             <Text
-              className="text-md"
+              className="text-[15px] font-bold leading-5"
               style={{ color: intro ? "#374151" : "#9CA3AF" }}
             >
               {intro.trim() !== ""

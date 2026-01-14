@@ -16,11 +16,11 @@ import { getFriendSharedMemories } from "@/src/api/friend";
 import MemoCard from "@/src/components/ui/MemoCard";
 import { getBubbleImage } from "@/src/constants/bubble";
 import CustomHeader from "@/src/components/ui/CustomHeader";
-import { LogoIcon, LeftArrowIcon, TrashIcon } from "@/src/components/icons";
+import { LogoIcon, LeftArrowIcon, DeleteFriend } from "@/src/components/icons";
 
 const BACK = LeftArrowIcon;
 const LOGO = require("@/src/assets/img/logo_purple.png");
-const TRASH = TrashIcon;
+const TRASH = DeleteFriend;
 const PROFILE = require("@/src/assets/img/noneprofile.png");
 
 type RouteT = RouteProp<RootStackParamList, "FriendDetailScreen">;
@@ -156,7 +156,13 @@ export default function FriendDetailScreen() {
         left={<LeftArrowIcon size={31} color={"#4A5086"} />}
         onLeftPress={() => navigation.goBack()}
         title={<LogoIcon size={75} />}
-        right={<TrashIcon size={26} color="#252831" />}
+        right={
+          <Image
+            source={require("@/src/assets/img/delete_friend.png")}
+            style={{ width: 27, height: 27 }}
+            resizeMode="contain"
+          />
+        }
         onRightPress={onPressTrash}
       />
       {/* Profile */}
@@ -260,16 +266,29 @@ export default function FriendDetailScreen() {
 
       {/* Memories */}
       <View style={{ paddingHorizontal: 29, paddingTop: 31 }}>
-        <Text
-          style={{
-            fontSize: 20,
-            fontWeight: "800",
-            color: "#252831",
-            marginBottom: 13,
-          }}
-        >
-          {friendName} 님과 나의 추억
-        </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 13 }}>
+          <Text
+            numberOfLines={1}
+            style={{
+              fontSize: 20,
+              fontWeight: "800",
+              color: "#A29AE8",
+            }}
+          >
+            {friendName}
+          </Text>
+
+          <Text
+            numberOfLines={1}
+            style={{
+              fontSize: 20,
+              fontWeight: "800",
+              color: "#252831",
+            }}
+          >
+            님과 나의 추억
+          </Text>
+        </View>
 
         {beads.length === 0 ? (
           // 비어 있을 때
@@ -465,35 +484,44 @@ function MarbleSlots({
 
   return (
     <>
-      {rows.map((row, rowIdx) => (
-        <View
-          key={rowIdx}
-          style={{
-            width: 296,
-            height: 61,
-            backgroundColor: "white",
-            borderRadius: 30.5,
-            paddingHorizontal: 16,
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          {row.map((b) => (
-            <TouchableOpacity
-              key={b.id}
-              activeOpacity={0.85}
-              onPress={() => onPressBead(b)}
-            >
-              <Image
-                source={getBubbleImage(b.emotion)}
-                style={{ width: 46, height: 46 }}
-                resizeMode="contain"
-              />
-            </TouchableOpacity>
-          ))}
-        </View>
-      ))}
+      {rows.map((row, rowIdx) => {
+          const slots: (Bead | null)[] = Array.from({ length: 5 }, (_, i) => row[i] ?? null);
+        return (
+          <View
+            key={rowIdx}
+            style={{
+              width: 296,
+              height: 61,
+              backgroundColor: "rgba(255, 255, 255, 0.45)",
+              borderColor: "rgba(255, 255, 255, 0.2)",
+              borderRadius: 30.5,
+              paddingHorizontal: 16,
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            {slots.map((b, idx) => {
+              if (!b) {
+                return <View key={`empty-${rowIdx}-${idx}`} style={{ width: 46, height: 46 }} />;
+              }
+              return (
+                <TouchableOpacity
+                  key={b.id}
+                  activeOpacity={0.85}
+                  onPress={() => onPressBead(b)}
+                >
+                  <Image
+                    source={getBubbleImage(b.emotion)}
+                    style={{ width: 46, height: 46 }}
+                    resizeMode="contain"
+                  />
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        );
+      })}
     </>
   );
 }

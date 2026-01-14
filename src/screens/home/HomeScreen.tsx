@@ -259,7 +259,7 @@ export default function HomeScreen() {
                   flexDirection: "row",
                   alignItems: "center",
                   paddingHorizontal: 15,
-                  paddingVertical: 10,
+                  paddingVertical: 1,
                 }}
               >
                 {diaries.length > 0 ? (
