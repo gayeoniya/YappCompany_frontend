@@ -266,7 +266,13 @@ export default function FriendDetailScreen() {
 
       {/* Memories */}
       <View style={{ paddingHorizontal: 29, paddingTop: 31 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 13 }}>
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            marginBottom: 13,
+          }}
+        >
           <Text
             numberOfLines={1}
             style={{
@@ -456,7 +462,6 @@ export default function FriendDetailScreen() {
                 created_at={selected.created_at}
                 photo_url={selected.photo_url}
                 className="rounded-[18px] overflow-hidden"
-                hideActions
               />
             )}
           </Pressable>
@@ -485,7 +490,10 @@ function MarbleSlots({
   return (
     <>
       {rows.map((row, rowIdx) => {
-          const slots: (Bead | null)[] = Array.from({ length: 5 }, (_, i) => row[i] ?? null);
+        const slots: (Bead | null)[] = Array.from(
+          { length: 5 },
+          (_, i) => row[i] ?? null
+        );
         return (
           <View
             key={rowIdx}
@@ -503,7 +511,12 @@ function MarbleSlots({
           >
             {slots.map((b, idx) => {
               if (!b) {
-                return <View key={`empty-${rowIdx}-${idx}`} style={{ width: 46, height: 46 }} />;
+                return (
+                  <View
+                    key={`empty-${rowIdx}-${idx}`}
+                    style={{ width: 46, height: 46 }}
+                  />
+                );
               }
               return (
                 <TouchableOpacity

@@ -1,3 +1,5 @@
+// src/components/ui/MemoriesViewer.tsx
+
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import {
   View,
@@ -21,13 +23,19 @@ export interface MemoryData {
   content: string;
   photo_url?: string;
   created_at: string;
-  memoImage?: any; // 🔥 [수정 1] 이미지 타입 추가
+  isFavorite?: boolean; // 하트 상태 표시를 위해 추가
 }
 
 interface MemoriesViewerProps {
   memories: MemoryData[];
   initialIndex?: number;
   onIndexChange?: (index: number) => void;
+
+  // ✅ 기능 핸들러 추가 (클릭된 메모 데이터를 인자로 넘겨줌)
+  onHeartPress?: (item: MemoryData) => void;
+  onPlanetPress?: (item: MemoryData) => void;
+  onSendPress?: (item: MemoryData) => void;
+  onDeletePress?: (item: MemoryData) => void;
 }
 
 const ITEM_SIZE = 60;
@@ -37,10 +45,12 @@ export default function MemoriesViewer({
   memories = [],
   initialIndex = 0,
   onIndexChange,
+  onHeartPress,
+  onPlanetPress,
+  onSendPress,
+  onDeletePress,
 }: MemoriesViewerProps) {
-  // ----------------------------------------------------------------
-  // 2. State & Hooks (무조건 최상단!)
-  // ----------------------------------------------------------------
+  // ... (기존 State & Hooks 코드는 그대로 유지) ...
   const [containerWidth, setContainerWidth] = useState(0);
   const scrollX = useRef(new Animated.Value(0)).current;
   const flatListRef = useRef<FlatList>(null);
@@ -55,9 +65,7 @@ export default function MemoriesViewer({
     return [{ id: SPACER_LEFT_ID }, ...memories, { id: SPACER_RIGHT_ID }];
   }, [memories]);
 
-  // ----------------------------------------------------------------
-  // 3. Effects (여기로 다 올림 - 오류 해결)
-  // ----------------------------------------------------------------
+  // ... (useEffect 로직들은 기존 코드 그대로 유지) ...
   useEffect(() => {
     if (
       flatListRef.current &&
@@ -97,9 +105,7 @@ export default function MemoriesViewer({
     ).start();
   }, []);
 
-  // ----------------------------------------------------------------
-  // 4. 로직 및 렌더링 함수
-  // ----------------------------------------------------------------
+  // ... (handleScroll, renderItem 등 기존 로직 유지) ...
   const handleScroll = Animated.event(
     [{ nativeEvent: { contentOffset: { x: scrollX } } }],
     {
@@ -149,7 +155,10 @@ export default function MemoriesViewer({
     });
 
     return (
-      <View style={{ width: ITEM_SIZE }} className="items-center justify-center">
+      <View
+        style={{ width: ITEM_SIZE }}
+        className="items-center justify-center"
+      >
         <Animated.View
           style={{ transform: [{ scale }, { translateY }], opacity }}
         >
@@ -173,7 +182,6 @@ export default function MemoriesViewer({
     );
   };
 
-  // 🔥 [수정 2] Hooks 선언이 다 끝난 뒤에 체크해야 에러가 안 남!
   if (!memories || memories.length === 0) {
     return (
       <View
@@ -182,7 +190,9 @@ export default function MemoriesViewer({
           setContainerWidth(e.nativeEvent.layout.width)
         }
       >
-        <Text className="text-gray-400 font-medium">저장된 기억이 없습니다.</Text>
+        <Text className="text-gray-400 font-medium">
+          저장된 기억이 없습니다.
+        </Text>
       </View>
     );
   }
@@ -203,12 +213,12 @@ export default function MemoriesViewer({
           content={activeMemory.content}
           photo_url={activeMemory.photo_url}
           created_at={activeMemory.created_at}
-          // 🔥 [수정 3] 부모에서 받아온 이미지 전달
-          memoImage={activeMemory.memoImage} 
-          hideActions={false}
-          onHeartPress={() => {}}
-          onPlanetPress={() => {}}
-          onSendPress={() => {}}
+          isLiked={activeMemory.isFavorite} // 하트 상태 전달
+          // ✅ 기능 연결: 현재 보고 있는 메모 데이터를 넘겨줌
+          onHeartPress={() => onHeartPress?.(activeMemory)}
+          onPlanetPress={() => onPlanetPress?.(activeMemory)}
+          onSendPress={() => onSendPress?.(activeMemory)}
+          onDeletePress={() => onDeletePress?.(activeMemory)}
           className="w-full max-w-[350px]"
         />
       </View>

@@ -138,7 +138,7 @@ export const LeftArrowIcon = React.memo(
   }
 );
 
-// 메인 아이콘
+// 메인 탭 행성 아이콘
 export const MainIcon = React.memo(
   ({ color, size = 24, ...props }: IconProps) => {
     const ratio = 26 / 45;
@@ -221,7 +221,7 @@ export const FriendIcon = React.memo(
     );
   }
 );
-// > 아이콘
+
 // > 아이콘 (오른쪽 화살표)
 export const RightArrowIcon = React.memo(
   ({ color = "#4A5086", size = 23, ...props }: IconProps) => {
@@ -268,6 +268,7 @@ export const MyPageIcon = React.memo(
   }
 );
 
+// 메모지 행성 추가 아이콘
 export const AddPlanetIcon = React.memo(
   ({ color = "#252831", size = 36, ...props }: IconProps) => {
     const ratio = 23 / 36;
@@ -307,7 +308,7 @@ export const AddPlanetIcon = React.memo(
   }
 );
 
-//삭제
+//삭제 ( 쓰레기통 )
 export const TrashIcon = React.memo(
   ({ color = "#252831", size = 25, ...props }: IconProps) => {
     const ratio = 1;
@@ -331,24 +332,21 @@ export const TrashIcon = React.memo(
     );
   }
 );
+
 // 친구 삭제
 export const DeleteFriend = React.memo(
   ({ color = "#4A5086", size = 27, ...props }: IconProps) => {
     const ratio = 1;
 
     return (
-      <Svg 
-        width="27" 
-        height="24" 
-        viewBox="0 0 27 24" 
-        fill="none"
-        {...props}>
-        <Path 
-          d="M18 21.75V19.5C18 18.3065 17.5259 17.1619 16.682 16.318C15.8381 15.4741 14.6935 15 13.5 15H5.625C4.43153 15 3.28693 15.4741 2.44302 16.318C1.59911 17.1619 1.125 18.3065 1.125 19.5V21.75M25.875 10.5H19.125M14.0625 6C14.0625 8.48528 12.0478 10.5 9.5625 10.5C7.07722 10.5 5.0625 8.48528 5.0625 6C5.0625 3.51472 7.07722 1.5 9.5625 1.5C12.0478 1.5 14.0625 3.51472 14.0625 6Z" 
+      <Svg width="27" height="24" viewBox="0 0 27 24" fill="none" {...props}>
+        <Path
+          d="M18 21.75V19.5C18 18.3065 17.5259 17.1619 16.682 16.318C15.8381 15.4741 14.6935 15 13.5 15H5.625C4.43153 15 3.28693 15.4741 2.44302 16.318C1.59911 17.1619 1.125 18.3065 1.125 19.5V21.75M25.875 10.5H19.125M14.0625 6C14.0625 8.48528 12.0478 10.5 9.5625 10.5C7.07722 10.5 5.0625 8.48528 5.0625 6C5.0625 3.51472 7.07722 1.5 9.5625 1.5C12.0478 1.5 14.0625 3.51472 14.0625 6Z"
           stroke="#4A5086"
-          stroke-width="3" 
-          stroke-linecap="round" 
-          stroke-linejoin="round"/>
+          stroke-width="3"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
       </Svg>
     );
   }
@@ -358,7 +356,7 @@ export const DeleteFriend = React.memo(
 export const SendIcon = React.memo(
   ({ color = "#252831", size = 25, ...props }: IconProps) => {
     const ratio = 1;
-    
+
     return (
       <Svg
         width={size}
@@ -378,6 +376,7 @@ export const SendIcon = React.memo(
     );
   }
 );
+
 // 즐겨찾기 아이콘
 export const HeartEmptyIcon = React.memo(
   ({ color = "#252831", size = 24, ...props }: IconProps) => {
@@ -403,6 +402,7 @@ export const HeartEmptyIcon = React.memo(
     );
   }
 );
+
 // 즐겨찾기 된 아이콘
 export const HeartFullIcon = React.memo(
   ({ color = "#252831", size = 23, ...props }: IconProps) => {
@@ -428,6 +428,7 @@ export const HeartFullIcon = React.memo(
     );
   }
 );
+
 // x 표시 아이콘
 export const CancelIcon = React.memo(
   ({ color = "#252831", size = 27, ...props }: IconProps) => {
@@ -454,7 +455,6 @@ export const CancelIcon = React.memo(
 );
 
 // 수정 아이콘
-
 export const EditIcon = ({ size = 22, color = "#4A5086" }) => {
   return (
     <Svg width={size} height={size} viewBox="0 0 25 25" fill="none">
@@ -487,6 +487,8 @@ export const FriendAddIcon = ({
     </Svg>
   );
 };
+
+// 유저 제거 아이콘 ( 회원탈퇴? )
 export const UserDeleteIcon = ({ size = 23, color = "#252831" }) => {
   return (
     <Svg width={size} height={size} viewBox="0 0 23 23" fill="none">
@@ -503,6 +505,7 @@ export const UserDeleteIcon = ({ size = 23, color = "#252831" }) => {
   );
 };
 
+// 로그아웃 아이콘
 export const LogoutIcon = ({ size = 23, color = "#252831" }) => {
   return (
     <Svg width={size} height={size} viewBox="0 0 23 23" fill="none">

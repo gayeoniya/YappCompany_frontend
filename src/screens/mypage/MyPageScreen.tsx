@@ -5,10 +5,9 @@ import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { RootStackParamList } from "@/src/navigation/types";
 import EmotionDonutChart from "../../components/ui/EmotionChart";
-import { useProfile } from "../../context/ProfileContext";
+import { useAuth } from "@/src/context/AuthProvider"; // 경로 수정 (useAuth 위치 확인 필요)
 import CustomHeader from "../../components/ui/CustomHeader";
 import { LogoIcon, SettingIcon } from "../../components/icons";
-import { useAuth } from "@/src/context/AuthProvider";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -23,26 +22,26 @@ export default function MyPageScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-white">
-      {/* 커스텀 헤더 사용 */}
+      {/* 커스텀 헤더 */}
       <CustomHeader
         title={<LogoIcon size={75} />}
         right={<SettingIcon size={27} />}
         onRightPress={() => navigation.navigate("SettingScreen")}
       />
 
+      {/* 프로필 섹션 */}
       <View className="bg-[#F3F4FF] px-6 pt-10 pb-10">
         <View className="flex-row items-center">
-          <View
-            className="w-16 h-16 rounded-full bg-gray-300 items-center justify-center"
-            style={{ overflow: "hidden" }}
-          >
+          {/* 프로필 이미지 */}
+          <View className="w-16 h-16 rounded-full bg-gray-300 items-center justify-center overflow-hidden">
             <Image
               source={profileimg}
-              style={{ width: "100%", height: "100%" }}
+              className="w-full h-full"
               resizeMode="cover"
             />
           </View>
 
+          {/* 이름 및 수정 버튼 */}
           <View className="ml-4">
             <Text className="text-lg font-semibold text-[#2E2E2E]">
               {userInfo?.user_name || "사용자"}
@@ -58,47 +57,32 @@ export default function MyPageScreen() {
           </View>
         </View>
 
+        {/* 말풍선 영역 */}
         <View className="mt-6 relative">
-          {/* 말풍선 꼬리 외곽선 */}
+          {/* 말풍선 꼬리 (외곽선 - Gray) 
+            border-left/right: transparent, border-bottom: gray-600
+          */}
           <View
-            style={{
-              position: "absolute",
-              left: 22,
-              top: -14,
-              width: 0,
-              height: 0,
-              borderLeftWidth: 10,
-              borderRightWidth: 10,
-              borderBottomWidth: 14,
-              borderLeftColor: "transparent",
-              borderRightColor: "transparent",
-              borderBottomColor: "#4B5563", // gray-600과 유사한 색상
-              zIndex: 1,
-            }}
+            className="absolute left-[22px] -top-[14px] w-0 h-0 
+            border-l-[10px] border-r-[10px] border-b-[14px] 
+            border-l-transparent border-r-transparent border-b-gray-600 z-10"
           />
-          {/* 말풍선 꼬리 내부 흰색 */}
+
+          {/* 말풍선 꼬리 (내부 - White)
+            외곽선보다 1~2px 작게 설정하여 선 두께 표현
+          */}
           <View
-            style={{
-              position: "absolute",
-              left: 23,
-              top: -10,
-              width: 0,
-              height: 0,
-              borderLeftWidth: 9,
-              borderRightWidth: 9,
-              borderBottomWidth: 12,
-              borderLeftColor: "transparent",
-              borderRightColor: "transparent",
-              borderBottomColor: "white",
-              zIndex: 2,
-            }}
+            className="absolute left-[23px] -top-[10px] w-0 h-0 
+            border-l-[9px] border-r-[9px] border-b-[12px] 
+            border-l-transparent border-r-transparent border-b-white z-20"
           />
 
           {/* 말풍선 본체 */}
           <View className="p-6 w-full bg-white border-2 border-gray-600 rounded-2xl">
             <Text
-              className="text-[15px] font-bold leading-5"
-              style={{ color: intro ? "#374151" : "#9CA3AF" }}
+              className={`text-[15px] font-bold leading-5 ${
+                intro ? "text-gray-700" : "text-gray-400"
+              }`}
             >
               {intro.trim() !== ""
                 ? intro
@@ -108,6 +92,7 @@ export default function MyPageScreen() {
         </View>
       </View>
 
+      {/* 감정 차트 */}
       <View className="mt-8 items-center px-6">
         <EmotionDonutChart />
       </View>

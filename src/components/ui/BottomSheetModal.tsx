@@ -92,7 +92,7 @@ export default function BottomSheetModal({
               {...panResponder.panHandlers}
               className="w-full h-8 items-center justify-center bg-transparent" // 터치 영역 확보
             >
-              <View className="w-12 h-1 mb-4 bg-gray-300 rounded-full" />
+              <View className="w-12 h-2 mb-4 bg-gray-300 rounded-full" />
             </View>
 
             {/* 타이틀 (있으면 렌더링) */}

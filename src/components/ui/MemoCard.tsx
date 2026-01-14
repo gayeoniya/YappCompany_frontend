@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef } from "react";
+import React, { useState, useMemo, useRef, useEffect } from "react";
 import {
   View,
   Text,
@@ -8,6 +8,13 @@ import {
   TouchableOpacity,
   Animated,
 } from "react-native";
+import {
+  AddPlanetIcon,
+  HeartEmptyIcon,
+  HeartFullIcon,
+  SendIcon,
+  TrashIcon,
+} from "@/src/components/icons";
 
 // ------------------------------------------------------------------
 // 1. 이미지 매핑 (상수로 분리)
@@ -43,7 +50,6 @@ const MEMO_BG_IMAGES: { [key: number]: any } = {
   27: require("@/src/assets/memo/설렘놀람.png"),
 };
 
-// 안전하게 이미지를 가져오는 헬퍼 함수
 const getMemoImage = (id: number) => {
   return MEMO_BG_IMAGES[id] || MEMO_BG_IMAGES[0];
 };
@@ -52,38 +58,60 @@ const getMemoImage = (id: number) => {
 // 2. Props 정의
 // ------------------------------------------------------------------
 interface MemoCardProps {
+  // 데이터
   emotion: number;
   content: string;
   photo_url?: string;
   created_at: string;
+  isLiked?: boolean;
+
+  // 스타일
   className?: string;
-  hideActions?: boolean;
-  onHeartPress?: (isLiked: boolean) => void;
+
+  // Footer 제어
+  customFooter?: React.ReactNode; // 커스텀 푸터 추가
+
+  // 개별 버튼 숨김 옵션 (기본값: true)
+  showHeart?: boolean;
+  showPlanet?: boolean;
+  showSend?: boolean;
+  showTrash?: boolean;
+
+  // 기능 핸들러
+  onHeartPress?: () => void;
   onPlanetPress?: () => void;
   onSendPress?: () => void;
-  memoImage?: any;
+  onDeletePress?: () => void;
 }
 
 // ------------------------------------------------------------------
 // 3. 컴포넌트 구현
 // ------------------------------------------------------------------
-const MemoCard = ({
+export default function MemoCard({
   emotion,
   content,
   photo_url,
   created_at,
+  isLiked: initialLiked = false,
   className,
-  hideActions = false,
+  customFooter,
+  showHeart = true,
+  showPlanet = true,
+  showSend = true,
+  showTrash = true,
   onHeartPress,
   onPlanetPress,
   onSendPress,
-}: MemoCardProps) => {
-  const [isLiked, setIsLiked] = useState(false);
-
-  // 페이드인 애니메이션 값 (초기값 0 = 투명)
+  onDeletePress,
+}: MemoCardProps) {
+  const [isLiked, setIsLiked] = useState(initialLiked);
   const contentOpacity = useRef(new Animated.Value(0)).current;
 
-  // 날짜 포맷팅 (useMemo로 최적화)
+  // Props 변경 시 내부 상태 동기화
+  useEffect(() => {
+    setIsLiked(initialLiked);
+  }, [initialLiked]);
+
   const { topDate, topTime } = useMemo(() => {
     const date = new Date(created_at);
     const dayNames = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
@@ -91,12 +119,10 @@ const MemoCard = ({
     const m = date.getMonth() + 1;
     const d = date.getDate();
     const day = dayNames[date.getDay()];
-
     const time = date.toLocaleTimeString("en-US", {
       hour: "numeric",
       minute: "2-digit",
       hour12: true,
-      // timeZone: "Asia/Seoul",
     });
     return { topDate: `${y}. ${m}. ${d}. ${day}`, topTime: time };
   }, [created_at]);
@@ -104,10 +130,9 @@ const MemoCard = ({
   const handleHeartToggle = () => {
     const next = !isLiked;
     setIsLiked(next);
-    onHeartPress?.(next);
+    onHeartPress?.();
   };
 
-  // 이미지가 로드되었을 때 실행 -> 투명도 0에서 1로
   const handleImageLoadEnd = () => {
     Animated.timing(contentOpacity, {
       toValue: 1,
@@ -119,21 +144,13 @@ const MemoCard = ({
   return (
     <View
       className={`w-full aspect-[1368/1916] bg-transparent ${className ?? ""}`}
-      style={{
-        shadowColor: "#000",
-        shadowOffset: { width: 2, height: 4 },
-        shadowOpacity: 0.19,
-        shadowRadius: 6,
-        elevation: 5,
-      }}
     >
       <ImageBackground
         source={getMemoImage(emotion)}
         className="flex-1 w-full h-full relative"
         resizeMode="stretch"
-        onLoadEnd={handleImageLoadEnd} // 로딩 완료 감지
+        onLoadEnd={handleImageLoadEnd}
       >
-        {/* 애니메이션 뷰: 로딩 전엔 안 보이다가 로딩 후 페이드인 */}
         <Animated.View style={{ flex: 1, opacity: contentOpacity }}>
           {/* 상단 날짜 */}
           <View className="absolute top-[4%] left-[10%] flex-row items-end z-10">
@@ -142,7 +159,7 @@ const MemoCard = ({
             </Text>
           </View>
 
-          {/* 본문 (스크롤 가능) */}
+          {/* 본문 (스크롤) */}
           <View
             className="absolute self-center"
             style={{ width: "66.7%", height: "64.6%", top: "17.7%" }}
@@ -165,55 +182,52 @@ const MemoCard = ({
             </ScrollView>
           </View>
 
-          {/* 하단 액션 버튼 */}
-          {!hideActions && (
-            <View className="absolute bottom-[3%] flex-row self-center items-center justify-center gap-x-[20px]">
-              {/* 하트 */}
-              <TouchableOpacity onPress={handleHeartToggle} activeOpacity={0.7}>
-                <Image
-                  source={
-                    isLiked
-                      ? require("@/src/assets/img/heart_fill.png") // 경로 수정 필요시 변경
-                      : require("@/src/assets/img/heart_empty.png")
-                  }
-                  className="w-[24.88px] h-[24.88px]"
-                  style={{ tintColor: "#4A5086" }}
-                  resizeMode="contain"
-                />
-              </TouchableOpacity>
+          {/* 하단 액션 버튼 (Footer) */}
+          {customFooter ? (
+            <View className="absolute bottom-[3%] w-full items-center justify-center">
+              {customFooter}
+            </View>
+          ) : (
+            <View className="absolute bottom-[3%] w-full flex-row items-center justify-center gap-x-5">
+              {/* 1. 하트 */}
+              {showHeart && (
+                <TouchableOpacity
+                  onPress={handleHeartToggle}
+                  activeOpacity={0.7}
+                >
+                  {isLiked ? <HeartFullIcon /> : <HeartEmptyIcon />}
+                </TouchableOpacity>
+              )}
 
-              {/* 행성에 담기 (PlanetPress) */}
-              <TouchableOpacity onPress={onPlanetPress} activeOpacity={0.7}>
-                <Image
-                  // 임시: Send 아이콘 (필요 시 starball.png 등으로 교체 고려)
-                  source={require("@/src/assets/memo/Send.png")}
-                  className="w-[24.88px] h-[24.88px]"
-                  resizeMode="contain"
-                  style={{ tintColor: "#4A5086" }}
-                />
-              </TouchableOpacity>
+              {/* 2. 행성 담기 */}
+              {showPlanet && (
+                <TouchableOpacity onPress={onPlanetPress} activeOpacity={0.7}>
+                  <AddPlanetIcon size={35} />
+                </TouchableOpacity>
+              )}
 
-              {/* 친구에게 보내기 (SendPress) */}
-              <TouchableOpacity
-                onPress={onSendPress}
-                activeOpacity={0.7}
-                disabled={!onSendPress}
-                style={{ opacity: onSendPress ? 1 : 0.35 }}
-              >
-                <Image
-                  source={require("@/src/assets/memo/Send.png")}
-                  className="w-[24.88px] h-[24.88px]"
-                  resizeMode="contain"
-                  style={{ tintColor: "#4A5086" }}
-                />
-              </TouchableOpacity>
+              {/* 3. 친구에게 보내기 */}
+              {showSend && (
+                <TouchableOpacity
+                  onPress={onSendPress}
+                  activeOpacity={0.7}
+                  disabled={!onSendPress}
+                  style={{ opacity: onSendPress ? 1 : 0.5 }}
+                >
+                  <SendIcon size={25} />
+                </TouchableOpacity>
+              )}
+
+              {/* 4. 삭제 */}
+              {showTrash && (
+                <TouchableOpacity onPress={onDeletePress} activeOpacity={0.7}>
+                  <TrashIcon size={25} />
+                </TouchableOpacity>
+              )}
             </View>
           )}
         </Animated.View>
       </ImageBackground>
     </View>
   );
-};
-
-// React.memo로 감싸서 export
-export default React.memo(MemoCard);
+}
