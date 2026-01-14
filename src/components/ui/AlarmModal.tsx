@@ -62,7 +62,10 @@ export default function AlarmModal({
             {!hideCancel && (
               <TouchableOpacity
                 className="flex-1 h-12 rounded-2xl justify-center items-center bg-[#F2F2F2]"
-                onPress={onClose}
+                onPress={() => {
+                  onConfirm();
+                  onClose();
+                }}
                 activeOpacity={0.7}
               >
                 <Text
