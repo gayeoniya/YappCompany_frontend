@@ -43,7 +43,10 @@ function idsToLabel(ids: number[]) {
 export default function UploadCompleteScreen({ route }: Props) {
   const navigation = useNavigation<UploadNavigationProp>();
   const insets = useSafeAreaInsets();
-  const { text, image, emotion_code } = route.params;
+  const { text, image, emotion_code, emotion_labels } = route.params;
+  const [displayEmotionLabels, setDisplayEmotionLabels] = useState<string[]>(
+    Array.isArray(emotion_labels) ? emotion_labels : []
+  );
 
   // const { showAlert } = useAlert(); // ❌ 사용 안 함
 
@@ -80,7 +83,17 @@ export default function UploadCompleteScreen({ route }: Props) {
   };
   const handleConfirmEmotion = () => {
     if (tempSelectedEmotions.length === 0) return;
+
+    // 1. 저장/계산용 상태 업데이트
     actions.updateEmotions(tempSelectedEmotions);
+
+    // 2. ✅ 화면 표시용 라벨 즉시 계산
+    const labels = tempSelectedEmotions
+      .map((id) => EMOTIONS.find((e) => e.id === id)?.label)
+      .filter((v): v is string => Boolean(v));
+
+    setDisplayEmotionLabels(labels);
+
     setIsEmotionModalOpen(false);
   };
 
@@ -163,8 +176,11 @@ export default function UploadCompleteScreen({ route }: Props) {
   );
 
   const emotionLabelText = useMemo(
-    () => idsToLabel(state.savedEmotionIds),
-    [state.savedEmotionIds]
+    () =>
+      displayEmotionLabels.length > 0
+        ? displayEmotionLabels.join(", ")
+        : "미지정",
+    [displayEmotionLabels]
   );
 
   return (
