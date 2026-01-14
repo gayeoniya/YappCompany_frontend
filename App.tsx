@@ -11,7 +11,6 @@ import { RootStackParamList } from "./src/navigation/types";
 import MainTabScreen from "./src/screens/MainTabScreen";
 import LoginScreen from "./src/screens/LoginScreen";
 import UploadNavigator from "./src/screens/upload";
-import AddPlanetScreen from "./src/screens/home/AddPlanetScreen";
 import AlarmScreen from "./src/screens/home/AlarmScreen";
 import PlanetDetailScreen from "./src/screens/home/PlanetDetailScreen";
 import SettingScreen from "./src/screens/mypage/SettingScreen";
@@ -115,15 +114,6 @@ function RootStack() {
               }}
             />
             <Stack.Screen name="PlanetDetail" component={PlanetDetailScreen} />
-            <Stack.Screen
-              name="PlanetAddModal"
-              component={AddPlanetScreen}
-              options={{
-                headerShown: false,
-                presentation: "transparentModal",
-                contentStyle: { backgroundColor: "transparent" },
-              }}
-            />
 
             {/* 캘린더 기억 목록 페이지 */}
             <Stack.Screen name="DailyMemory" component={DailyMemoryScreen} />
