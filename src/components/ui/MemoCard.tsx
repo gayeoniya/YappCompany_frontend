@@ -153,9 +153,9 @@ export default function MemoCard({
       >
         <Animated.View style={{ flex: 1, opacity: contentOpacity }}>
           {/* 상단 날짜 */}
-          <View className="absolute top-[4%] left-[10%] flex-row items-end z-10">
-            <Text className="text-base font-normal text-[#4A5086]">
-              {topDate} <Text className="text-xs opacity-70">{topTime}</Text>
+          <View className="absolute top-[3%] left-[7%] flex-row items-end z-10">
+            <Text className="text-lg font-medium text-[#252831]">
+              {topDate} <Text className="text-xs text-[#252831]">{topTime}</Text>
             </Text>
           </View>
 
@@ -168,7 +168,7 @@ export default function MemoCard({
               showsVerticalScrollIndicator={false}
               contentContainerStyle={{ paddingBottom: 10 }}
             >
-              <Text className="text-base text-[#333] leading-6 mb-4 font-[Pretendard-Regular]">
+              <Text className="text-base text-[#252831] leading-6 mb-4 font-[Pretendard-Regular]">
                 {content}
               </Text>
 

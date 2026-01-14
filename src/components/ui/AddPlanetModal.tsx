@@ -16,6 +16,7 @@ import api from "@/src/api/api";
 import { PLANET_OPTIONS } from "@/src/constants/planet";
 import BottomSheetModal from "@/src/components/ui/BottomSheetModal";
 import { useAlert } from "@/src/context/AlertContext"; // ✅ 1. hook import
+import Toast from "react-native-toast-message";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const SHADOW_IMAGE = require("@/src/assets/img/shadow.png");
@@ -90,11 +91,11 @@ export default function AddPlanetModal({
 
       // ✅ 3. [추가] 성공 알림 띄우기 (모달 닫힌 후 0.3초 뒤 실행)
       setTimeout(() => {
-        showAlert({
-          title: "생성 완료",
-          description: `"${planetName}" 행성이 성공적으로 만들어졌어요!`,
-          hideCancel: true, // 확인 버튼만 표시
-          closeOnConfirm: true, // 확인 누르면 닫힘
+        Toast.show({
+          type: "customAlert",
+          text1: `행성이 추가되었어요.`,
+          position: "bottom",
+          visibilityTime: 2000,
         });
       }, 200);
     } catch (error) {

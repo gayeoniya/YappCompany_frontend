@@ -25,6 +25,7 @@ import { getBubbleImage } from "@/src/constants/bubble";
 import { getPlanetDesign } from "@/src/constants/planet_blur";
 import { RootStackParamList } from "@/src/navigation/types";
 import { useAlert } from "@/src/context/AlertContext";
+import Toast from "react-native-toast-message";
 
 type Props = NativeStackScreenProps<RootStackParamList, "PlanetDetail">;
 
@@ -176,19 +177,19 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
   const performDeletePlanet = async () => {
     try {
       await api.delete(`/planet/delete/${planetId}`);
-      showAlert({
-        title: "삭제 완료",
-        description: "행성이 성공적으로 삭제되었습니다.",
-        hideCancel: true,
-        closeOnConfirm: true,
-        onConfirm: () => navigation.popToTop(),
-      });
+      Toast.show({
+        type: "customAlert",
+        text1: "행성이 삭제되었어요.",
+        position: "bottom",
+        visibilityTime: 1800,
+    });
+
+      navigation.popToTop();
     } catch (error) {
       showAlert({
         title: "오류 발생",
         description: "삭제 중 문제가 발생했습니다.",
         hideCancel: true,
-        closeOnConfirm: true,
       });
     }
   };
@@ -204,8 +205,12 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
       ),
       description: "행성 속 기억들은 삭제되지 않아요.",
       confirmText: "삭제",
-      closeOnConfirm: false,
-      onConfirm: performDeletePlanet,
+      onConfirm: () => {
+        setTimeout(() => {
+          performDeletePlanet();
+        }, 0);
+      },
+      closeOnConfirm: true,
     });
   };
 
