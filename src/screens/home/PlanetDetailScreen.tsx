@@ -59,7 +59,7 @@ const BubbleSlot = React.memo(
             onPress={() => onPress(bubble)}
             onLongPress={() => onPress(bubble)}
             delayLongPress={500}
-            className="w-20 h-20 items-center justify-center"
+            className="w-[68px] h-[68px] items-center justify-center"
             style={({ pressed }) => [
               {
                 opacity: pressed ? 0.9 : 1,
