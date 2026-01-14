@@ -1,20 +1,10 @@
 import React from "react";
-import {
-  Modal,
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  Pressable,
-  Dimensions,
-} from "react-native";
-
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
+import { Modal, View, Text, TouchableOpacity, Pressable } from "react-native";
 
 interface AlarmModalProps {
   isVisible: boolean;
-  onClose: () => void; // 아니오 버튼 -> 실행할 함수
-  onConfirm: () => void; // 네 버튼 -> 실행할 함수
+  onClose: () => void; // 아니오/취소 버튼
+  onConfirm: () => void; // 네/확인 버튼
   title: React.ReactNode;
   description?: string;
   confirmText?: string;
@@ -39,42 +29,60 @@ export default function AlarmModal({
       visible={isVisible}
       onRequestClose={onClose}
     >
-      <View style={styles.modalOverlay}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View style={styles.modalContent}>
-          <View style={styles.titleContainer}>
-            <Text allowFontScaling={false} style={styles.mainTitleStyle}>
+      {/* 1. 모달 오버레이 (배경) */}
+      <View className="flex-1 justify-center items-center bg-black/40">
+        <Pressable className="absolute w-full h-full" onPress={onClose} />
+
+        {/* 2. 모달 컨텐츠 박스 */}
+        {/* width: SCREEN_WIDTH * 0.8 -> w-4/5 (80%) */}
+        {/* borderRadius: 15 -> rounded-2xl (16px) */}
+        <View className="w-4/5 bg-white rounded-2xl p-5 items-center">
+          {/* 타이틀 영역 */}
+          <View className="mb-3">
+            <Text
+              allowFontScaling={false}
+              className="text-lg font-bold text-center text-[#252831] leading-7"
+            >
               {title}
             </Text>
           </View>
 
+          {/* 설명 텍스트 (옵션) */}
           {description && (
-            <Text allowFontScaling={false} style={styles.descriptionText}>
+            <Text
+              allowFontScaling={false}
+              className="text-[13px] text-[#B2B2B2] text-center mb-5 font-bold"
+            >
               {description}
             </Text>
           )}
 
-          <View style={styles.buttonContainer}>
+          {/* 버튼 컨테이너 */}
+          <View className="flex-row w-full gap-3">
             {!hideCancel && (
               <TouchableOpacity
-                style={[styles.button, styles.cancelBtn]}
+                className="flex-1 h-12 rounded-2xl justify-center items-center bg-[#F2F2F2]"
                 onPress={onClose}
+                activeOpacity={0.7}
               >
-                <Text allowFontScaling={false} style={styles.cancelText}>
+                <Text
+                  allowFontScaling={false}
+                  className="text-[13px] font-bold text-black"
+                >
                   {cancelText}
                 </Text>
               </TouchableOpacity>
             )}
 
             <TouchableOpacity
-              style={[
-                styles.button,
-                styles.confirmBtn,
-                hideCancel && styles.confirmBtnFull,
-              ]}
+              className="flex-1 h-12 rounded-2xl justify-center items-center bg-[#A29AE8]"
               onPress={onConfirm}
+              activeOpacity={0.7}
             >
-              <Text allowFontScaling={false} style={styles.confirmText}>
+              <Text
+                allowFontScaling={false}
+                className="text-[13px] font-bold text-white"
+              >
                 {confirmText}
               </Text>
             </TouchableOpacity>
@@ -84,49 +92,3 @@ export default function AlarmModal({
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  modalOverlay: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "rgba(0, 0, 0, 0.4)",
-  },
-  modalContent: {
-    width: SCREEN_WIDTH * 0.8,
-    backgroundColor: "white",
-    borderRadius: 15,
-    padding: 20,
-    alignItems: "center",
-  },
-  titleContainer: { marginBottom: 12 },
-  mainTitleStyle: {
-    fontSize: 18,
-    fontWeight: "bold",
-    textAlign: "center",
-    color: "#252831",
-    lineHeight: 28,
-  },
-  descriptionText: {
-    fontSize: 13,
-    color: "#B2B2B2",
-    textAlign: "center",
-    marginBottom: 19,
-    fontWeight: "bold",
-  },
-  buttonContainer: { flexDirection: "row", gap: 12 },
-  button: {
-    flex: 1,
-    height: 38,
-    borderRadius: 15,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  cancelBtn: { backgroundColor: "#F2F2F2" },
-  confirmBtn: { backgroundColor: "#A29AE8" },
-  confirmBtnFull: {
-    flex: 1,
-  },
-  cancelText: { fontSize: 13, fontWeight: "bold" },
-  confirmText: { fontSize: 13, color: "white", fontWeight: "bold" },
-});

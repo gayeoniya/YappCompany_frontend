@@ -182,7 +182,7 @@ export default function UploadCompleteScreen({ route }: Props) {
   const navigation = useNavigation<UploadNavigationProp>();
   const insets = useSafeAreaInsets();
   const { text, image, emotion_code } = route.params;
-  
+
   // 성공 모달 상태
   const [isSuccessModalVisible, setIsSuccessModalVisible] = useState(false);
 
@@ -441,7 +441,6 @@ export default function UploadCompleteScreen({ route }: Props) {
       }
 
       setIsSuccessModalVisible(true);
-
     } catch (error) {
       Alert.alert("오류", "저장에 실패했습니다.");
     } finally {
@@ -584,9 +583,9 @@ export default function UploadCompleteScreen({ route }: Props) {
       <AlarmModal
         isVisible={isSuccessModalVisible}
         onClose={() => {
-            setIsSuccessModalVisible(false);
-            navigation.getParent()?.goBack(); // 배경 눌러도 뒤로가기
-          }}
+          setIsSuccessModalVisible(false);
+          navigation.getParent()?.goBack(); // 배경 눌러도 뒤로가기
+        }}
         onConfirm={() => {
           setIsSuccessModalVisible(false);
           navigation.getParent()?.goBack(); // 모달 확인 후 이전 화면으로 이동

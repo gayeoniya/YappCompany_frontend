@@ -10,12 +10,12 @@ import {
   TouchableWithoutFeedback,
   KeyboardAvoidingView,
   Platform,
-  Alert,
   Dimensions,
 } from "react-native";
 import api from "@/src/api/api";
 import { PLANET_OPTIONS } from "@/src/constants/planet";
 import BottomSheetModal from "@/src/components/ui/BottomSheetModal";
+import { useAlert } from "@/src/context/AlertContext"; // ✅ 1. hook import
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const SHADOW_IMAGE = require("@/src/assets/img/shadow.png");
@@ -23,10 +23,7 @@ const SHADOW_IMAGE = require("@/src/assets/img/shadow.png");
 interface EditPlanetModalProps {
   visible: boolean;
   onClose: () => void;
-  // 수정 성공 시 상위 컴포넌트(PlanetDetail) 상태 업데이트를 위해 필요
   onSuccess?: (name: string, imageId: number) => void;
-
-  // ✅ 수정 모드 필수 데이터
   planetId: number;
   initialName: string;
   initialImageId: number;
@@ -40,6 +37,9 @@ export default function EditPlanetModal({
   initialName,
   initialImageId,
 }: EditPlanetModalProps) {
+  // ✅ 2. 전역 알림 리모컨 가져오기
+  const { showAlert } = useAlert();
+
   const [planetName, setPlanetName] = useState(initialName);
   const [selectedPlanetId, setSelectedPlanetId] = useState<number | null>(
     initialImageId
@@ -48,7 +48,6 @@ export default function EditPlanetModal({
   const [isLoading, setIsLoading] = useState(false);
   const [isFetching, setIsFetching] = useState(false);
 
-  // ✅ 모달이 열릴 때 기존 데이터로 초기화
   useEffect(() => {
     if (visible) {
       setPlanetName(initialName);
@@ -74,25 +73,47 @@ export default function EditPlanetModal({
   };
 
   const handleConfirm = async () => {
+    // ✅ 3. 유효성 검사 알림 교체
     if (!planetName.trim() || selectedPlanetId === null) {
-      Alert.alert("알림", "이름과 이미지를 모두 선택해주세요.");
+      showAlert({
+        title: "알림",
+        description: "이름과 이미지를 모두 선택해주세요.",
+        hideCancel: true,
+      });
       return;
     }
 
     setIsLoading(true);
 
     try {
-      // ✅ 오직 수정(Update) 로직만 수행
       await api.patch(`/planet/updatePlanet/${planetId}`, {
         name: planetName,
         image: selectedPlanetId,
       });
 
+      // 1. 부모 컴포넌트 업데이트
       if (onSuccess) onSuccess(planetName, selectedPlanetId);
+
+      // 2. 수정 모달 닫기
       onClose();
+
+      // ✅ 4. 성공 알림 띄우기 (0.3초 딜레이)
+      setTimeout(() => {
+        showAlert({
+          title: "수정 완료",
+          description: "행성 정보가 성공적으로 수정되었습니다.",
+          hideCancel: true,
+          closeOnConfirm: true,
+        });
+      }, 300);
     } catch (error) {
       console.error(error);
-      Alert.alert("오류", "행성 수정에 실패했습니다.");
+      // ✅ 5. 에러 알림 교체
+      showAlert({
+        title: "오류",
+        description: "행성 수정에 실패했습니다.",
+        hideCancel: true,
+      });
     } finally {
       setIsLoading(false);
     }
@@ -105,7 +126,6 @@ export default function EditPlanetModal({
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         className="w-full"
-        keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 0}
       >
         <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
           <View className="pb-5">
@@ -122,11 +142,7 @@ export default function EditPlanetModal({
                 value={planetName}
                 onChangeText={setPlanetName}
                 maxLength={12}
-                style={{
-                  paddingVertical: 0,
-                  textAlignVertical: "center",
-                  lineHeight: undefined,
-                }}
+                style={{ paddingVertical: 0 }}
               />
             </View>
 
@@ -144,7 +160,6 @@ export default function EditPlanetModal({
                 <View className="flex-row flex-wrap justify-center gap-5 gap-y-4">
                   {PLANET_OPTIONS.filter((item) => item.id !== 1).map(
                     (item) => {
-                      // 현재 내 행성 이미지인 경우(isMyCurrent)에는 보유중 체크 제외
                       const isMyCurrent = item.id === initialImageId;
                       const isOwnedByOthers =
                         ownedPlanetIds.includes(item.id) && !isMyCurrent;
@@ -207,7 +222,7 @@ export default function EditPlanetModal({
                 {isLoading ? (
                   <ActivityIndicator color="white" />
                 ) : (
-                  <Text className="text-white font-bold text-base">확인</Text>
+                  <Text className="text-white font-bold text-base">수정</Text>
                 )}
               </TouchableOpacity>
             </View>

@@ -21,6 +21,7 @@ import FriendDetailScreen from "./src/screens/friend/FreindDetailScreen";
 import DailyMemoryScreen from "./src/screens/calendar/DailyMemoryScreen";
 import Register from "./src/screens/Register";
 import Toast from "react-native-toast-message";
+import { AlertProvider } from "@/src/context/AlertContext";
 // import DiaryModalScreen from "./src/screens/DiaryModalScreen";
 
 import "@/global.css";
@@ -140,10 +141,12 @@ export default function App() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <AuthProvider>
         <ProfileProvider>
-          <NavigationContainer>
-            <RootStack />
-            <Toast config={toastConfig} />
-          </NavigationContainer>
+          <AlertProvider>
+            <NavigationContainer>
+              <RootStack />
+              <Toast config={toastConfig} />
+            </NavigationContainer>
+          </AlertProvider>
         </ProfileProvider>
       </AuthProvider>
     </GestureHandlerRootView>

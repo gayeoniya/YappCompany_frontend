@@ -6,6 +6,8 @@ import MemoCard from "@/src/components/ui/MemoCard";
 import { useMemoryActions } from "@/src/hooks/useMemoryActions";
 import MemoryActionManager from "@/src/components/common/MemoryActionManager";
 import { CancelIcon } from "@/src/components/icons";
+// ✅ [추가] 전역 알림 Hook
+import { useAlert } from "@/src/context/AlertContext";
 
 export interface MemoData {
   id: number | string;
@@ -23,20 +25,13 @@ interface MemoPopupProps {
   data: MemoData | null;
   onUpdate?: () => void;
 
-  // --- [옵션 제어] ---
-  // 1. 전체 숨김 (레거시 지원)
   hideActions?: boolean;
-
-  // 2. 삭제만 숨김 (레거시 지원 - showTrash로 대체 가능)
   hideDelete?: boolean;
-
-  // 3. 개별 제어 (원하시는 기능! 기본값은 True)
   showHeart?: boolean;
   showPlanet?: boolean;
   showSend?: boolean;
   showTrash?: boolean;
 
-  // 4. 커스텀 푸터
   customFooter?: React.ReactNode;
 }
 
@@ -54,13 +49,39 @@ export default function MemoPopup({
   customFooter,
 }: MemoPopupProps) {
   const insets = useSafeAreaInsets();
+
+  // ✅ 1. 전역 알림 리모컨 가져오기
+  const { showAlert } = useAlert();
+
   const { state, actions, setters } = useMemoryActions(onUpdate);
 
+  // ✅ 2. 삭제 버튼 핸들러 (직접 정의)
+  // 기존 actions.openDelete()를 대체합니다.
+  const handleTapDelete = () => {
+    if (!data) return;
+
+    showAlert({
+      title: "기억 삭제",
+      description:
+        "정말로 이 기억을 삭제하시겠습니까?\n삭제된 기억은 복구할 수 없습니다.",
+      confirmText: "삭제",
+      closeOnConfirm: true, // 확인 누르면 알림창 닫힘
+      onConfirm: async () => {
+        // 1. API 호출 (ID를 명시적으로 전달!)
+        await actions.confirmDelete(data.id);
+
+        // 2. 삭제 후 이 팝업(MemoPopup)도 닫기
+        onClose();
+      },
+    });
+  };
+
+  // 팝업이 닫힐 때 내부 상태(공유 시트 등)도 초기화
   useEffect(() => {
     if (!isVisible) {
       setters.setIsShareSheetOpen(false);
       setters.setIsPlanetPickerOpen(false);
-      setters.setIsDeleteAlertOpen(false);
+      // setters.setIsDeleteAlertOpen(false); // (삭제됨: 이제 필요 없음)
     }
   }, [isVisible]);
 
@@ -68,14 +89,9 @@ export default function MemoPopup({
 
   const photoUrl = data.diaryImage?.uri;
 
-  // ✅ 노출 여부 계산 로직
-  // hideActions가 true면 무조건 다 숨김
-  // 아니면, showProp이 있으면 그걸 쓰고, 없으면 기본값(MemoCard 기본값인 True) 사용
   const displayHeart = hideActions ? false : showHeart;
   const displayPlanet = hideActions ? false : showPlanet;
   const displaySend = hideActions ? false : showSend;
-
-  // 삭제 버튼은 hideDelete(레거시)와 showTrash 둘 다 고려
   const displayTrash = hideActions ? false : hideDelete ? false : showTrash;
 
   return (
@@ -97,19 +113,21 @@ export default function MemoPopup({
           </View>
 
           <MemoCard
-            // 데이터
             emotion={data.emotion}
             content={data.content}
             photo_url={photoUrl}
             created_at={data.date}
             isLiked={data.isFavorite}
             className="shadow-2xl"
-            // 기능
+            // ✅ [수정] 모든 액션 연결 확인
+            // 1. 하트: API 바로 호출 (기존 유지)
             onHeartPress={() => actions.toggleFavorite(data.id)}
+            // 2. 행성: MemoryActionManager의 PlanetPickerModal 열기 (기존 유지)
             onPlanetPress={() => actions.openAddToPlanet(data.id)}
+            // 3. 공유: MemoryActionManager의 FriendShareSheet 열기 (기존 유지)
             onSendPress={() => actions.openShare(data.id)}
-            onDeletePress={() => actions.openDelete(data.id)}
-            // ✅ 제어 옵션 전달
+            // 4. 삭제: 여기를 handleTapDelete로 연결해야 작동함!
+            onDeletePress={handleTapDelete}
             showHeart={displayHeart}
             showPlanet={displayPlanet}
             showSend={displaySend}
@@ -118,6 +136,9 @@ export default function MemoPopup({
           />
         </View>
 
+        {/* MemoryActionManager는 '공유'와 '행성 담기' 모달을 담당합니다.
+          삭제 모달(AlarmModal)은 여기서 제거되었으므로, 위 handleTapDelete가 그 역할을 대신합니다.
+        */}
         <MemoryActionManager
           state={state}
           actions={actions}

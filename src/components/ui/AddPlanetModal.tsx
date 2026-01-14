@@ -10,12 +10,12 @@ import {
   TouchableWithoutFeedback,
   KeyboardAvoidingView,
   Platform,
-  Alert,
   Dimensions,
 } from "react-native";
 import api from "@/src/api/api";
 import { PLANET_OPTIONS } from "@/src/constants/planet";
 import BottomSheetModal from "@/src/components/ui/BottomSheetModal";
+import { useAlert } from "@/src/context/AlertContext"; // ✅ 1. hook import
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const SHADOW_IMAGE = require("@/src/assets/img/shadow.png");
@@ -23,7 +23,6 @@ const SHADOW_IMAGE = require("@/src/assets/img/shadow.png");
 interface AddPlanetModalProps {
   visible: boolean;
   onClose: () => void;
-  // 행성 추가 성공 시, 홈 화면 목록 갱신을 위해 필요합니다.
   onSuccess?: (name: string, imageId: number) => void;
 }
 
@@ -32,13 +31,15 @@ export default function AddPlanetModal({
   onClose,
   onSuccess,
 }: AddPlanetModalProps) {
+  // ✅ 2. 전역 알림 리모컨 가져오기
+  const { showAlert } = useAlert();
+
   const [planetName, setPlanetName] = useState("");
   const [selectedPlanetId, setSelectedPlanetId] = useState<number | null>(null);
   const [ownedPlanetIds, setOwnedPlanetIds] = useState<number[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isFetching, setIsFetching] = useState(false);
 
-  // ✅ 모달이 열릴 때마다 상태 초기화 (입력창 비우기)
   useEffect(() => {
     if (visible) {
       setPlanetName("");
@@ -65,24 +66,44 @@ export default function AddPlanetModal({
 
   const handleConfirm = async () => {
     if (!planetName.trim() || selectedPlanetId === null) {
-      Alert.alert("알림", "이름과 이미지를 모두 선택해주세요.");
+      showAlert({
+        title: "알림",
+        description: "이름과 이미지를 모두 선택해주세요.",
+        hideCancel: true,
+      });
       return;
     }
 
     setIsLoading(true);
 
     try {
-      // ✅ 오직 생성(Create) 로직만 수행
       await api.post("/planet/create", {
         name: planetName,
         image: selectedPlanetId,
       });
 
+      // 1. 부모 화면 데이터 갱신 (목록 새로고침)
       if (onSuccess) onSuccess(planetName, selectedPlanetId);
+
+      // 2. 입력 모달 닫기
       onClose();
+
+      // ✅ 3. [추가] 성공 알림 띄우기 (모달 닫힌 후 0.3초 뒤 실행)
+      setTimeout(() => {
+        showAlert({
+          title: "생성 완료",
+          description: `"${planetName}" 행성이 성공적으로 만들어졌어요!`,
+          hideCancel: true, // 확인 버튼만 표시
+          closeOnConfirm: true, // 확인 누르면 닫힘
+        });
+      }, 200);
     } catch (error) {
       console.error(error);
-      Alert.alert("오류", "행성 생성에 실패했습니다.");
+      showAlert({
+        title: "오류",
+        description: "행성 생성에 실패했습니다.",
+        hideCancel: true,
+      });
     } finally {
       setIsLoading(false);
     }
@@ -95,11 +116,9 @@ export default function AddPlanetModal({
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         className="w-full"
-        keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 0}
       >
         <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
           <View className="pb-5">
-            {/* --- 섹션 1: 이름 입력 --- */}
             <Text className="text-lg font-bold mb-3 text-gray-600 ml-2">
               행성 이름을 설정해주세요
             </Text>
@@ -112,15 +131,10 @@ export default function AddPlanetModal({
                 value={planetName}
                 onChangeText={setPlanetName}
                 maxLength={12}
-                style={{
-                  paddingVertical: 0,
-                  textAlignVertical: "center",
-                  lineHeight: undefined,
-                }}
+                style={{ paddingVertical: 0 }}
               />
             </View>
 
-            {/* --- 섹션 2: 이미지 선택 --- */}
             <Text className="text-lg font-bold mb-3 text-gray-600 ml-2">
               원하는 행성 이미지를 선택해주세요
             </Text>
@@ -134,7 +148,6 @@ export default function AddPlanetModal({
                 <View className="flex-row flex-wrap justify-center gap-5 gap-y-4">
                   {PLANET_OPTIONS.filter((item) => item.id !== 1).map(
                     (item) => {
-                      // 내가 보유 중인 행성이지만, 현재 선택된 것은 아닌 경우 비활성화
                       const isOwnedByOthers = ownedPlanetIds.includes(item.id);
                       const isSelected = selectedPlanetId === item.id;
 
@@ -142,7 +155,6 @@ export default function AddPlanetModal({
                         <TouchableOpacity
                           key={item.id}
                           onPress={() => setSelectedPlanetId(item.id)}
-                          // 이미 보유한 행성 이미지는 중복 선택 불가
                           disabled={isOwnedByOthers}
                           className={`w-24 items-center justify-center mb-2 ${
                             isOwnedByOthers ? "opacity-30" : "opacity-100"
@@ -182,7 +194,6 @@ export default function AddPlanetModal({
               )}
             </View>
 
-            {/* --- 확인 버튼 --- */}
             <View className="items-end mt-6">
               <TouchableOpacity
                 onPress={handleConfirm}
