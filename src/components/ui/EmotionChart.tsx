@@ -22,6 +22,14 @@ type ChartData = {
   color: string;
 };
 
+interface EmotionPieChartProps {
+  onDataLoaded?: (data: {
+    label: string;
+    color: string;
+    count: number;
+  }) => void;
+}
+
 const EMOTION_CONFIG: Record<string, { color: string }> = {
   기쁨: { color: "#FFFBB1" },
   슬픔: { color: "#D4E7FF" },
@@ -57,11 +65,11 @@ function describeArc(startAngle: number, endAngle: number) {
   `;
 }
 
-export default function EmotionPieChart() {
+export default function EmotionPieChart({
+  onDataLoaded,
+}: EmotionPieChartProps) {
   const [emotions, setEmotions] = useState<ChartData[]>([]);
   const [loading, setLoading] = useState(true);
-  const currentMonth = new Date().getMonth() + 1;
-
   const moveAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(1)).current;
 
@@ -97,6 +105,21 @@ export default function EmotionPieChart() {
         .filter((item: ChartData) => item.value > 0);
 
       setEmotions(formattedData);
+
+      if (formattedData.length > 0) {
+        const dominant = formattedData.reduce(
+          (prev: ChartData, current: ChartData) => {
+            return current.value > prev.value ? current : prev;
+          }
+        );
+        if (onDataLoaded) {
+          onDataLoaded({
+            label: dominant.label,
+            color: dominant.color,
+            count: dominant.value,
+          });
+        }
+      }
     } catch (error) {
       console.error("차트 데이터 로딩 에러:", error);
     } finally {
@@ -111,7 +134,6 @@ export default function EmotionPieChart() {
     }, [])
   );
 
-  // --- 애니메이션 설정 (컴포넌트 마운트 시 한 번만 실행) ---
   useEffect(() => {
     // 그래프 뒷부분 블러 모션
     Animated.loop(
@@ -131,7 +153,6 @@ export default function EmotionPieChart() {
       ])
     ).start();
 
-    // 그래프 스케일 모션
     Animated.loop(
       Animated.sequence([
         Animated.timing(scaleAnim, {
@@ -185,16 +206,7 @@ export default function EmotionPieChart() {
   const blurColor = dominantEmotion.color;
 
   return (
-    <View className="items-center justify-center mt-4">
-      <Text className="text-[20px] font-bold mb-3 text-[#4A5086]">
-        {currentMonth}월의 감정
-      </Text>
-      <Text className="text-[15px] text-gray-500 mb-6 text-center">
-        이번 달에 가장 많이 느낀 감정은{" "}
-        <Text className="text-[#7B7CFF]">{dominantEmotion.label}</Text>
-        이에요.
-      </Text>
-
+    <View className="items-center justify-center mt-2">
       <View
         className="items-center justify-center mt-5"
         style={{ width: SIZE, height: SIZE }}
