@@ -411,34 +411,46 @@ export default function FriendDetailScreen() {
 function MarbleSlots({
   beads,
   onPressBead,
+  cardWidth,
 }: {
   beads: Bead[];
   onPressBead: (b: Bead) => void;
+  cardWidth: number;
 }) {
-  // 5개 기준 슬라이싱
+
+  const ROW_PAD = 16;     
+  const ROW_GAP_FIX = 0;  
+  const SLOT_W = (cardWidth - ROW_PAD * 2) / 5;
+
+  const BUBBLE_W = Math.min(65, SLOT_W);
+  const EMPTY_W = BUBBLE_W; 
+
   const rows = useMemo(() => {
     const out: Bead[][] = [];
-    for (let i = 0; i < beads.length; i += 5) {
-      out.push(beads.slice(i, i + 5));
-    }
+    for (let i = 0; i < beads.length; i += 5) out.push(beads.slice(i, i + 5));
     return out;
   }, [beads]);
 
   return (
     <>
       {rows.map((row, rowIdx) => {
-          const slots: (Bead | null)[] = Array.from({ length: 5 }, (_, i) => row[i] ?? null);
-          const isLast = rowIdx === rows.length - 1;
+        const slots: (Bead | null)[] = Array.from(
+          { length: 5 },
+          (_, i) => row[i] ?? null
+        );
+        const isLast = rowIdx === rows.length - 1;
+
         return (
           <View
             key={rowIdx}
             style={{
-              width: 296,
+              width: cardWidth,        
               height: 61,
               backgroundColor: "rgba(229, 231, 235, 0.75)",
-              borderColor: "rgba(209, 213, 219, 0.8)",  
+              borderColor: "rgba(209, 213, 219, 0.8)",
+              borderWidth: 1,
               borderRadius: 30.5,
-              paddingHorizontal: 16,
+              paddingHorizontal: ROW_PAD,
               flexDirection: "row",
               alignItems: "center",
               justifyContent: "space-between",
@@ -447,17 +459,24 @@ function MarbleSlots({
           >
             {slots.map((b, idx) => {
               if (!b) {
-                return <View key={`empty-${rowIdx}-${idx}`} style={{ width: 46, height: 46 }} />;
+                return (
+                  <View
+                    key={`empty-${rowIdx}-${idx}`}
+                    style={{ width: EMPTY_W, height: EMPTY_W }}
+                  />
+                );
               }
+
               return (
                 <TouchableOpacity
                   key={b.id}
                   activeOpacity={0.85}
                   onPress={() => onPressBead(b)}
+                  style={{ width: SLOT_W, alignItems: "center" }} 
                 >
                   <Image
                     source={getBubbleImage(b.emotion)}
-                    style={{ width: 46, height: 46 }}
+                    style={{ width: BUBBLE_W, height: BUBBLE_W }}
                     resizeMode="contain"
                   />
                 </TouchableOpacity>

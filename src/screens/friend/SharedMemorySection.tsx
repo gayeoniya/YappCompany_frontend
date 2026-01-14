@@ -20,6 +20,7 @@ type Props<T extends { sender_ID: string }> = {
   MarbleSlots: React.ComponentType<{
     beads: T[];
     onPressBead: (b: T) => void;
+    cardWidth: number;  
   }>;
 
   onPressBead: (b: T) => void;
@@ -89,15 +90,6 @@ export default function SharedMemorySection<T extends { sender_ID: string }>({
           {pages[page]?.titleRight ?? "님과 나의 추억"}
         </Text>
       </View>
-
-      {/* <View style={{
-        backgroundColor: "#E6E9F0",
-        borderRadius: 15,
-        paddingTop: 10,
-        paddingBottom: 16,
-        position: "relative",
-        }}
-      > */}
         {/* Dots */}
         <View
           pointerEvents="none"
@@ -136,7 +128,7 @@ export default function SharedMemorySection<T extends { sender_ID: string }>({
           renderItem={({ item }) => (
             <View style={{ width: CARD_W, paddingHorizontal: 16 }}>
               {item.data.length > 0 ? (
-                <MarbleSlots beads={item.data} onPressBead={onPressBead} />
+                <MarbleSlots beads={item.data} onPressBead={onPressBead} cardWidth={CARD_W-32}  />
               ) : (
                 <View
                   style={{
@@ -156,6 +148,5 @@ export default function SharedMemorySection<T extends { sender_ID: string }>({
           )}
         />
       </View>    
-    //</View>
   );
 }
