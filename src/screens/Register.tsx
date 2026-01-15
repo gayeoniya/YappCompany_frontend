@@ -26,7 +26,7 @@ import Toast from "react-native-toast-message"; // Toast 호출용
 // Components & Icons
 import CustomHeader from "../components/ui/CustomHeader";
 import ProfileImagePickerModal from "../components/ui/ProfileImagePickerModal";
-import { LeftArrowIcon } from "../components/icons";
+import { LeftArrowIcon, LogoIcon } from "../components/icons";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
 // ✅ Type Definition
@@ -186,18 +186,12 @@ export default function Register() {
   return (
     <SafeAreaView edges={["top"]} className="flex-1 bg-white">
       <CustomHeader
-        left={<LeftArrowIcon />}
+        left={<LeftArrowIcon size={29} />}
         onLeftPress={() => {
           if (navigation.canGoBack()) navigation.goBack();
           else navigation.navigate("Login");
         }}
-        title={
-          <Image
-            source={require("@/src/assets/img/logo_puple.png")}
-            className="w-32 h-10"
-            resizeMode="contain"
-          />
-        }
+        title={<LogoIcon size={75} />}
       />
 
       <KeyboardAwareScrollView
