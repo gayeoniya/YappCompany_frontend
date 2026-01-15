@@ -151,7 +151,7 @@ export default function DailyMemoryScreen() {
   // --- [UX: 삭제 후 지연 리프레시 로직] ---
   const onRefreshAfterDelete = useCallback(async () => {
     // 1. 0.8초 대기 (모달 닫힘 & 토스트 확인 시간 확보)
-    await new Promise((resolve) => setTimeout(resolve, 800));
+    await new Promise((resolve) => setTimeout(resolve, 500));
 
     // 2. 다음에 보여줄 인덱스 계산
     const isLastItem = activeIndex >= memories.length - 1;
