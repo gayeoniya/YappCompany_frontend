@@ -58,7 +58,7 @@ function MarbleSlots<T extends SharedBead>({
           <View
             key={rowIdx}
             // h-[81px] -> h-20 (80px) 표준값 사용, 원한다면 h-[81px] 유지 가능
-            className={`w-full h-20 bg-gray-200/75 border border-gray-300/80 rounded-full flex-row justify-between items-center px-4 ${
+            className={`w-full h-[81px] bg-gray-200/75 border border-gray-300/80 rounded-full flex-row justify-between items-center px-4 ${
               isLast ? "mb-0" : "mb-4"
             }`}
           >
@@ -71,11 +71,11 @@ function MarbleSlots<T extends SharedBead>({
                   <TouchableOpacity
                     activeOpacity={0.7}
                     onPress={() => onPressBead(b)}
-                    className="w-16 h-16 items-center justify-center"
+                    className="w-[65px] h-[65px] items-center justify-center"
                   >
                     <Image
                       source={getBubbleImage(b.emotion)}
-                      className="w-16 h-16"
+                      className="w-full h-full"
                       resizeMode="contain"
                     />
                   </TouchableOpacity>
@@ -150,16 +150,16 @@ export default function SharedMemorySection<T extends SharedBead>({
   return (
     <View className="pt-8 px-4">
       {/* 타이틀 헤더 */}
-      <View className="flex-row items-center mb-3 ml-3">
+      <View className="flex-row items-center mb-3 ml-4">
         <Text
           numberOfLines={1}
-          className="text-xl font-extrabold text-[#A29AE8]"
+          className="text-2xl font-extrabold text-[#A29AE8]"
         >
           {friendName}
         </Text>
         <Text
           numberOfLines={1}
-          className="text-xl font-extrabold text-[#252831]"
+          className="text-2xl font-extrabold text-[#252831]"
         >
           {pages[page]?.titleRight ?? "님과 나의 추억"}
         </Text>
@@ -196,7 +196,7 @@ export default function SharedMemorySection<T extends SharedBead>({
             {item.data.length > 0 ? (
               <MarbleSlots beads={item.data} onPressBead={onPressBead} />
             ) : (
-              <View className="bg-gray-100 rounded-2xl py-9 items-center justify-center">
+              <View className="w-full h-[81px] bg-gray-200/75 border border-gray-300/80 rounded-full flex-row items-center justify-center px-4">
                 <Text className="text-sm font-bold text-gray-400">
                   {item.emptyText}
                 </Text>
