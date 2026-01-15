@@ -204,7 +204,7 @@ export default function DailyMemoryScreen() {
         />
       ) : (
         // 3. 데이터 없음: 안내 문구
-        <View className="flex-1 justify-center items-center pb-20">
+        <View className="flex-1 justify-center items-center pb-32">
           <Text className="text-gray-300 text-lg font-bold">
             이 날의 기억 구슬이 없어요.
           </Text>

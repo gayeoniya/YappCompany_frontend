@@ -1,29 +1,40 @@
-import React, { useState, useRef } from "react";
+// src/screens/Register.tsx
+import React, { useState } from "react";
 import {
   View,
   Text,
   TextInput,
   TouchableOpacity,
   Image,
-  Alert,
   ActivityIndicator,
-  KeyboardAvoidingView,
-  ScrollView,
   Keyboard,
-  Platform,
   Pressable,
-  Modal,
-  TouchableWithoutFeedback,
-  Animated,
 } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import * as ImagePicker from "expo-image-picker";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { RootStackParamList } from "../navigation/types";
 import api from "../api/api";
 import { useAuth } from "../context/AuthProvider";
 import "@/global.css";
+
+// ✅ 라이브러리 import
+import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
+import Toast from "react-native-toast-message"; // Toast 추가
+
+// Components & Icons
+import CustomHeader from "../components/ui/CustomHeader";
+import ProfileImagePickerModal from "../components/ui/ProfileImagePickerModal"; // 분리된 모달 import
+import { LeftArrowIcon } from "../components/icons";
+import Ionicons from "@expo/vector-icons/Ionicons";
+
+// ✅ Type Definition: 업로드할 이미지 파일 타입 정의
+interface UploadFile {
+  uri: string;
+  name: string;
+  type: string;
+}
 
 export default function Register() {
   const navigation =
@@ -43,13 +54,12 @@ export default function Register() {
   );
 
   const [modalVisible, setModalVisible] = useState(false);
-  const slideAnim = useRef(new Animated.Value(300)).current;
 
+  // Focus 상태
   const [isNicknameFocused, setIsNicknameFocused] = useState(false);
   const [isUserIdFocused, setIsUserIdFocused] = useState(false);
   const [isIntroFocused, setIsIntroFocused] = useState(false);
 
-  // 에러 타입에 'invalid_format' 추가
   const [userIdError, setUserIdError] = useState<
     null | "short" | "duplicate" | "invalid_format"
   >(null);
@@ -59,27 +69,11 @@ export default function Register() {
   const isDisabled =
     !nickname || !userId || loading || userIdError !== null || isCheckingId;
 
-  // --- 모달 ---
-  const openModal = () => {
-    setModalVisible(true);
-    Animated.timing(slideAnim, {
-      toValue: 0,
-      duration: 300,
-      useNativeDriver: true,
-    }).start();
-  };
+  // --- 모달 로직 ---
+  const openModal = () => setModalVisible(true);
+  const closeModal = () => setModalVisible(false);
 
-  const closeModal = () => {
-    Animated.timing(slideAnim, {
-      toValue: 300,
-      duration: 200,
-      useNativeDriver: true,
-    }).start(() => {
-      setModalVisible(false);
-    });
-  };
-
-  // --- 이미지 ---
+  // --- 이미지 로직 ---
   const pickImage = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
@@ -103,22 +97,18 @@ export default function Register() {
     else pickImage();
   };
 
-  // --- ID 유효성 검사 로직 강화 ---
+  // --- ID 유효성 검사 ---
   const checkUserId = async (id: string) => {
-    // 1. 길이 검사
     if (id.length < 3) {
       setUserIdError("short");
       return;
     }
-
-    // 2. 형식 검사 (정규식: 영문, 숫자, _ 만 허용)
     const regex = /^[a-zA-Z0-9_]+$/;
     if (!regex.test(id)) {
-      setUserIdError("invalid_format"); // 한글, 공백, 특수문자 들어오면 여기서 걸림
+      setUserIdError("invalid_format");
       return;
     }
 
-    // 3. 중복 검사 (서버 통신)
     setIsCheckingId(true);
     try {
       const response = await api.get("/auth/check-id", {
@@ -147,11 +137,14 @@ export default function Register() {
         const filename = profileImage.split("/").pop();
         const match = /\.(\w+)$/.exec(filename || "");
         const type = match ? `image/${match[1]}` : `image/jpeg`;
-        formData.append("file", {
+
+        // ✅ Type Safety: 타입 단언을 사용하여 안전하게 formData에 추가
+        const fileData: UploadFile = {
           uri: profileImage,
-          name: filename,
+          name: filename || "profile.jpg",
           type: type,
-        } as any);
+        };
+        formData.append("file", fileData as unknown as Blob);
       }
 
       const response = await api.post("/auth/register", formData, {
@@ -159,279 +152,247 @@ export default function Register() {
         transformRequest: (data) => data,
       });
 
-      await login(response.data.access_token);
+      // ✅ 성공 시 토스트 메시지
+      Toast.show({
+        type: "success",
+        text1: "회원가입 완료! 🎉",
+        text2: "환영합니다! 로그인을 진행해주세요.",
+        position: "bottom",
+        visibilityTime: 2000,
+      });
+
+      // 잠시 대기 후 이동
+      setTimeout(async () => {
+        await login(response.data.access_token);
+      }, 1000);
     } catch (error: any) {
       const errorData = error.response?.data;
       const errorMessage = errorData?.detail || "오류가 발생했습니다.";
-      Alert.alert(
-        "실패",
-        typeof errorMessage === "string"
-          ? errorMessage
-          : JSON.stringify(errorMessage)
-      );
+
+      // ✅ 에러 시 토스트 메시지
+      Toast.show({
+        type: "error",
+        text1: "회원가입 실패",
+        text2:
+          typeof errorMessage === "string"
+            ? errorMessage
+            : "다시 시도해주세요.",
+        position: "bottom",
+      });
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      className="flex-1 bg-white"
-    >
-      <Pressable className="flex-1 px-6 pt-12 pb-10" onPress={Keyboard.dismiss}>
-        <View className="flex-1 bg-white">
-          <View className="relative flex-row items-center justify-center w-full mt-6 mb-10 h-10">
-            <TouchableOpacity
-              onPress={() => {
-                if (navigation.canGoBack()) navigation.goBack();
-                else navigation.navigate("Login");
-              }}
-              className="absolute left-0 w-10 h-10 justify-center z-10"
-            >
-              <Image
-                source={require("@/src/assets/img/go_back.png")}
-                className="w-6 h-6"
-                resizeMode="contain"
-              />
-            </TouchableOpacity>
+    <SafeAreaView edges={["top"]} className="flex-1 bg-white">
+      <CustomHeader
+        left={<LeftArrowIcon />}
+        onLeftPress={() => {
+          if (navigation.canGoBack()) navigation.goBack();
+          else navigation.navigate("Login");
+        }}
+        title={
+          <Image
+            source={require("@/src/assets/img/logo_puple.png")}
+            className="w-32 h-10"
+            resizeMode="contain"
+          />
+        }
+      />
 
-            {/* 로고: 중앙에 위치 */}
-            <Image
-              source={require("@/src/assets/img/logo_puple.png")}
-              className="w-32 h-10"
-              resizeMode="contain"
+      {/* ✅ Style Optimization: ScrollView 설정 개선 */}
+      <KeyboardAwareScrollView
+        className="flex-1"
+        contentContainerClassName="px-6 pb-10" // Padding 통일
+        enableOnAndroid={true}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        // extraScrollHeight 제거됨
+      >
+        <Pressable className="flex-1" onPress={Keyboard.dismiss}>
+          {/* 프로필 이미지 */}
+          <View className="items-center mt-5 mb-8">
+            <TouchableOpacity
+              onPress={handleProfileImagePress}
+              activeOpacity={0.8}
+            >
+              <View className="w-28 h-28 rounded-full bg-gray-200 items-center justify-center overflow-hidden border border-gray-100 relative">
+                {profileImage ? (
+                  <Image
+                    source={{ uri: profileImage }}
+                    className="w-full h-full"
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <Image
+                    source={require("@/src/assets/img/noneprofile.png")}
+                    className="w-full h-full"
+                    resizeMode="cover"
+                  />
+                )}
+                <View className="absolute bottom-0 right-0 w-full h-8 bg-black/30 items-center justify-center">
+                  <Ionicons name="camera" size={16} color="white" />
+                </View>
+              </View>
+            </TouchableOpacity>
+          </View>
+
+          {/* ID 입력창 */}
+          <Text className="text-[16px] font-semibold mb-2 text-[#252831]">
+            ID를 설정해주세요
+          </Text>
+          <View className="mb-6">
+            <View
+              className={`border-2 rounded-2xl px-4 py-3 flex-row items-center justify-between ${
+                userIdError
+                  ? "border-red-500"
+                  : isUserIdFocused || userId.length > 0
+                  ? "border-[#5B5F9D]"
+                  : "border-[#C8C9E8]"
+              }`}
+            >
+              <View className="flex-1">
+                <View className="flex-row">
+                  <Text className="py-1 text-[#5B5F9D] font-semibold text-xs">
+                    사용자 ID
+                  </Text>
+                  <Text className="py-1 text-[#DC5454] font-semibold text-xs ml-1">
+                    (변경 불가)
+                  </Text>
+                </View>
+                <TextInput
+                  value={userId}
+                  onChangeText={(text) => {
+                    setUserId(text);
+                    setUserIdError(null);
+                  }}
+                  placeholder="ID를 입력해주세요"
+                  placeholderTextColor="#9CA3AF"
+                  autoCapitalize="none"
+                  maxLength={20}
+                  returnKeyType="next"
+                  onFocus={() => setIsUserIdFocused(true)}
+                  onBlur={() => {
+                    setIsUserIdFocused(false);
+                    if (userId) checkUserId(userId);
+                  }}
+                  className="text-base text-black p-0 m-0 leading-5"
+                />
+              </View>
+              {isCheckingId ? (
+                <ActivityIndicator size="small" color="#5B5F9D" />
+              ) : userIdError ? (
+                <Ionicons name="close-circle" size={20} color="#EF4444" />
+              ) : userId.length > 0 ? (
+                <Ionicons name="checkmark-circle" size={20} color="#5B5F9D" />
+              ) : null}
+            </View>
+            {userIdError === "short" && (
+              <Text className="text-red-500 text-sm mt-1 ml-1">
+                아이디는 3글자 이상이어야 합니다.
+              </Text>
+            )}
+            {userIdError === "duplicate" && (
+              <Text className="text-red-500 text-sm mt-1 ml-1">
+                이미 사용 중인 아이디입니다.
+              </Text>
+            )}
+            {userIdError === "invalid_format" && (
+              <Text className="text-red-500 text-sm mt-1 ml-1">
+                영문, 숫자, 밑줄(_)만 사용할 수 있습니다.
+              </Text>
+            )}
+            {userId.length > 0 && !userIdError && !isCheckingId && (
+              <Text className="text-[#5B5F9D] text-sm mt-1 ml-1">
+                사용 가능한 아이디입니다.
+              </Text>
+            )}
+          </View>
+
+          {/* 닉네임 입력창 */}
+          <Text className="text-[16px] font-semibold mb-2 text-[#252831]">
+            닉네임을 설정해주세요
+          </Text>
+          <View
+            className={`border-2 rounded-2xl px-4 py-3 mb-6 ${
+              isNicknameFocused || nickname.length > 0
+                ? "border-[#5B5F9D]"
+                : "border-[#C8C9E8]"
+            }`}
+          >
+            <Text className="py-1 text-[#5B5F9D] font-semibold text-xs">
+              닉네임
+            </Text>
+            <TextInput
+              value={nickname}
+              onChangeText={setNickname}
+              placeholder="닉네임을 입력해주세요"
+              placeholderTextColor="#9CA3AF"
+              maxLength={12}
+              returnKeyType="next"
+              onFocus={() => setIsNicknameFocused(true)}
+              onBlur={() => setIsNicknameFocused(false)}
+              className="text-base text-black p-0 m-0 leading-5"
             />
           </View>
 
-          <ScrollView
-            contentContainerStyle={{ flexGrow: 1 }}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
+          {/* 한 줄 소개 입력창 */}
+          <Text className="text-[16px] font-semibold mb-2 text-[#252831]">
+            한 줄 소개
+          </Text>
+          <View
+            className={`border-2 rounded-2xl px-4 py-3 mb-8 h-32 relative ${
+              isIntroFocused || intro.length > 0
+                ? "border-[#5B5F9D]"
+                : "border-[#C8C9E8]"
+            }`}
           >
-            {/* 프로필 이미지 */}
-            <View className="items-center mt-5 mb-8">
-              <TouchableOpacity
-                onPress={handleProfileImagePress}
-                activeOpacity={0.8}
-              >
-                <View className="w-28 h-28 rounded-full bg-gray-200 items-center justify-center overflow-hidden border border-gray-100">
-                  {profileImage ? (
-                    <Image
-                      source={{ uri: profileImage }}
-                      className="w-full h-full"
-                      resizeMode="cover"
-                    />
-                  ) : (
-                    <Image
-                      source={require("@/src/assets/img/noneprofile.png")}
-                      className="w-full h-full"
-                      resizeMode="cover"
-                    />
-                  )}
-                  <View className="absolute bottom-0 right-0 w-full h-8 bg-black/20 items-center justify-center">
-                    <Ionicons name="camera" size={16} color="white" />
-                  </View>
-                </View>
-              </TouchableOpacity>
-            </View>
-
-            {/* ID 입력창*/}
-            <Text className="text-[16px] font-semibold mb-2">
-              ID를 설정해주세요
+            <TextInput
+              value={intro}
+              onChangeText={setIntro}
+              placeholder="한 줄 소개를 입력해주세요"
+              placeholderTextColor="#9CA3AF"
+              multiline
+              numberOfLines={4}
+              textAlignVertical="top"
+              maxLength={50}
+              returnKeyType="done"
+              onSubmitEditing={Keyboard.dismiss}
+              blurOnSubmit={true}
+              onFocus={() => setIsIntroFocused(true)}
+              onBlur={() => setIsIntroFocused(false)}
+              className="text-base text-black h-[85%]"
+            />
+            <Text className="text-right text-gray-400 text-xs absolute bottom-3 right-4">
+              {intro.length}/50
             </Text>
-            <View className="mb-6">
-              <View
-                className={`border-2 rounded-2xl px-4 py-3 flex-row items-center justify-between ${
-                  userIdError
-                    ? "border-red-500"
-                    : isUserIdFocused || userId.length > 0
-                    ? "border-[#5B5F9D]"
-                    : "border-[#C8C9E8]"
-                }`}
-              >
-                <View className="flex-1">
-                  <View className="flex-row">
-                    <Text className="py-1 text-[#5B5F9D] font-semibold">
-                      사용자 ID
-                    </Text>
-                    <Text className="py-1 text-[#DC5454] font-semibold">
-                      {" "}
-                      (변경 불가)
-                    </Text>
-                  </View>
-                  <TextInput
-                    value={userId}
-                    onChangeText={(text) => {
-                      setUserId(text);
-                      setUserIdError(null);
-                    }}
-                    placeholder="ID를 입력해주세요"
-                    autoCapitalize="none"
-                    maxLength={20}
-                    onFocus={() => setIsUserIdFocused(true)}
-                    onBlur={() => {
-                      setIsUserIdFocused(false);
-                      if (userId) checkUserId(userId);
-                    }}
-                    className="text-base"
-                  />
-                </View>
-                {/* 상태 아이콘 표시 로직 */}
-                {isCheckingId ? (
-                  <ActivityIndicator size="small" color="#5B5F9D" />
-                ) : userIdError ? (
-                  // 에러가 있으면(짧거나, 중복이거나, 형식이 틀리거나) 빨간 X
-                  <Ionicons name="close-circle" size={20} color="red" />
-                ) : userId.length > 0 ? (
-                  // 값이 있고 에러가 없으면 파란 체크
-                  <Ionicons name="checkmark-circle" size={20} color="#5B5F9D" />
-                ) : null}
-              </View>
+          </View>
 
-              {/* 에러 메시지 분기 처리 */}
-              {userIdError === "short" && (
-                <Text className="text-red-500 text-sm mt-1 ml-1">
-                  아이디는 3글자 이상이어야 합니다.
-                </Text>
-              )}
-              {userIdError === "duplicate" && (
-                <Text className="text-red-500 text-sm mt-1 ml-1">
-                  이미 사용 중인 아이디입니다.
-                </Text>
-              )}
-              {userIdError === "invalid_format" && (
-                <Text className="text-red-500 text-sm mt-1 ml-1">
-                  영문, 숫자, 밑줄(_)만 사용할 수 있습니다.
-                </Text>
-              )}
+          {/* ✅ 버튼 위치 수정: mt-auto 제거 -> mt-4로 입력창 바로 아래 배치 */}
+          <TouchableOpacity
+            disabled={isDisabled}
+            onPress={handleRegister}
+            className={`h-14 rounded-2xl items-center justify-center mt-4 mb-6 ${
+              isDisabled ? "bg-gray-300" : "bg-[#5B5F9D]"
+            }`}
+          >
+            {loading ? (
+              <ActivityIndicator size="small" color="white" />
+            ) : (
+              <Text className="text-white text-[16px] font-semibold">완료</Text>
+            )}
+          </TouchableOpacity>
+        </Pressable>
+      </KeyboardAwareScrollView>
 
-              {/* 성공 메시지 */}
-              {userId.length > 0 && !userIdError && !isCheckingId && (
-                <Text className="text-[#5B5F9D] text-sm mt-1 ml-1">
-                  사용 가능한 아이디입니다.
-                </Text>
-              )}
-            </View>
-
-            {/* 닉네임 입력창 */}
-            <Text className="text-[16px] font-semibold mb-2">
-              닉네임을 설정해주세요
-            </Text>
-            <View
-              className={`border-2 rounded-2xl px-4 py-3 mb-6 ${
-                isNicknameFocused || nickname.length > 0
-                  ? "border-[#5B5F9D]"
-                  : "border-[#C8C9E8]"
-              }`}
-            >
-              <Text className="py-1 text-[#5B5F9D] font-semibold">닉네임</Text>
-              <TextInput
-                value={nickname}
-                onChangeText={setNickname}
-                placeholder="닉네임을 입력해주세요"
-                maxLength={12}
-                onFocus={() => setIsNicknameFocused(true)}
-                onBlur={() => setIsNicknameFocused(false)}
-                className="text-base"
-              />
-            </View>
-
-            {/* 한 줄 소개 입력창 */}
-            <Text className="text-[16px] font-semibold mb-2">한 줄 소개</Text>
-            <View
-              className={`border-2 rounded-2xl px-4 py-3 mb-6 h-32 ${
-                isIntroFocused || intro.length > 0
-                  ? "border-[#5B5F9D]"
-                  : "border-[#C8C9E8]"
-              }`}
-            >
-              <TextInput
-                value={intro}
-                onChangeText={setIntro}
-                placeholder="한 줄 소개를 입력해주세요"
-                multiline
-                numberOfLines={4}
-                textAlignVertical="top"
-                maxLength={100}
-                onFocus={() => setIsIntroFocused(true)}
-                onBlur={() => setIsIntroFocused(false)}
-                className="text-base h-[85%]"
-              />
-              <Text className="text-right text-gray-400 text-xs absolute bottom-2 right-4">
-                {intro.length}/100
-              </Text>
-            </View>
-
-            {/* 완료 버튼 */}
-            <TouchableOpacity
-              disabled={isDisabled}
-              onPress={handleRegister}
-              className={`h-14 rounded-2xl items-center justify-center ${
-                isDisabled ? "bg-gray-300" : "bg-[#5B5F9D]"
-              }`}
-            >
-              {loading ? (
-                <ActivityIndicator size="small" color="white" />
-              ) : (
-                <Text className="text-white text-[16px] font-semibold">
-                  완료
-                </Text>
-              )}
-            </TouchableOpacity>
-          </ScrollView>
-        </View>
-
-        {/* 모달 */}
-        <Modal
-          animationType="fade"
-          transparent={true}
-          visible={modalVisible}
-          statusBarTranslucent={true}
-          onRequestClose={closeModal}
-        >
-          <TouchableWithoutFeedback onPress={closeModal}>
-            <View className="flex-1 justify-end bg-black/50">
-              <TouchableWithoutFeedback>
-                <Animated.View
-                  className="bg-white rounded-t-3xl p-6 pb-10 w-full"
-                  style={{ transform: [{ translateY: slideAnim }] }}
-                >
-                  <Text className="text-lg font-bold mb-6 text-center text-gray-800 pt-2">
-                    프로필 사진 설정
-                  </Text>
-
-                  <TouchableOpacity
-                    onPress={pickImage}
-                    className="flex-row items-center p-4 mb-2 bg-gray-100 rounded-xl"
-                  >
-                    <Ionicons name="images-outline" size={24} color="#333" />
-                    <Text className="text-base font-medium ml-3 text-gray-800">
-                      앨범에서 사진 선택
-                    </Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    onPress={resetProfileImage}
-                    className="flex-row items-center p-4 mb-2 bg-gray-100 rounded-xl"
-                  >
-                    <Ionicons name="trash-outline" size={24} color="#DC5454" />
-                    <Text className="text-base font-medium ml-3 text-[#DC5454]">
-                      기본 이미지로 변경
-                    </Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity onPress={closeModal} className="mt-2 p-3">
-                    <Text className="text-center text-gray-500 font-medium text-base">
-                      취소
-                    </Text>
-                  </TouchableOpacity>
-                </Animated.View>
-              </TouchableWithoutFeedback>
-            </View>
-          </TouchableWithoutFeedback>
-        </Modal>
-      </Pressable>
-    </KeyboardAvoidingView>
+      {/* ✅ 분리된 모달 컴포넌트 사용 */}
+      <ProfileImagePickerModal
+        visible={modalVisible}
+        onClose={closeModal}
+        onPickImage={pickImage}
+        onResetImage={resetProfileImage}
+      />
+    </SafeAreaView>
   );
 }
