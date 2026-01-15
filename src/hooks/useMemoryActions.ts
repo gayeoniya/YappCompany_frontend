@@ -37,7 +37,7 @@ export const useMemoryActions = (
   const [selectedPlanetIds, setSelectedPlanetIds] = useState<number[]>([]);
   const [initialPlanetIds, setInitialPlanetIds] = useState<number[]>([]);
 
-  // --- [Internal Logic: 친구 목록 조회] ---
+  // --- [Internal Logic] ---
   const fetchFriends = useCallback(async () => {
     try {
       const res = await api.get("/friend/list");
@@ -205,9 +205,7 @@ export const useMemoryActions = (
     }
   };
 
-  // --- [Actions: 삭제 (핵심 수정)] ---
-  // showErrorAlert: 실패 시 전역 알림(showAlert)을 띄울지 여부. (기본값 true)
-  // MemoPopupScreen처럼 모달 위에서 동작할 땐 false로 끄고 로컬 처리를 해야 함.
+  // --- [Actions: 삭제] ---
   const confirmDelete = async (
     idOverride?: number | string,
     showErrorAlert: boolean = true
@@ -238,10 +236,11 @@ export const useMemoryActions = (
     } catch (e: any) {
       console.error("삭제 중 오류 발생:", e);
 
-      // ✅ 전역 알림이 필요할 때만 띄움
       if (showErrorAlert) {
         const serverMsg = e.response?.data?.detail || e.response?.data?.message;
-        const desc = "기억을 삭제하지 못했어요.\n잠시 후 다시 시도해주세요.";
+        const desc = serverMsg
+          ? `서버 메시지: ${serverMsg}`
+          : "삭제에 실패했습니다.";
 
         setTimeout(() => {
           showAlert({
@@ -256,14 +255,28 @@ export const useMemoryActions = (
     }
   };
 
-  const openDelete = (memoryId: number | string) => {
+  // ✅ [수정] isFavorite 인자 추가 및 방어 로직 구현
+  const openDelete = (
+    memoryId: number | string,
+    isFavorite: boolean = false
+  ) => {
     setTargetMemoryId(memoryId);
+
+    // 핵심 기억이면 삭제 불가 알림 띄우고 즉시 종료
+    if (isFavorite) {
+      showAlert({
+        title: "기억 삭제 실패",
+        description: "핵심 기억은 삭제할 수 없어요.",
+        hideCancel: true,
+      });
+      return;
+    }
+
     showAlert({
       title: "기억 삭제",
       description: "정말로 이 기억을 삭제하시겠어요?",
       confirmText: "삭제",
       onConfirm: async () => {
-        // 기본 화면에서는 에러 알림도 useMemoryActions가 담당하므로 true 전달
         return await confirmDelete(memoryId, true);
       },
     });

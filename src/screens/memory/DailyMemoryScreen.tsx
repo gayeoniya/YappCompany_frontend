@@ -186,7 +186,7 @@ export default function DailyMemoryScreen() {
         onHeartPress={(item) => actions.toggleFavorite(item.id)}
         onPlanetPress={(item) => actions.openAddToPlanet(item.id)}
         onSendPress={(item) => actions.openShare(item.id)}
-        onDeletePress={(item) => actions.openDelete(item.id)}
+        onDeletePress={(item) => actions.openDelete(item.id, item.isFavorite)}
       />
 
       {/* 액션 매니저 */}

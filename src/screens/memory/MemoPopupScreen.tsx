@@ -38,11 +38,11 @@ export default function MemoPopupScreen() {
   const { state, actions, setters } = useMemoryActions();
 
   // --- [Local State] ---
-  // 1. 삭제 확인 모달
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
 
-  // 2. 에러 알림 모달 (로컬)
+  // 에러 알림 모달
   const [isErrorOpen, setIsErrorOpen] = useState(false);
+  const [errorTitle, setErrorTitle] = useState("오류 발생"); // 제목 동적 변경
   const [errorMessage, setErrorMessage] = useState("");
 
   const handleClose = () => {
@@ -51,27 +51,32 @@ export default function MemoPopupScreen() {
 
   const handleTapDelete = () => {
     if (!data) return;
+
+    // ✅ [추가] 핵심 기억 삭제 방지 로직 (로컬 체크)
+    if (data.isFavorite) {
+      setErrorTitle("기억 삭제 실패");
+      setErrorMessage("핵심 기억은 삭제할 수 없어요.");
+      setIsErrorOpen(true);
+      return;
+    }
+
     setIsDeleteConfirmOpen(true);
   };
 
-  // ✅ [수정] 삭제 로직: 실패 시 로컬 에러 모달 띄우기
   const handleRealDelete = async () => {
     if (!data) return;
 
-    // 1. 확인 모달 닫기
     setIsDeleteConfirmOpen(false);
 
-    // 2. 삭제 요청 (Silent Mode: true -> 전역 알림 끔)
-    // 모달 위에 모달이 뜨는 충돌(터치 불능)을 막기 위해 false 전달
+    // Silent Mode로 삭제 시도
     const success = await actions.confirmDelete(data.id, false);
 
     if (success) {
-      // 3. 성공 시 팝업 닫기
       handleClose();
     } else {
-      // 4. 실패 시 로컬 에러 모달 띄우기
+      // 서버 에러(행성 등) 발생 시
+      setErrorTitle("오류 발생");
       setErrorMessage("기억을 삭제하지 못했어요.\n잠시 후 다시 시도해주세요.");
-      // 약간의 딜레이를 주어 자연스럽게 연결
       setTimeout(() => setIsErrorOpen(true), 300);
     }
   };
@@ -99,7 +104,6 @@ export default function MemoPopupScreen() {
 
   return (
     <View className="flex-1 bg-black/60 justify-center items-center">
-      {/* 배경 클릭 시 닫기 */}
       <Pressable className="absolute w-full h-full" onPress={handleClose} />
 
       <View className="w-11/12 max-w-sm relative">
@@ -136,16 +140,16 @@ export default function MemoPopupScreen() {
         onClose={() => setIsDeleteConfirmOpen(false)}
         onConfirm={handleRealDelete}
         title="기억 삭제"
-        description={"정말로 이 기억을 삭제하시겠어요?"}
+        description={"정말로 이 기억을 삭제하시겠습니까?"}
         confirmText="삭제"
       />
 
-      {/* 2. 에러 알림 모달 */}
+      {/* 2. 에러 알림 모달 (핵심 기억 삭제 시도 포함) */}
       <AlarmModal
         isVisible={isErrorOpen}
         onClose={() => setIsErrorOpen(false)}
         onConfirm={() => setIsErrorOpen(false)}
-        title="기억 삭제 실패"
+        title={errorTitle}
         description={errorMessage}
         confirmText="확인"
         hideCancel={true}
