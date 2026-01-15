@@ -1,35 +1,24 @@
 import React, { useMemo, useState, useEffect } from "react";
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  Image,
-  Modal,
-  Pressable,
-  Alert,
-} from "react-native";
+import { View, Text, TouchableOpacity, Image } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
-import type { RootStackParamList } from "@/src/navigation/types";
-import { deleteFriend } from "@/src/api/friend";
-import { getOurMemory } from "@/src/api/friend";
-import SharedMemorySection from "@/src/screens/friend/SharedMemorySection"
-import MemoCard from "@/src/components/ui/MemoCard";
-import { getBubbleImage } from "@/src/constants/bubble";
-import CustomHeader from "@/src/components/ui/CustomHeader";
-import { LogoIcon, LeftArrowIcon, DeleteFriend } from "@/src/components/icons";
+import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 
-const BACK = LeftArrowIcon;
-const LOGO = require("@/src/assets/img/logo_purple.png");
-const TRASH = DeleteFriend;
+import { deleteFriend, getOurMemory } from "@/src/api/friend";
+import SharedMemorySection from "@/src/screens/friend/SharedMemorySection";
+import CustomHeader from "@/src/components/ui/CustomHeader";
+import { LogoIcon, LeftArrowIcon } from "@/src/components/icons";
+import { getBubbleImage } from "@/src/constants/bubble";
+import { useAlert } from "@/src/context/AlertContext"; // ✅ 전역 알림
+import { RootStackParamList } from "@/src/navigation/types";
+
 const PROFILE = require("@/src/assets/img/noneprofile.png");
 
-type RouteT = RouteProp<RootStackParamList, "FriendDetailScreen">;
-
-type MemoryMarble = {
-  id: number;
-  title: string;
-};
+type FriendDetailRouteProp = RouteProp<
+  RootStackParamList,
+  "FriendDetailScreen"
+>;
+type FriendDetailNavProp = NativeStackNavigationProp<RootStackParamList>;
 
 type SharedMemory = {
   id: number;
@@ -43,7 +32,7 @@ type SharedMemory = {
 
 type Bead = {
   id: number;
-  sender_ID: string,
+  sender_ID: string;
   emotion: number;
   content: string;
   created_at: string;
@@ -52,36 +41,23 @@ type Bead = {
 
 export default function FriendDetailScreen() {
   const insets = useSafeAreaInsets();
-  const navigation = useNavigation();
-  const route = useRoute<RouteT>();
+  const navigation = useNavigation<FriendDetailNavProp>();
+  const route = useRoute<FriendDetailRouteProp>();
+  const { showAlert } = useAlert(); // ✅ 리모컨
 
-  // params는 타입상 존재해야 함 (FriendDetailScreen params 필수)
   const { friendId, name, profileImg, intro, userId } = route.params;
-
-  useEffect(() => {
-    console.log("FriendDetail params:", route.params);
-    console.log("userId:", route.params.userId);
-  }, [route.params]);
 
   const friendName = name ?? "이름 없음";
   const friendProfileImg = profileImg ?? null;
   const introText = intro ?? "소개가 아직 없어요.";
   const profileSrc = friendProfileImg ? { uri: friendProfileImg } : PROFILE;
 
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-
-  const [memories, setMemories] = useState<MemoryMarble[]>([]);
-
   const [beads, setBeads] = useState<Bead[]>([]);
   const [beadLoading, setBeadLoading] = useState(false);
 
-  const [open, setOpen] = useState(false);
-  const [selected, setSelected] = useState<Bead | null>(null);
-
   useEffect(() => {
     const load = async () => {
-      if (!userId) return; // friend_id에 넣을 값 (지금 params의 userId가 친구의 user_ID임)
+      if (!userId) return;
       try {
         setBeadLoading(true);
         const list: SharedMemory[] = await getOurMemory(userId);
@@ -107,173 +83,128 @@ export default function FriendDetailScreen() {
     load();
   }, [userId]);
 
-  const onConfirmDelete = async () => {
-    if (!userId || deleting) {
-      Alert.alert("오류", `userId 없음: ${String(userId)}`);
+  // 1. 실제 삭제 API를 호출하는 실행 함수 (분리됨)
+  const executeDeleteFriend = async () => {
+    if (!userId) {
+      showAlert({
+        title: "오류",
+        description: "유저 정보가 없습니다.",
+        hideCancel: true,
+      });
       return;
     }
 
-    setDeleteOpen(false); // 먼저 닫아서 중복 클릭 방지
-    setDeleting(true);
-
     try {
       const uid = encodeURIComponent(userId);
-      console.log("DELETE userId:", userId, "encoded:", uid);
+      await deleteFriend(uid);
 
-      const res = await deleteFriend(uid); // 딱 1번만
-      console.log("DELETE success:", res);
-
-      navigation.goBack();
+      // 성공 시 알림 (여기서 성공 알림 띄우고 -> 확인 누르면 뒤로가기)
+      showAlert({
+        title: "삭제 완료",
+        description: "친구 목록에서 삭제되었습니다.",
+        hideCancel: true,
+        closeOnConfirm: true,
+        onConfirm: () => navigation.goBack(),
+      });
     } catch (e: any) {
-      console.log(
-        "DELETE failed:",
-        e?.response?.status,
-        e?.response?.data ?? e
-      );
-
-      // 이미 삭제된 상태로 다시 눌렀을 때 404면 조용히 뒤로 가도 됨(선택)
+      // 이미 없는 유저면(404) 그냥 뒤로가기
       if (e?.response?.status === 404) {
         navigation.goBack();
         return;
       }
 
-      Alert.alert(
-        "삭제 실패",
-        `status: ${e?.response?.status ?? "?"}\n` +
-          `${JSON.stringify(e?.response?.data ?? e?.message ?? e, null, 2)}`
-      );
-    } finally {
-      setDeleting(false);
+      // 실패 시 알림
+      showAlert({
+        title: "삭제 실패",
+        description: "삭제 중 문제가 발생했습니다.",
+        hideCancel: true,
+      });
     }
   };
 
-  const onPressTrash = () => setDeleteOpen(true);
-  const onCancelDelete = () => {
-    if (!deleting) setDeleteOpen(false);
+  // 2. 삭제 버튼 클릭 시 실행되는 함수 (질문만 함)
+  const handleDeleteFriend = () => {
+    showAlert({
+      title: "친구 삭제",
+      description: `${friendName} 님을 친구 목록에서\n삭제하시겠어요?`,
+      confirmText: "삭제",
+      cancelText: "취소",
+      closeOnConfirm: false, // 삭제 로직(executeDeleteFriend) 실행을 위해 바로 닫지 않음
+
+      // 확인 버튼을 눌렀을 때만 실행 함수 호출
+      onConfirm: executeDeleteFriend,
+
+      // 취소 버튼을 누르거나 배경을 누르면,
+      // AlertContext 내부에서 자동으로 모달만 닫으므로 아무 일도 일어나지 않음.
+    });
+  };
+
+  const handlePressBead = (b: Bead) => {
+    const memoData = {
+      id: b.id,
+      date: b.created_at,
+      content: b.content,
+      emotion: b.emotion,
+      diaryImage: b.photo_url ? { uri: b.photo_url } : null,
+      isFavorite: false,
+      from: b.sender_ID,
+    };
+
+    navigation.navigate("MemoPopup", { data: memoData });
   };
 
   return (
     <View className="flex-1 bg-white" style={{ paddingTop: insets.top }}>
       {/* AppBar */}
       <CustomHeader
-        left={<LeftArrowIcon size={31} color={"#4A5086"} />}
+        left={<LeftArrowIcon size={27} color={"#4A5086"} />}
         onLeftPress={() => navigation.goBack()}
         title={<LogoIcon size={75} />}
         right={
           <Image
             source={require("@/src/assets/img/delete_friend.png")}
-            style={{ width: 27, height: 27 }}
+            className="w-[27px] h-[27px]"
             resizeMode="contain"
           />
         }
-        onRightPress={onPressTrash}
+        onRightPress={handleDeleteFriend}
       />
-      {/* Profile */}
-      <View
-        style={{
-          width: "100%",
-          backgroundColor: "rgba(216, 215, 255, 0.3)",
-          position: "relative",
-          paddingBottom: 21,
-        }}
-      >
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            paddingTop: 22,
-            paddingLeft: 23,
-          }}
-        >
-          <View
-            style={{
-              width: 88,
-              height: 88,
-              borderRadius: 44,
-              overflow: "hidden",
-              backgroundColor: "white",
-            }}
-          >
+
+      {/* Profile Section */}
+      <View className="w-full bg-[rgba(216,215,255,0.3)] pb-5 relative">
+        <View className="flex-row items-center pt-6 pl-6">
+          {/* ✅ [수정 2] w-22(없는 클래스) -> w-24(표준 클래스)로 변경 */}
+          <View className="w-24 h-24 rounded-full overflow-hidden bg-white">
             <Image
               source={profileSrc}
-              style={{ width: 88, height: 88 }}
+              className="w-24 h-24"
               resizeMode="cover"
             />
           </View>
 
-          <View style={{ marginLeft: 23 }}>
+          <View className="ml-6 flex-1 pr-4">
             <Text
               numberOfLines={1}
-              style={{ fontSize: 22, color: "#000000" }}
-              className="font-extrabold"
+              className="text-[22px] text-black font-extrabold"
             >
               {friendName}
             </Text>
 
             <Text
               numberOfLines={1}
-              style={{ fontSize: 15, color: "#6B7280", marginTop: 4 }}
-              className="font-semibold"
-              
+              className="text-[15px] text-gray-500 mt-1 font-semibold"
             >
               @{userId}
             </Text>
           </View>
-
         </View>
 
-        <View
-          style={{
-            marginTop: 20,
-            marginLeft: 20,
-            marginRight: 20,
-            backgroundColor: "white",
-            borderWidth: 2,
-            borderColor: "#252831",
-            borderRadius: 18,
-            paddingHorizontal: 18,
-            paddingVertical: 25,
-          }}
-        >
-          <View
-            style={{
-              position: "absolute",
-              left: 30,
-              top: -14,
-              width: 0,
-              height: 0,
-              borderLeftWidth: 10,
-              borderRightWidth: 10,
-              borderBottomWidth: 14,
-              borderLeftColor: "transparent",
-              borderRightColor: "transparent",
-              borderBottomColor: "#252831",
-            }}
-          />
-          <View
-            style={{
-              position: "absolute",
-              left: 31,
-              top: -10,
-              width: 0,
-              height: 0,
-              borderLeftWidth: 9,
-              borderRightWidth: 9,
-              borderBottomWidth: 12,
-              borderLeftColor: "transparent",
-              borderRightColor: "transparent",
-              borderBottomColor: "white",
-            }}
-          />
+        {/* 말풍선 */}
+        <View className="mt-5 mx-5 bg-white border-2 border-[#252831] rounded-2xl px-5 py-6">
+          <View className="absolute left-[30px] -top-[14px] w-0 h-0 border-l-[10px] border-r-[10px] border-b-[14px] border-l-transparent border-r-transparent border-b-[#252831]" />
+          <View className="absolute left-[31px] -top-[10px] w-0 h-0 border-l-[9px] border-r-[9px] border-b-[12px] border-l-transparent border-r-transparent border-b-white" />
 
-          <Text
-            style={{
-              fontSize: 15,
-              fontWeight: "700",
-              color: "#6B7280",
-              lineHeight: 18,
-            }}
-          >
+          <Text className="text-[15px] font-bold text-gray-500 leading-5">
             {introText}
           </Text>
         </View>
@@ -281,149 +212,18 @@ export default function FriendDetailScreen() {
 
       <SharedMemorySection
         friendName={friendName}
-        friendId={userId}   // ✅ 친구 user_ID
+        friendId={userId}
         beads={beads}
         MarbleSlots={MarbleSlots}
-        onPressBead={(b) => {
-          setSelected(b);
-          setOpen(true);
-        }}
+        onPressBead={handlePressBead}
       />
-
-      {/* 삭제 알림창 */}
-      <Modal
-        visible={deleteOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={onCancelDelete}
-      >
-        <Pressable
-          onPress={onCancelDelete}
-          style={{
-            flex: 1,
-            backgroundColor: "transparent",
-            alignItems: "center",
-            justifyContent: "center",
-            paddingHorizontal: 22,
-          }}
-        >
-          <Pressable
-            onPress={() => {}}
-            style={{
-              width: 302,
-              height: 161,
-              backgroundColor: "#FBFCFF",
-              borderRadius: 15,
-              paddingTop: 35,
-              paddingBottom: 17,
-              paddingHorizontal: 17,
-            }}
-          >
-            <Text
-              style={{ textAlign: "center", fontSize: 18, color: "#252831" }}
-              className="font-bold"
-            >
-              <Text style={{ color: "#A29AE8" }}>{friendName}</Text>
-              <Text>님을 친구 목록에서{"\n"}삭제하시겠어요?</Text>
-            </Text>
-
-            <View
-              style={{
-                flexDirection: "row",
-                justifyContent: "space-between",
-                marginTop: 31,
-              }}
-            >
-              <TouchableOpacity
-                onPress={onCancelDelete}
-                disabled={deleting}
-                activeOpacity={0.85}
-                style={{
-                  flex: 1,
-                  height: 38,
-                  backgroundColor: "rgba(37, 40, 49, 0.1)",
-                  borderRadius: 15,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  marginRight: 14,
-                  opacity: deleting ? 0.6 : 1,
-                }}
-              >
-                <Text className="text-[13px] font-bold text-[#252831]">
-                  취소
-                </Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={onConfirmDelete}
-                disabled={deleting}
-                activeOpacity={0.85}
-                style={{
-                  flex: 1,
-                  height: 38,
-                  backgroundColor: "#A29AE8",
-                  borderRadius: 15,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  opacity: deleting ? 0.6 : 1,
-                }}
-              >
-                <Text className="text-[13px] font-bold text-[#FFFFFF]">
-                  {deleting ? "삭제 중..." : "삭제"}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
-
-      {/* Memo Card */}
-      <Modal visible={open} transparent onRequestClose={() => setOpen(false)}>
-        <Pressable
-          onPress={() => setOpen(false)}
-          style={{
-            flex: 1,
-            backgroundColor: "rgba(0,0,0,0.35)",
-            alignItems: "center",
-            justifyContent: "center",
-            paddingHorizontal: 18,
-          }}
-        >
-          <Pressable
-            onPress={() => {}}
-            style={{ width: "100%", maxWidth: 360 }}
-          >
-            {/* 닫기 */}
-            <View style={{ alignItems: "flex-end", marginBottom: 8 }}>
-              <TouchableOpacity
-                onPress={() => {
-                  setOpen(false);
-                  setSelected(null);
-                }}
-                activeOpacity={0.8}
-              >
-                <Text style={{ fontSize: 22, color: "white" }}>✕</Text>
-              </TouchableOpacity>
-            </View>
-
-            {/* 카드 */}
-            {selected && (
-              <MemoCard
-                emotion={selected.emotion}
-                content={selected.content}
-                created_at={selected.created_at}
-                photo_url={selected.photo_url}
-                className="rounded-[18px] overflow-hidden"
-              />
-            )}
-          </Pressable>
-        </Pressable>
-      </Modal>
     </View>
   );
 }
 
-
+// ------------------------------------------------------------------
+// Sub Component: MarbleSlots
+// ------------------------------------------------------------------
 function MarbleSlots({
   beads,
   onPressBead,
@@ -433,14 +233,6 @@ function MarbleSlots({
   onPressBead: (b: Bead) => void;
   cardWidth: number;
 }) {
-  const ROW_H = 81;      
-  const ROW_PAD = 16;     
-  const ROW_GAP = 14;
-  
-
-  const BUBBLE_W = 64; 
-  const SLOT_W = (cardWidth - ROW_PAD * 2) / 5;
-
   const rows = useMemo(() => {
     const out: Bead[][] = [];
     for (let i = 0; i < beads.length; i += 5) out.push(beads.slice(i, i + 5));
@@ -459,43 +251,30 @@ function MarbleSlots({
         return (
           <View
             key={rowIdx}
-            style={{
-              width: cardWidth,
-              height: ROW_H,
-              backgroundColor: "rgba(229, 231, 235, 0.75)",
-              borderColor: "rgba(209, 213, 219, 0.8)",
-              borderRadius: ROW_H / 2, 
-              flexDirection: "row",
-              justifyContent: "space-between", 
-              alignItems: "center",
-              paddingHorizontal: ROW_PAD,
-              borderWidth: 1,
-              marginBottom: isLast ? 0 : ROW_GAP,
-              alignSelf: "center",
-            }}
+            className={`w-full h-[81px] bg-gray-200/75 border border-gray-300/80 rounded-full flex-row justify-between items-center px-4 self-center ${
+              isLast ? "mb-0" : "mb-3.5"
+            }`}
+            style={{ width: cardWidth }}
           >
             {slots.map((b, idx) => (
               <View
                 key={idx}
-                style={{
-                  width: SLOT_W,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
+                className="flex-1 items-center justify-center h-full"
               >
                 {b ? (
                   <TouchableOpacity
                     activeOpacity={0.7}
                     onPress={() => onPressBead(b)}
+                    className="w-16 h-16 items-center justify-center"
                   >
                     <Image
                       source={getBubbleImage(b.emotion)}
-                      style={{ width: BUBBLE_W, height: BUBBLE_W }} 
+                      className="w-16 h-16"
                       resizeMode="contain"
                     />
                   </TouchableOpacity>
                 ) : (
-                  <View style={{ width: "70%", height: "70%" }} />
+                  <View className="w-16 h-16" />
                 )}
               </View>
             ))}
