@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react"; // useState 추가
+import React, { useEffect, useState } from "react";
 import { Pressable, View, Text } from "react-native";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -8,10 +8,7 @@ import { useMemoryActions } from "@/src/hooks/useMemoryActions";
 import MemoryActionManager from "@/src/components/common/MemoryActionManager";
 import { CancelIcon } from "@/src/components/icons";
 import { RootStackParamList } from "@/src/navigation/types";
-
-// ✅ [1] AlarmModal 직접 import (전역 Alert 대신 사용)
 import AlarmModal from "@/src/components/ui/AlarmModal";
-// import { useAlert } from "@/src/context/AlertContext"; // ❌ 이거 안 씀
 
 export interface MemoData {
   id: number | string;
@@ -20,7 +17,6 @@ export interface MemoData {
   emotion: number;
   diaryImage?: { uri: string } | null;
   isFavorite?: boolean;
-  from?: string;
 }
 
 export default function MemoPopupScreen() {
@@ -36,30 +32,28 @@ export default function MemoPopupScreen() {
     showPlanet = true,
     showSend = true,
     showTrash = true,
+    // ✅ [변경] 이제 텍스트 내용을 밖에서 결정해서 보내줍니다.
+    // 예: "FROM. 철수", "TO. 영희", 또는 null
+    footerText,
   } = route.params;
 
-  // const { showAlert } = useAlert(); // ❌ 제거
   const { state, actions, setters } = useMemoryActions();
-
-  // ✅ [2] 로컬 상태 추가
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
 
   const handleClose = () => {
     navigation.goBack();
   };
 
-  // ✅ [3] 핸들러 수정: 전역 Alert 대신 로컬 상태 true
   const handleTapDelete = () => {
     if (!data) return;
-    setIsDeleteConfirmOpen(true); // 내부에 있는 모달을 염
+    setIsDeleteConfirmOpen(true);
   };
 
-  // ✅ [4] 실제 삭제 실행 함수
   const handleRealDelete = async () => {
     if (!data) return;
     await actions.confirmDelete(data.id);
     setIsDeleteConfirmOpen(false);
-    handleClose(); // 삭제 후 팝업 닫기
+    handleClose();
   };
 
   useEffect(() => {
@@ -77,15 +71,11 @@ export default function MemoPopupScreen() {
   const displaySend = hideActions ? false : showSend;
   const displayTrash = hideActions ? false : hideDelete ? false : showTrash;
 
-  // ✅ [수정] customFooter 정의
-  // 공유받은 기억일 때만 우측 하단에 FROM 텍스트를 배치합니다.
-  const isShared = !!data.from;
-
-  const fromFooter = isShared ? (
-    <View className="w-full flex-row justify-end pr-10">
-      <Text className="text-lg font-semibold text-black">
-        FROM. {data.from}
-      </Text>
+  // ✅ [변경] footerText 파라미터가 있으면 렌더링합니다.
+  // 스타일은 우측 하단 정렬을 유지합니다.
+  const customFooterNode = footerText ? (
+    <View className="w-full flex-row justify-end pr-8">
+      <Text className="text-lg font-semibold text-black">{footerText}</Text>
     </View>
   ) : null;
 
@@ -110,21 +100,18 @@ export default function MemoPopupScreen() {
           onHeartPress={() => actions.toggleFavorite(data.id)}
           onPlanetPress={() => actions.openAddToPlanet(data.id)}
           onSendPress={() => actions.openShare(data.id)}
-          onDeletePress={handleTapDelete} // 로컬 모달 열기
+          onDeletePress={handleTapDelete}
           showHeart={displayHeart}
           showPlanet={displayPlanet}
           showSend={displaySend}
           showTrash={displayTrash}
-          customFooter={fromFooter}
+          // ✅ 수정된 푸터 전달
+          customFooter={customFooterNode}
         />
       </View>
 
       <MemoryActionManager state={state} actions={actions} setters={setters} />
 
-      {/* ✅ [5] 로컬 AlarmModal 배치 */}
-      {/* 이 모달은 MemoPopupScreen 내부에서 렌더링되므로 
-         투명 배경 위(Top)에 확실하게 뜹니다.
-      */}
       <AlarmModal
         isVisible={isDeleteConfirmOpen}
         onClose={() => setIsDeleteConfirmOpen(false)}

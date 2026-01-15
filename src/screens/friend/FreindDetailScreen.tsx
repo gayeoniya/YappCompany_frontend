@@ -1,5 +1,5 @@
-import React, { useMemo, useState, useEffect } from "react";
-import { View, Text, TouchableOpacity, Image } from "react-native";
+import React, { useState, useEffect } from "react";
+import { View, Text, Image } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -8,7 +8,6 @@ import { deleteFriend, getOurMemory } from "@/src/api/friend";
 import SharedMemorySection from "@/src/screens/friend/SharedMemorySection";
 import CustomHeader from "@/src/components/ui/CustomHeader";
 import { LogoIcon, LeftArrowIcon } from "@/src/components/icons";
-import { getBubbleImage } from "@/src/constants/bubble";
 import { useAlert } from "@/src/context/AlertContext"; // ✅ 전역 알림
 import { RootStackParamList } from "@/src/navigation/types";
 
@@ -20,6 +19,7 @@ type FriendDetailRouteProp = RouteProp<
 >;
 type FriendDetailNavProp = NativeStackNavigationProp<RootStackParamList>;
 
+// API 응답 타입
 type SharedMemory = {
   id: number;
   sender_ID: string;
@@ -30,6 +30,7 @@ type SharedMemory = {
   shared_at: string;
 };
 
+// 화면 표시용 Bead 타입
 type Bead = {
   id: number;
   sender_ID: string;
@@ -43,8 +44,9 @@ export default function FriendDetailScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<FriendDetailNavProp>();
   const route = useRoute<FriendDetailRouteProp>();
-  const { showAlert } = useAlert(); // ✅ 리모컨
+  const { showAlert } = useAlert();
 
+  // route.params의 userId는 '친구의 ID'입니다.
   const { friendId, name, profileImg, intro, userId } = route.params;
 
   const friendName = name ?? "이름 없음";
@@ -54,7 +56,9 @@ export default function FriendDetailScreen() {
 
   const [beads, setBeads] = useState<Bead[]>([]);
   const [beadLoading, setBeadLoading] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false); // 중복 실행 방지
 
+  // 1. 친구와의 공유 기억 불러오기
   useEffect(() => {
     const load = async () => {
       if (!userId) return;
@@ -83,8 +87,9 @@ export default function FriendDetailScreen() {
     load();
   }, [userId]);
 
-  // 1. 실제 삭제 API를 호출하는 실행 함수 (분리됨)
+  // 2. 실제 삭제 API 호출 함수
   const executeDeleteFriend = async () => {
+    if (isDeleting) return;
     if (!userId) {
       showAlert({
         title: "오류",
@@ -95,62 +100,76 @@ export default function FriendDetailScreen() {
     }
 
     try {
+      setIsDeleting(true);
       const uid = encodeURIComponent(userId);
       await deleteFriend(uid);
 
-      // 성공 시 알림 (여기서 성공 알림 띄우고 -> 확인 누르면 뒤로가기)
+      // 삭제 성공
       showAlert({
         title: "삭제 완료",
         description: "친구 목록에서 삭제되었습니다.",
         hideCancel: true,
         closeOnConfirm: true,
-        onConfirm: () => navigation.goBack(),
+        onConfirm: () => {
+          setIsDeleting(false);
+          navigation.goBack();
+        },
       });
     } catch (e: any) {
-      // 이미 없는 유저면(404) 그냥 뒤로가기
+      // 404면 이미 없는 유저 -> 조용히 뒤로가기
       if (e?.response?.status === 404) {
+        setIsDeleting(false);
         navigation.goBack();
         return;
       }
 
-      // 실패 시 알림
+      // 실패 알림
       showAlert({
         title: "삭제 실패",
         description: "삭제 중 문제가 발생했습니다.",
         hideCancel: true,
+        onConfirm: () => setIsDeleting(false),
       });
     }
   };
 
-  // 2. 삭제 버튼 클릭 시 실행되는 함수 (질문만 함)
+  // 3. 삭제 버튼 핸들러 (Alert 띄우기)
   const handleDeleteFriend = () => {
     showAlert({
       title: "친구 삭제",
       description: `${friendName} 님을 친구 목록에서\n삭제하시겠어요?`,
       confirmText: "삭제",
       cancelText: "취소",
-      closeOnConfirm: false, // 삭제 로직(executeDeleteFriend) 실행을 위해 바로 닫지 않음
-
-      // 확인 버튼을 눌렀을 때만 실행 함수 호출
-      onConfirm: executeDeleteFriend,
-
-      // 취소 버튼을 누르거나 배경을 누르면,
-      // AlertContext 내부에서 자동으로 모달만 닫으므로 아무 일도 일어나지 않음.
+      closeOnConfirm: false, // 로딩 처리를 위해 자동 닫기 방지
+      onConfirm: async () => {
+        await executeDeleteFriend();
+      },
     });
   };
 
+  // 4. 구슬 클릭 핸들러 (TO / FROM 로직)
   const handlePressBead = (b: Bead) => {
+    // userId는 현재 보고 있는 친구의 ID입니다.
+    // sender_ID가 친구 ID와 같다면 -> 친구가 보낸 것 (FROM)
+    // sender_ID가 친구 ID와 다르다면 -> 내가 보낸 것 (TO)
+    const isFromFriend = b.sender_ID === userId;
+
+    const footerText = isFromFriend ? `FROM. ${userId}` : `TO. ${userId}`;
+
     const memoData = {
       id: b.id,
       date: b.created_at,
       content: b.content,
       emotion: b.emotion,
       diaryImage: b.photo_url ? { uri: b.photo_url } : null,
-      isFavorite: false,
-      from: b.sender_ID,
+      isFavorite: false, // 공유된 기억은 즐겨찾기 상태를 알 수 없으므로 false
     };
 
-    navigation.navigate("MemoPopup", { data: memoData });
+    navigation.navigate("MemoPopup", {
+      data: memoData,
+      footerText: footerText, // ✅ 조립된 텍스트 전달
+      hideActions: true, // 친구 구슬은 수정/삭제 불가
+    });
   };
 
   return (
@@ -173,7 +192,7 @@ export default function FriendDetailScreen() {
       {/* Profile Section */}
       <View className="w-full bg-[rgba(216,215,255,0.3)] pb-5 relative">
         <View className="flex-row items-center pt-6 pl-6">
-          {/* ✅ [수정 2] w-22(없는 클래스) -> w-24(표준 클래스)로 변경 */}
+          {/* 프로필 이미지 */}
           <View className="w-24 h-24 rounded-full overflow-hidden bg-white">
             <Image
               source={profileSrc}
@@ -182,6 +201,7 @@ export default function FriendDetailScreen() {
             />
           </View>
 
+          {/* 텍스트 정보 */}
           <View className="ml-6 flex-1 pr-4">
             <Text
               numberOfLines={1}
@@ -199,8 +219,9 @@ export default function FriendDetailScreen() {
           </View>
         </View>
 
-        {/* 말풍선 */}
+        {/* 소개글 말풍선 */}
         <View className="mt-5 mx-5 bg-white border-2 border-[#252831] rounded-2xl px-5 py-6">
+          {/* 말풍선 꼬리 */}
           <View className="absolute left-[30px] -top-[14px] w-0 h-0 border-l-[10px] border-r-[10px] border-b-[14px] border-l-transparent border-r-transparent border-b-[#252831]" />
           <View className="absolute left-[31px] -top-[10px] w-0 h-0 border-l-[9px] border-r-[9px] border-b-[12px] border-l-transparent border-r-transparent border-b-white" />
 
@@ -210,77 +231,14 @@ export default function FriendDetailScreen() {
         </View>
       </View>
 
+      {/* Shared Memory Section */}
+      {/* MarbleSlots 로직을 내부로 위임하여 코드가 깔끔해졌습니다. */}
       <SharedMemorySection
         friendName={friendName}
         friendId={userId}
         beads={beads}
-        MarbleSlots={MarbleSlots}
         onPressBead={handlePressBead}
       />
     </View>
-  );
-}
-
-// ------------------------------------------------------------------
-// Sub Component: MarbleSlots
-// ------------------------------------------------------------------
-function MarbleSlots({
-  beads,
-  onPressBead,
-  cardWidth,
-}: {
-  beads: Bead[];
-  onPressBead: (b: Bead) => void;
-  cardWidth: number;
-}) {
-  const rows = useMemo(() => {
-    const out: Bead[][] = [];
-    for (let i = 0; i < beads.length; i += 5) out.push(beads.slice(i, i + 5));
-    return out;
-  }, [beads]);
-
-  return (
-    <>
-      {rows.map((row, rowIdx) => {
-        const slots: (Bead | null)[] = Array.from(
-          { length: 5 },
-          (_, i) => row[i] ?? null
-        );
-        const isLast = rowIdx === rows.length - 1;
-
-        return (
-          <View
-            key={rowIdx}
-            className={`w-full h-[81px] bg-gray-200/75 border border-gray-300/80 rounded-full flex-row justify-between items-center px-4 self-center ${
-              isLast ? "mb-0" : "mb-3.5"
-            }`}
-            style={{ width: cardWidth }}
-          >
-            {slots.map((b, idx) => (
-              <View
-                key={idx}
-                className="flex-1 items-center justify-center h-full"
-              >
-                {b ? (
-                  <TouchableOpacity
-                    activeOpacity={0.7}
-                    onPress={() => onPressBead(b)}
-                    className="w-16 h-16 items-center justify-center"
-                  >
-                    <Image
-                      source={getBubbleImage(b.emotion)}
-                      className="w-16 h-16"
-                      resizeMode="contain"
-                    />
-                  </TouchableOpacity>
-                ) : (
-                  <View className="w-16 h-16" />
-                )}
-              </View>
-            ))}
-          </View>
-        );
-      })}
-    </>
   );
 }

@@ -6,38 +6,102 @@ import {
   Dimensions,
   NativeScrollEvent,
   NativeSyntheticEvent,
+  TouchableOpacity,
+  Image,
 } from "react-native";
+import { getBubbleImage } from "@/src/constants/bubble";
 
 const { width: SCREEN_W } = Dimensions.get("window");
 
-type PageKey = "all" | "sent" | "received";
-
-type Props<T extends { sender_ID: string }> = {
-  friendName: string;
-  friendId: string; // 친구 user_ID
-  beads: T[];
-
-  MarbleSlots: React.ComponentType<{
-    beads: T[];
-    onPressBead: (b: T) => void;
-    cardWidth: number;  
-  }>;
-
-  onPressBead: (b: T) => void;
-  sidePadding?: number;
+// ✅ Bead 타입 정의 (필요한 속성만 명시)
+type SharedBead = {
+  id: number;
+  sender_ID: string;
+  emotion: number;
+  [key: string]: any; // 다른 속성 허용
 };
 
-export default function SharedMemorySection<T extends { sender_ID: string }>({
+type PageKey = "all" | "sent" | "received";
+
+type Props<T extends SharedBead> = {
+  friendName: string;
+  friendId: string;
+  beads: T[];
+  onPressBead: (b: T) => void;
+};
+
+// ✅ [이동 완료] MarbleSlots: 이제 내부에서 관리합니다.
+function MarbleSlots<T extends SharedBead>({
+  beads,
+  onPressBead,
+}: {
+  beads: T[];
+  onPressBead: (b: T) => void;
+}) {
+  // 5개씩 끊어서 행(Row) 만들기
+  const rows = useMemo(() => {
+    const out: T[][] = [];
+    for (let i = 0; i < beads.length; i += 5) out.push(beads.slice(i, i + 5));
+    return out;
+  }, [beads]);
+
+  return (
+    <View className="w-full">
+      {rows.map((row, rowIdx) => {
+        // 빈 슬롯 채우기 (null로 채움)
+        const slots: (T | null)[] = [...row];
+        while (slots.length < 5) slots.push(null);
+
+        const isLast = rowIdx === rows.length - 1;
+
+        return (
+          <View
+            key={rowIdx}
+            // h-[81px] -> h-20 (80px) 표준값 사용, 원한다면 h-[81px] 유지 가능
+            className={`w-full h-20 bg-gray-200/75 border border-gray-300/80 rounded-full flex-row justify-between items-center px-4 ${
+              isLast ? "mb-0" : "mb-4"
+            }`}
+          >
+            {slots.map((b, idx) => (
+              <View
+                key={idx}
+                className="flex-1 items-center justify-center h-full"
+              >
+                {b ? (
+                  <TouchableOpacity
+                    activeOpacity={0.7}
+                    onPress={() => onPressBead(b)}
+                    className="w-16 h-16 items-center justify-center"
+                  >
+                    <Image
+                      source={getBubbleImage(b.emotion)}
+                      className="w-16 h-16"
+                      resizeMode="contain"
+                    />
+                  </TouchableOpacity>
+                ) : (
+                  // 빈 공간 유지용
+                  <View className="w-12 h-12" />
+                )}
+              </View>
+            ))}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+export default function SharedMemorySection<T extends SharedBead>({
   friendName,
   friendId,
   beads,
-  MarbleSlots,
   onPressBead,
-  sidePadding = 17,
 }: Props<T>) {
   const [page, setPage] = useState(0);
   const listRef = useRef<FlatList>(null);
 
+  // 데이터 필터링
   const received = useMemo(
     () => beads.filter((b) => b.sender_ID === friendId),
     [beads, friendId]
@@ -72,7 +136,10 @@ export default function SharedMemorySection<T extends { sender_ID: string }>({
     [beads, sent, received]
   );
 
-  const CARD_W = SCREEN_W - sidePadding * 2;
+  // 스타일링 상수 (표준 클래스 px-4 = 16px 기준)
+  // sidePadding을 props로 받지 않고 내부 표준값(16~20) 사용
+  const PADDING_X = 16;
+  const CARD_W = SCREEN_W - PADDING_X * 2;
 
   const onMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
     const x = e.nativeEvent.contentOffset.x;
@@ -81,72 +148,63 @@ export default function SharedMemorySection<T extends { sender_ID: string }>({
   };
 
   return (
-    <View style={{ paddingHorizontal: sidePadding, paddingTop: 31 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 13, marginLeft: 12 }}>
-        <Text numberOfLines={1} style={{ fontSize: 20, fontWeight: "800", color: "#A29AE8" }}>
+    <View className="pt-8 px-4">
+      {/* 타이틀 헤더 */}
+      <View className="flex-row items-center mb-3 ml-3">
+        <Text
+          numberOfLines={1}
+          className="text-xl font-extrabold text-[#A29AE8]"
+        >
           {friendName}
         </Text>
-        <Text numberOfLines={1} style={{ fontSize: 20, fontWeight: "800", color: "#252831", }}>
+        <Text
+          numberOfLines={1}
+          className="text-xl font-extrabold text-[#252831]"
+        >
           {pages[page]?.titleRight ?? "님과 나의 추억"}
         </Text>
       </View>
-        {/* Dots */}
-        <View
-          pointerEvents="none"
-          style={{
-            flexDirection: "row",
-            justifyContent: "center",
-            marginBottom: 8,
-            gap: 6,
-          }}
-        >
-          {pages.map((_, i) => (
-            <View
-              key={i}
-              style={{
-                width: i === page ? 14 : 6,
-                height: 6,
-                borderRadius: 99,
-                backgroundColor: i === page ? "#A29AE8" : "#D1D5DB",
-              }}
-            />
-          ))}
-        </View>
 
-        {/* Slides */}
-        <FlatList
-          ref={listRef}
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          snapToInterval={CARD_W}
-          decelerationRate="fast"
-          onMomentumScrollEnd={onMomentumEnd}
-          data={pages}
-          keyExtractor={(it) => it.key}
-          //contentContainerStyle={{ paddingTop: 18 }}
-          renderItem={({ item }) => (
-            <View style={{ width: CARD_W, paddingHorizontal: 16 }}>
-              {item.data.length > 0 ? (
-                <MarbleSlots beads={item.data} onPressBead={onPressBead} cardWidth={CARD_W-32}  />
-              ) : (
-                <View
-                  style={{
-                    backgroundColor: "#F3F4F6",
-                    borderRadius: 15,
-                    paddingVertical: 36,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <Text style={{ fontSize: 14, fontWeight: "700", color: "#9CA3AF" }}>
-                    {item.emptyText}
-                  </Text>
-                </View>
-              )}
-            </View>
-          )}
-        />
-      </View>    
+      {/* 인디케이터 (Dots) */}
+      <View
+        className="flex-row justify-center mb-2 gap-1.5"
+        pointerEvents="none"
+      >
+        {pages.map((_, i) => (
+          <View
+            key={i}
+            className={`h-1.5 rounded-full ${
+              i === page ? "w-3.5 bg-[#A29AE8]" : "w-1.5 bg-gray-300"
+            }`}
+          />
+        ))}
+      </View>
+
+      {/* 슬라이드 영역 */}
+      <FlatList
+        ref={listRef}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        snapToInterval={CARD_W}
+        decelerationRate="fast"
+        onMomentumScrollEnd={onMomentumEnd}
+        data={pages}
+        keyExtractor={(it) => it.key}
+        renderItem={({ item }) => (
+          <View style={{ width: CARD_W }} className="px-4">
+            {item.data.length > 0 ? (
+              <MarbleSlots beads={item.data} onPressBead={onPressBead} />
+            ) : (
+              <View className="bg-gray-100 rounded-2xl py-9 items-center justify-center">
+                <Text className="text-sm font-bold text-gray-400">
+                  {item.emptyText}
+                </Text>
+              </View>
+            )}
+          </View>
+        )}
+      />
+    </View>
   );
 }

@@ -155,7 +155,8 @@ export default function MemoCard({
           {/* 상단 날짜 */}
           <View className="absolute top-[3%] left-[7%] flex-row items-end z-10">
             <Text className="text-lg font-medium text-[#252831]">
-              {topDate} <Text className="text-xs text-[#252831]">{topTime}</Text>
+              {topDate}{" "}
+              <Text className="text-xs text-[#252831]">{topTime}</Text>
             </Text>
           </View>
 
@@ -184,7 +185,7 @@ export default function MemoCard({
 
           {/* 하단 액션 버튼 (Footer) */}
           {customFooter ? (
-            <View className="absolute bottom-[3%] w-full items-center justify-center">
+            <View className="absolute bottom-[3.4%] w-full items-center justify-center">
               {customFooter}
             </View>
           ) : (
