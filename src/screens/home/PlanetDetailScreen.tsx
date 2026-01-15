@@ -29,11 +29,8 @@ import Toast from "react-native-toast-message";
 
 type Props = NativeStackScreenProps<RootStackParamList, "PlanetDetail">;
 
-// ✅ [1] 로컬 타입 정의
-// MemoData에는 'from'이 없지만, 이 화면에서는 닉네임을 알고 있어야
-// 나중에 footerText를 만들 수 있으므로 잠시 저장할 타입을 만듭니다.
 type PlanetBubbleItem = MemoData & {
-  originalFrom?: string; // API에서 온 from_nickname을 여기에 저장
+  originalFrom?: string;
 };
 
 // --- [Helper Functions] ---
@@ -42,7 +39,6 @@ const chunkArray = (arr: any[], size: number) =>
     arr.slice(i * size, i * size + size)
   );
 
-// ✅ [2] 매핑 함수 수정 (from -> originalFrom)
 const toMemoData = (m: any): PlanetBubbleItem => ({
   id: m.id,
   date: m.created_at ?? m.createdAt ?? new Date().toISOString(),
@@ -50,25 +46,27 @@ const toMemoData = (m: any): PlanetBubbleItem => ({
   emotion: m.emotion != null ? Number(m.emotion) : 0,
   isFavorite: !!(m.is_core || m.isCore),
   diaryImage: m.photo_url ? { uri: m.photo_url } : null,
-  // ❌ from: m.from_nickname (삭제됨)
-  originalFrom: m.from_nickname, // ✅ 여기에 임시 저장
+  originalFrom: m.from_nickname,
 });
 
-// ✅ [Sub Component] 개별 구슬 슬롯
+// ✅ [1] BubbleSlot 수정: onLongPress prop 추가
 const BubbleSlot = React.memo(
   ({
     bubble,
     onPress,
+    onLongPress, // 추가됨
   }: {
-    bubble: PlanetBubbleItem | undefined; // 타입 변경
+    bubble: PlanetBubbleItem | undefined;
     onPress: (item: PlanetBubbleItem) => void;
+    onLongPress: (item: PlanetBubbleItem) => void; // 타입 정의
   }) => {
     return (
       <View className="flex-1 items-center justify-center h-full">
         {bubble ? (
           <Pressable
             onPress={() => onPress(bubble)}
-            onLongPress={() => onPress(bubble)}
+            // ✅ 롱프레스 연결 (딜레이 0.5초)
+            onLongPress={() => onLongPress(bubble)}
             delayLongPress={500}
             className="w-[68px] h-[68px] items-center justify-center"
             style={({ pressed }) => [
@@ -100,15 +98,12 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
     isCore: isCoreParam,
   } = route.params;
 
-  const isCore = !!isCoreParam; // 핵심 기억 여부
-
+  const isCore = !!isCoreParam;
   const { showAlert } = useAlert();
 
-  // --- [State] ---
   const [currentPlanetName, setCurrentPlanetName] =
     useState<string>(planetName);
   const [currentTypeId, setCurrentTypeId] = useState<number>(typeId);
-  // ✅ State 타입도 로컬 타입(PlanetBubbleItem)으로 변경
   const [bubbles, setBubbles] = useState<PlanetBubbleItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -118,7 +113,6 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
     try {
       setIsLoading(true);
 
-      // 1. 핵심 기억(Core) 모드
       if (isCore) {
         try {
           const res = await api.get("/memory/getCoreMemory");
@@ -132,7 +126,6 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         return;
       }
 
-      // 2. 일반 행성 모드
       let planetData = null;
       try {
         const planetRes = await api.get(`/planet/getEachPlanet/${planetId}`);
@@ -143,15 +136,10 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
           if (planetData.image) setCurrentTypeId(planetData.image);
         }
       } catch (e) {
-        showAlert({
-          title: "오류",
-          description: "행성 정보를 불러오지 못했습니다.",
-          hideCancel: true,
-        });
+        // 에러 처리 생략 또는 알림
         return;
       }
 
-      // Core ID Set 확인 (즐겨찾기 여부 매핑)
       let coreIdSet = new Set<string>();
       try {
         const coreRes = await api.get("/memory/getCoreMemory");
@@ -175,7 +163,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
     } finally {
       setIsLoading(false);
     }
-  }, [isCore, planetId, showAlert]);
+  }, [isCore, planetId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -183,7 +171,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
     }, [fetchDiaries])
   );
 
-  // --- [행성 삭제 로직] ---
+  // --- [행성 삭제 로직 (행성 자체 삭제)] ---
   const performDeletePlanet = async () => {
     try {
       await api.delete(`/planet/delete/${planetId}`);
@@ -193,7 +181,6 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         position: "bottom",
         visibilityTime: 1800,
       });
-
       navigation.popToTop();
     } catch (error) {
       showAlert({
@@ -221,6 +208,46 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         }, 0);
       },
       closeOnConfirm: true,
+    });
+  };
+
+  // ✅ [2] 구슬을 행성에서 제외하는 로직 추가
+  const handleRemoveMemoryFromPlanet = (bubble: PlanetBubbleItem) => {
+    // 핵심 기억(Core)에서는 이 로직을 쓰지 않는다고 가정 (보통 즐겨찾기 해제 로직이므로)
+    if (isCore) return;
+
+    showAlert({
+      title: "행성에서 기억 제외",
+      description:
+        "이 기억을 행성에서 빼시겠어요?\n기억 자체는 삭제되지 않아요.",
+      confirmText: "제외",
+      cancelText: "취소",
+      onConfirm: async () => {
+        try {
+          // 1. API 호출
+          await api.delete(
+            `/planet/removeMemoryFromPlanet/${planetId}/${bubble.id}`
+          );
+
+          // 2. 성공 시 UI 즉시 업데이트 (필터링)
+          setBubbles((prev) => prev.filter((b) => b.id !== bubble.id));
+
+          // 3. 토스트 메시지
+          Toast.show({
+            type: "customAlert",
+            text1: "행성에서 제외되었어요.",
+            position: "bottom",
+          });
+        } catch (e) {
+          console.error(e);
+          showAlert({
+            title: "오류",
+            description: "작업을 실패했습니다.",
+            hideCancel: true,
+          });
+        }
+      },
+      closeOnConfirm: true, // 확인 누르면 모달 닫힘
     });
   };
 
@@ -300,9 +327,8 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
                     <BubbleSlot
                       key={index}
                       bubble={rowItems[index]}
+                      // ✅ [3] 탭: 기존 팝업 로직
                       onPress={(b) => {
-                        // ✅ [3] MemoPopup으로 넘길 데이터 가공
-                        // MemoPopup의 data 타입(MemoData)에 맞게 cleanData 생성
                         const cleanData: MemoData = {
                           id: b.id,
                           date: b.date,
@@ -312,22 +338,21 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
                           isFavorite: b.isFavorite,
                         };
 
-                        // ✅ [4] footerText 생성 로직
-                        // originalFrom이 있으면 "FROM. 닉네임" 텍스트 생성
                         const footerText = b.originalFrom
                           ? `FROM. ${b.originalFrom}`
                           : undefined;
 
                         navigation.navigate("MemoPopup", {
                           data: cleanData,
-                          footerText: footerText, // 여기로 텍스트 전달
-
+                          footerText: footerText,
                           showHeart: true,
                           showSend: true,
                           showPlanet: isCore,
                           showTrash: !isCore,
                         });
                       }}
+                      // ✅ [4] 꾹 누르기: 행성 제외 로직 연결
+                      onLongPress={(b) => handleRemoveMemoryFromPlanet(b)}
                     />
                   ))}
                 </View>

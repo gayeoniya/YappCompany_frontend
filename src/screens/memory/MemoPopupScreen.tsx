@@ -32,13 +32,18 @@ export default function MemoPopupScreen() {
     showPlanet = true,
     showSend = true,
     showTrash = true,
-    // ✅ [변경] 이제 텍스트 내용을 밖에서 결정해서 보내줍니다.
-    // 예: "FROM. 철수", "TO. 영희", 또는 null
     footerText,
   } = route.params;
 
   const { state, actions, setters } = useMemoryActions();
+
+  // --- [Local State] ---
+  // 1. 삭제 확인 모달
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+
+  // 2. 에러 알림 모달 (로컬)
+  const [isErrorOpen, setIsErrorOpen] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const handleClose = () => {
     navigation.goBack();
@@ -49,11 +54,26 @@ export default function MemoPopupScreen() {
     setIsDeleteConfirmOpen(true);
   };
 
+  // ✅ [수정] 삭제 로직: 실패 시 로컬 에러 모달 띄우기
   const handleRealDelete = async () => {
     if (!data) return;
-    await actions.confirmDelete(data.id);
+
+    // 1. 확인 모달 닫기
     setIsDeleteConfirmOpen(false);
-    handleClose();
+
+    // 2. 삭제 요청 (Silent Mode: true -> 전역 알림 끔)
+    // 모달 위에 모달이 뜨는 충돌(터치 불능)을 막기 위해 false 전달
+    const success = await actions.confirmDelete(data.id, false);
+
+    if (success) {
+      // 3. 성공 시 팝업 닫기
+      handleClose();
+    } else {
+      // 4. 실패 시 로컬 에러 모달 띄우기
+      setErrorMessage("기억을 삭제하지 못했어요.\n잠시 후 다시 시도해주세요.");
+      // 약간의 딜레이를 주어 자연스럽게 연결
+      setTimeout(() => setIsErrorOpen(true), 300);
+    }
   };
 
   useEffect(() => {
@@ -71,8 +91,6 @@ export default function MemoPopupScreen() {
   const displaySend = hideActions ? false : showSend;
   const displayTrash = hideActions ? false : hideDelete ? false : showTrash;
 
-  // ✅ [변경] footerText 파라미터가 있으면 렌더링합니다.
-  // 스타일은 우측 하단 정렬을 유지합니다.
   const customFooterNode = footerText ? (
     <View className="w-full flex-row justify-end pr-8">
       <Text className="text-lg font-semibold text-black">{footerText}</Text>
@@ -81,6 +99,7 @@ export default function MemoPopupScreen() {
 
   return (
     <View className="flex-1 bg-black/60 justify-center items-center">
+      {/* 배경 클릭 시 닫기 */}
       <Pressable className="absolute w-full h-full" onPress={handleClose} />
 
       <View className="w-11/12 max-w-sm relative">
@@ -105,20 +124,31 @@ export default function MemoPopupScreen() {
           showPlanet={displayPlanet}
           showSend={displaySend}
           showTrash={displayTrash}
-          // ✅ 수정된 푸터 전달
           customFooter={customFooterNode}
         />
       </View>
 
       <MemoryActionManager state={state} actions={actions} setters={setters} />
 
+      {/* 1. 삭제 확인 모달 */}
       <AlarmModal
         isVisible={isDeleteConfirmOpen}
         onClose={() => setIsDeleteConfirmOpen(false)}
         onConfirm={handleRealDelete}
         title="기억 삭제"
-        description={"정말로 이 기억을 삭제하시겠습니까?"}
+        description={"정말로 이 기억을 삭제하시겠어요?"}
         confirmText="삭제"
+      />
+
+      {/* 2. 에러 알림 모달 */}
+      <AlarmModal
+        isVisible={isErrorOpen}
+        onClose={() => setIsErrorOpen(false)}
+        onConfirm={() => setIsErrorOpen(false)}
+        title="기억 삭제 실패"
+        description={errorMessage}
+        confirmText="확인"
+        hideCancel={true}
       />
     </View>
   );
