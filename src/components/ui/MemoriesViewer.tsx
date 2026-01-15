@@ -54,7 +54,7 @@ export default function MemoriesViewer({
   const [containerWidth, setContainerWidth] = useState(0);
   const scrollX = useRef(new Animated.Value(0)).current;
   const flatListRef = useRef<FlatList>(null);
-  const [activeIndex, setActiveIndex] = useState(initialIndex);
+  const [activeIndex, setActiveIndex] = useState(0);
   const arrowAnim = useRef(new Animated.Value(0)).current;
 
   const SPACER_LEFT_ID = -1;
@@ -85,7 +85,6 @@ export default function MemoriesViewer({
           offset: initialIndex * ITEM_SIZE,
           animated: true,
         });
-        setActiveIndex(initialIndex);
       }, 800);
 
       return () => clearTimeout(timer);
