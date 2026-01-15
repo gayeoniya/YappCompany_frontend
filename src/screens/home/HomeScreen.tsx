@@ -29,7 +29,6 @@ import BubbleBox from "@/src/components/ui/BubbleBox";
 import CustomHeader from "@/src/components/ui/CustomHeader";
 import AddPlanetModal from "@/src/components/ui/AddPlanetModal";
 import {
-  BellIcon,
   LogoIcon,
   PlusPlanetIcon,
   LeftArrowIcon,
@@ -39,6 +38,7 @@ import {
 import { getBubbleImage } from "@/src/constants/bubble";
 import { useHomeData, HomeMemory } from "@/src/hooks/useHomeData";
 import { RootStackParamList } from "@/src/navigation/types";
+import HeaderAlarmButton from "@/src/components/ui/HeaderAlarmButton";
 
 // ✅ MemoPopup 관련 import 모두 제거함!
 
@@ -132,11 +132,10 @@ export default function HomeScreen() {
       <CustomHeader
         left={
           <View className="ml-1">
-            <TouchableOpacity onPress={() => navigation.navigate("Alarm")}>
-              <BellIcon />
-            </TouchableOpacity>
+            <HeaderAlarmButton />
           </View>
         }
+
         title={<LogoIcon size={75} />}
         right={<PlusPlanetIcon />}
         onRightPress={() => setIsAddPlanetOpen(true)}
