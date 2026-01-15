@@ -189,8 +189,6 @@ export const useMemoryActions = (
       );
       setIsPlanetPickerOpen(false);
 
-      if (refreshCallback) await refreshCallback();
-
       Toast.show({
         type: "customAlert",
         text1: "기억을 행성에 담았어요!",
@@ -284,7 +282,6 @@ export const useMemoryActions = (
   const toggleFavorite = async (memoryId: number | string) => {
     try {
       await api.patch(`/memory/setCoreMemory/${memoryId}`);
-      if (refreshCallback) await refreshCallback();
     } catch (e) {
       console.error(e);
     }

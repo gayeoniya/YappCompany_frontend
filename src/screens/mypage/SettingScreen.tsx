@@ -1,39 +1,59 @@
-import React, { useState, useEffect } from "react";
-import { View, Text, Image, TouchableOpacity, Modal } from "react-native";
+import React from "react";
+import { View, Text, TouchableOpacity } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
+
+// Components & Icons
 import CustomHeader from "../../components/ui/CustomHeader";
 import {
   LeftArrowIcon,
   UserDeleteIcon,
   LogoutIcon,
 } from "../../components/icons";
+
+// Hooks & Context
 import { useAuth } from "@/src/context/AuthProvider";
-import { Alert } from "react-native";
+import { useAlert } from "@/src/context/AlertContext"; // ✅ useAlert 가져오기
 
 export default function SettingScreen() {
   const navigation = useNavigation();
   const { logout, withdraw } = useAuth();
-  const [logoutVisible, setLogoutVisible] = useState(false);
-  const [withdrawVisible, setWithdrawVisible] = useState(false);
+  const { showAlert } = useAlert(); // ✅ Alert 함수 가져오기
 
-  const Logout = async () => {
-    try {
-      setLogoutVisible(false);
-      await logout();
-    } catch (error) {
-      console.error("로그아웃 실패:", error);
-    }
+  // --- [Handlers] ---
+
+  const handleLogoutPress = () => {
+    showAlert({
+      title: "로그아웃",
+      description: "로그아웃하시겠습니까?",
+      confirmText: "네",
+      cancelText: "아니오",
+      onConfirm: async () => {
+        try {
+          await logout();
+        } catch (error) {
+          console.error("로그아웃 실패:", error);
+        }
+      },
+    });
   };
 
-  const handleWithdraw = async () => {
-    try {
-      setWithdrawVisible(false);
-      await withdraw();
-      console.log("회원 탈퇴가 완료되었습니다.");
-    } catch (error) {
-      console.error("탈퇴 실패:", error);
-    }
+  const handleWithdrawPress = () => {
+    showAlert({
+      title: "계정 탈퇴",
+      description:
+        "계정이 비활성화 계정으로 전환되고\n3개월 후 모든 정보가 영구적으로 삭제돼요.",
+      confirmText: "탈퇴",
+      cancelText: "취소",
+      onConfirm: async () => {
+        try {
+          await withdraw();
+          console.log("회원 탈퇴가 완료되었습니다.");
+        } catch (error) {
+          console.error("탈퇴 실패:", error);
+        }
+      },
+    });
   };
 
   return (
@@ -42,18 +62,15 @@ export default function SettingScreen() {
       <CustomHeader
         left={<LeftArrowIcon size={23} />}
         onLeftPress={() => navigation.goBack()}
-        title={
-          <Text style={{ color: "#495B89", fontSize: 23, fontWeight: "bold" }}>
-            환경 설정
-          </Text>
-        }
+        title={"환경 설정"}
       />
 
       <View className="px-6 mt-6">
         <View className="border border-gray-200 rounded-xl overflow-hidden">
+          {/* 로그아웃 버튼 */}
           <TouchableOpacity
             className="flex-row items-center px-4 py-4"
-            onPress={() => setLogoutVisible(true)}
+            onPress={handleLogoutPress}
           >
             <LogoutIcon size={20} color="#252831" />
             <Text className="ml-3 text-[15px] text-[#252831]">로그아웃</Text>
@@ -61,9 +78,10 @@ export default function SettingScreen() {
 
           <View className="h-[1px] bg-gray-200" />
 
+          {/* 탈퇴하기 버튼 */}
           <TouchableOpacity
             className="flex-row items-center px-4 py-4"
-            onPress={() => setWithdrawVisible(true)}
+            onPress={handleWithdrawPress}
           >
             <UserDeleteIcon size={20} color="#252831" />
             <Text className="ml-3 text-[15px] text-[#252831]">탈퇴하기</Text>
@@ -71,73 +89,7 @@ export default function SettingScreen() {
         </View>
       </View>
 
-      <Modal
-        visible={logoutVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setLogoutVisible(false)}
-      >
-        <View className="flex-1 bg-black/30 items-center justify-center">
-          <View className="w-[300px] h-[200px] bg-white rounded-2xl px-6 py-6">
-            <Text className="text-[20px] font-semibold text-center mt-10 text-[#4A5086]">
-              로그아웃하시겠습니까?
-            </Text>
-
-            <View className="flex-row justify-between mt-20">
-              <TouchableOpacity
-                onPress={() => setLogoutVisible(false)}
-                className="w-[120px] py-3 rounded-xl bg-gray-200 items-center"
-              >
-                <Text className="text-[#4A5086] font-medium">아니오</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={Logout}
-                className="w-[120px] py-3 rounded-xl bg-[#A9A3F5] items-center"
-              >
-                <Text className="text-white font-medium">네</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      <Modal
-        visible={withdrawVisible}
-        transparent
-        animationType="fade"
-        statusBarTranslucent
-        onRequestClose={() => setWithdrawVisible(false)}
-      >
-        <View className="flex-1 bg-black/30 items-center justify-center">
-          <View className="w-[320px] h-[200px] bg-white rounded-2xl px-6 py-6">
-            <Text className="text-[20px] font-semibold text-center mb-2 mt-7 text-[#4A5086]">
-              계정을 삭제하고 탈퇴할까요?
-            </Text>
-
-            <Text className="text-sm text-gray-400 text-center mb-6">
-              계정이 비활성화 계정으로 전환되고{"\n"} 3개월 후 모든 정보가
-              영구적으로 삭제돼요.
-            </Text>
-
-            <View className="flex-row justify-between mt-5 mb-5">
-              <TouchableOpacity
-                onPress={() => setWithdrawVisible(false)}
-                className="w-[130px] py-3 rounded-xl bg-gray-200 items-center"
-              >
-                <Text className="text-[#4A5086] font-medium">아니오</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={handleWithdraw}
-                className="w-[130px] py-3 rounded-xl bg-[#A9A3F5] items-center"
-              >
-                <Text className="text-white font-medium">네</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      {/* ❌ 기존 Modal 코드들은 모두 제거되었습니다 (showAlert가 대체함) */}
     </SafeAreaView>
   );
 }
