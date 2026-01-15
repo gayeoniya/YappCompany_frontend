@@ -140,7 +140,7 @@ export default function MemoPopupScreen() {
         onClose={() => setIsDeleteConfirmOpen(false)}
         onConfirm={handleRealDelete}
         title="기억 삭제"
-        description={"정말로 이 기억을 삭제하시겠습니까?"}
+        description={"정말로 이 기억을 삭제하시겠어요?"}
         confirmText="삭제"
       />
 

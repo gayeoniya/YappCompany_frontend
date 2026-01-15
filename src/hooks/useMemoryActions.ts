@@ -77,8 +77,8 @@ export const useMemoryActions = (
       setIsShareSheetOpen(true);
     } catch (e) {
       showAlert({
-        title: "오류",
-        description: "친구 목록을 불러오지 못했습니다.",
+        title: "불러오기 오류",
+        description: "친구 목록을 불러오지 못했어요.",
         hideCancel: true,
       });
     } finally {
@@ -238,13 +238,11 @@ export const useMemoryActions = (
 
       if (showErrorAlert) {
         const serverMsg = e.response?.data?.detail || e.response?.data?.message;
-        const desc = serverMsg
-          ? `서버 메시지: ${serverMsg}`
-          : "삭제에 실패했습니다.";
+        const desc = "기억을 삭제하지 못했어요.\n잠시 후 다시 시도해주세요.";
 
         setTimeout(() => {
           showAlert({
-            title: "삭제 실패",
+            title: "기억 삭제 실패",
             description: desc,
             hideCancel: true,
           });
