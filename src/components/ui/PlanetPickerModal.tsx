@@ -73,7 +73,7 @@ export default function PlanetPickerModal({
 
   return (
     <BottomSheetModal visible={visible} onClose={onClose}>
-      <View style={{ paddingBottom: Math.max(insets.bottom, 10) }}>
+      <View className="pb-4">
         {/* 타이틀 */}
         <Text className="text-[#495B89] text-xl font-bold text-center mb-6">
           {title}
