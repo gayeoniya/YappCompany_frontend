@@ -189,12 +189,12 @@ export default function CalendarScreen() {
         const emotionVal = Number(memory.emotion);
 
         processedDiaries[dateKey] = {
-           id: -1, 
-           date: dateKey,
-           content: "", 
-           emotion: isNaN(emotionVal) ? 0 : emotionVal, 
-           isFavorite: false,
-           diaryImage: null
+          id: -1,
+          date: dateKey,
+          content: "",
+          emotion: isNaN(emotionVal) ? 0 : emotionVal,
+          isFavorite: false,
+          diaryImage: null
         };
       });
 
@@ -279,13 +279,11 @@ export default function CalendarScreen() {
   return (
     <SafeAreaView className="flex-1 bg-white" edges={["top"]}>
       <CustomHeader left={
-                <View className="ml-1">
-                  <TouchableOpacity onPress={() => navigation.navigate("Alarm")}>
-                    <BellIcon />
-                  </TouchableOpacity>
-                </View>
-              }
-              title={<LogoIcon size={75} />} />
+        <View className="ml-1">
+          <HeaderAlarmButton />
+        </View>
+      }
+      title={<LogoIcon size={75} />} />
 
       <View className="flex-1 relative overflow-hidden">
         <View className="flex-row justify-between items-center px-4 py-4 bg-white mt-4 mb-2">
