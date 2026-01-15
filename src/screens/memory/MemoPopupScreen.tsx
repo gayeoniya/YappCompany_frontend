@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react"; // useState 추가
-import { Pressable, View } from "react-native";
+import { Pressable, View, Text } from "react-native";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 
@@ -77,6 +77,18 @@ export default function MemoPopupScreen() {
   const displaySend = hideActions ? false : showSend;
   const displayTrash = hideActions ? false : hideDelete ? false : showTrash;
 
+  // ✅ [수정] customFooter 정의
+  // 공유받은 기억일 때만 우측 하단에 FROM 텍스트를 배치합니다.
+  const isShared = !!data.from;
+
+  const fromFooter = isShared ? (
+    <View className="w-full flex-row justify-end pr-10">
+      <Text className="text-lg font-semibold text-black">
+        FROM. {data.from}
+      </Text>
+    </View>
+  ) : null;
+
   return (
     <View className="flex-1 bg-black/60 justify-center items-center">
       <Pressable className="absolute w-full h-full" onPress={handleClose} />
@@ -103,6 +115,7 @@ export default function MemoPopupScreen() {
           showPlanet={displayPlanet}
           showSend={displaySend}
           showTrash={displayTrash}
+          customFooter={fromFooter}
         />
       </View>
 

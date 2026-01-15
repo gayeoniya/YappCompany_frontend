@@ -211,35 +211,70 @@ export const useMemoryActions = (refreshCallback?: () => void) => {
     }
   };
 
+  // useMemoryActions.ts 내 삭제 관련 로직 수정
+
   const openDelete = (memoryId: number | string) => {
     setTargetMemoryId(memoryId);
+
     showAlert({
       title: "기억 삭제",
-      description: "정말로 이 기억을 삭제하시겠어요?",
+      description: "정말로 이 기억을 삭제하시겠습니까?",
       confirmText: "삭제",
+      // ✅ 중요: onConfirm을 async로 만들고 내부에서 처리가 끝날 때까지 대기
       onConfirm: async () => {
-        await confirmDelete(memoryId);
+        // 1. 실제 삭제 로직 실행
+        const success = await confirmDelete(memoryId);
+        return success;
       },
     });
   };
 
   const confirmDelete = async (idOverride?: number | string) => {
     const idToDelete = idOverride || targetMemoryId;
-    if (!idToDelete) return;
+
+    if (!idToDelete) {
+      console.error("삭제할 ID가 없습니다.");
+      return false;
+    }
+
     try {
-      await api.delete(`/memory/delete/${idToDelete}`);
-      if (refreshCallback) refreshCallback();
-      Toast.show({
-        type: "customAlert",
-        text1: "기억이 삭제되었어요.",
-        position: "bottom",
-      });
+      // API 호출 전 로그 확인 (디버깅용)
+      console.log(`Deleting memory: ${idToDelete}`);
+
+      const response = await api.delete(`/memory/delete/${idToDelete}`);
+
+      // API 응답이 성공(200~299)인 경우만 다음 단계 진행
+      if (response.status >= 200 && response.status < 300) {
+        // ✅ [좀비 기억 방지]
+        // 서버에서 삭제가 반영될 시간을 아주 잠깐(100ms)이라도 벌어주거나
+        // 즉시 갱신을 실행합니다.
+        if (refreshCallback) {
+          await refreshCallback();
+        }
+
+        Toast.show({
+          type: "customAlert",
+          text1: "기억이 삭제되었어요.",
+          position: "bottom",
+        });
+
+        return true; // 성공 반환
+      }
+      throw new Error("Delete failed on server");
     } catch (e) {
-      showAlert({
-        title: "오류",
-        description: "삭제에 실패했어요.",
-        hideCancel: true,
-      });
+      console.error("삭제 중 오류 발생:", e);
+
+      // ✅ [알람 깜빡임 방지]
+      // 이전 Alert가 완전히 닫힌 뒤에 새로운 Alert가 뜨도록 setTimeout을 활용합니다.
+      setTimeout(() => {
+        showAlert({
+          title: "오류",
+          description: "삭제에 실패했습니다. 다시 시도해주세요.",
+          hideCancel: true,
+        });
+      }, 500); // 0.5초 정도의 여유를 줍니다.
+
+      return false; // 실패 반환
     }
   };
 

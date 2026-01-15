@@ -6,31 +6,22 @@ import {
   Image,
   ScrollView,
   ImageBackground,
-  Modal,
-  Pressable,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SafeAreaView } from "react-native-safe-area-context"; // ✅ SafeAreaView 사용
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "@/src/navigation/types";
-import MemoCard from "@/src/components/ui/MemoCard";
+
 import { getSharedMemories } from "@/src/api/friend";
 import { getBubbleImage } from "@/src/constants/bubble";
 import CustomHeader from "@/src/components/ui/CustomHeader";
 import { LogoIcon } from "@/src/components/icons";
-import { Dimensions } from "react-native";
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
+import { useAlert } from "@/src/context/AlertContext"; // ✅ 전역 알림
 
 const FRIEND = require("@/src/assets/img/friendIcon.png");
-const BEAD = require("@/src/assets/img/marbleAngry.png");
 const BG = require("@/src/assets/img/starball.png");
-const LOGO = require("@/src/assets/img/logo_purple.png");
 
-const LIST_SIDE = SCREEN_WIDTH * 0.06;     // Planet listContent와 동일
-const ROW_PAD_X = 16;                      // whiteRowBox paddingHorizontal
-const SLOT_W = (SCREEN_WIDTH - LIST_SIDE * 2 - ROW_PAD_X * 2) / 5;
-
-
+// ✅ 타입 정의
 type Bead = {
   id: number;
   emotion: number;
@@ -40,6 +31,8 @@ type Bead = {
   photo_url?: string;
 };
 
+// ✅ [Sub Component] BeadStorage (NativeWind & Flexbox 적용)
+// 복잡한 width 계산을 제거하고 flex-1로 균등 분할
 function BeadStorage({
   beads,
   onPressBead,
@@ -47,70 +40,55 @@ function BeadStorage({
   beads: Bead[];
   onPressBead: (bead: Bead) => void;
 }) {
-  const filled = [...beads];
-  while (filled.length < 5) filled.push(null as any);
-  return (
-    <View
-        style={{
-          backgroundColor: "rgba(255, 255, 255, 0.45)",
-          borderRadius: 40,
-          flexDirection: "row",
-          justifyContent: "space-between",
-          alignItems: "center",
-          paddingHorizontal: 16,
-          height: 81,
-          borderWidth: 1,
-          borderColor: "rgba(255, 255, 255, 0.2)",
-          width: "100%",
-        }}
-      >
-        {[0, 1, 2, 3, 4].map((i) => {
-          const bead = beads[i];
-          return (
-            <View
-              key={i}
-              style={{
-                width: SLOT_W,
-                aspectRatio: 1,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              {bead ? (
-                <TouchableOpacity onPress={() => onPressBead(bead)} activeOpacity={0.7}>
-                  <Image
-                    source={getBubbleImage(bead.emotion)}
-                    style={{ width: 65, height: 65 }}   // Planet bubbleImage랑 동일
-                    resizeMode="contain"
-                  />
-                </TouchableOpacity>
-              ) : (
-                <View style={{ width: "70%", height: "70%" }} />
-              )}
-            </View>
-          );
-        })}
-      </View>
+  // 5개 슬롯 채우기
+  const slots = useMemo(() => {
+    const filled: (Bead | null)[] = [...beads];
+    while (filled.length < 5) filled.push(null);
+    return filled;
+  }, [beads]);
 
+  return (
+    <View className="w-full h-[81px] bg-white/45 border border-white/20 rounded-[40px] flex-row justify-between items-center px-4">
+      {slots.map((bead, i) => (
+        <View key={i} className="flex-1 items-center justify-center h-full">
+          {bead ? (
+            <TouchableOpacity
+              onPress={() => onPressBead(bead)}
+              activeOpacity={0.7}
+              className="w-[65px] h-[65px] items-center justify-center"
+            >
+              <Image
+                source={getBubbleImage(bead.emotion)}
+                className="w-full h-full"
+                resizeMode="contain"
+              />
+            </TouchableOpacity>
+          ) : (
+            // 빈 슬롯 공간 확보
+            <View className="w-12 h-12" />
+          )}
+        </View>
+      ))}
+    </View>
   );
 }
 
 export default function FriendScreen() {
-  const insets = useSafeAreaInsets();
-  const navigation = useNavigation();
-
-  // 모달 상태
-  const [open, setOpen] = useState(false);
-  const [selected, setSelected] = useState<Bead | null>(null);
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { showAlert } = useAlert(); // ✅ 리모컨 가져오기
 
   // 서버에서 받은 구슬 상태
   const [beads, setBeads] = useState<Bead[]>([]);
   const [loading, setLoading] = useState(false);
 
+  // 친구 관리 화면 이동
   const onPressFriendManage = () => {
-    navigation
-      .getParent<NativeStackNavigationProp<RootStackParamList>>()!
-      .navigate("FriendManageScreen");
+    // getParent가 필요할 수도 있고, 구조에 따라 바로 navigate일 수도 있음.
+    // 보통 Main Tab 안에 있다면 navigation.navigate로 바로 접근 가능할 수 있습니다.
+    // 안전하게 기존 로직 유지하되 타입 지정
+    navigation.getParent()?.navigate("FriendManageScreen" as any);
+    // 혹은 navigation.navigate("FriendManageScreen");
   };
 
   // 서버 fetch
@@ -119,7 +97,6 @@ export default function FriendScreen() {
       setLoading(true);
 
       const raw = await getSharedMemories();
-      // raw가 AxiosResponse일 수도 있고 data일 수도 있으니 둘 다 처리
       const list = Array.isArray(raw) ? raw : raw?.data ?? [];
 
       setBeads(
@@ -133,61 +110,65 @@ export default function FriendScreen() {
         }))
       );
     } catch (e: any) {
-      console.log(
-        "shared memory 불러오기 실패:",
-        e?.response?.status,
-        e?.response?.data ?? e
-      );
+      console.log("shared memory load fail:", e);
+      // 에러 발생 시 전역 알림 (선택 사항)
+      // showAlert({ title: "오류", description: "친구들의 기억을 불러오지 못했어요.", hideCancel: true });
       setBeads([]);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [showAlert]);
 
-  // 처음 진입 + 화면 다시 포커스 될 때 갱신
-  useEffect(() => {
-    loadShared();
-  }, [loadShared]);
-
+  // 데이터 로드 (Focus 될 때마다)
   useFocusEffect(
     useCallback(() => {
       loadShared();
     }, [loadShared])
   );
 
-  //보관함 5개씩 끊어서
+  // 5개씩 끊어서 행 만들기
   const rows = useMemo(() => {
     const out: Bead[][] = [];
     for (let i = 0; i < beads.length; i += 5) out.push(beads.slice(i, i + 5));
     return out;
   }, [beads]);
 
-  const onPressBead = useCallback((bead: Bead) => {
-    setSelected(bead);
-    setOpen(true);
-  }, []);
-
-  const close = useCallback(() => {
-    setOpen(false);
-    setSelected(null);
-  }, []);
+  // ✅ [수정] 구슬 클릭 시 -> MemoPopup 스크린으로 이동
+  const handlePressBead = useCallback(
+    (bead: Bead) => {
+      navigation.navigate("MemoPopup", {
+        data: {
+          id: bead.id,
+          date: bead.created_at,
+          content: bead.content,
+          emotion: bead.emotion,
+          diaryImage: bead.photo_url ? { uri: bead.photo_url } : null,
+          isFavorite: false, // 공유받은 건 즐겨찾기 상태 모름(보통 false)
+          from: bead.fromName, // ✅ fromName을 from으로 매핑
+        },
+      });
+    },
+    [navigation]
+  );
 
   return (
-    <View className="flex-1 bg-[#E6E8F0]">
-      {/* Custom Header */}
-      <View style={{ paddingTop: insets.top }} className="bg-white">
-        <CustomHeader
-          title={<LogoIcon size={75} />}
-          right={
-            <Image source={FRIEND} className="w-7 h-7" resizeMode="contain" />
-          }
-          onRightPress={onPressFriendManage}
-        />
-      </View>
-      <ImageBackground source={BG} resizeMode="contain" className="flex-1">
-        <View className="bg-[#E6E8F0] w-full">
-          <View className="px-5 pt-3 pb-4">
-            <View className="relative w-full items-center">
+    // ✅ SafeAreaView를 최상위로 (상단은 흰색 배경)
+    <SafeAreaView edges={["top"]} className="flex-1 bg-white">
+      {/* Header */}
+      <CustomHeader
+        title={<LogoIcon size={75} />}
+        right={
+          <Image source={FRIEND} className="w-7 h-7" resizeMode="contain" />
+        }
+        onRightPress={onPressFriendManage}
+      />
+
+      {/* Main Content (회색 배경) */}
+      <View className="flex-1 bg-[#E6E8F0]">
+        <ImageBackground source={BG} resizeMode="contain" className="flex-1">
+          {/* 타이틀 섹션 */}
+          <View className="w-full px-5 pt-8 pb-4">
+            <View className="items-center">
               <Text className="text-[20px] font-extrabold text-[#495B89] mb-3">
                 구슬 보관함
               </Text>
@@ -197,105 +178,36 @@ export default function FriendScreen() {
               친구가 보낸 기억 구슬이 여기에 보관됩니다.
             </Text>
           </View>
-        </View>
 
-        {/* 친구에게 받은 기억 구슬 */}
-        <ScrollView
-          contentContainerStyle={{ paddingHorizontal: SCREEN_WIDTH * 0.06, paddingTop: 8, paddingBottom: 20 }}
-          showsVerticalScrollIndicator={false}
-        >
-          {rows.map((row, idx) => (
-            <View key={idx}>
-              <BeadStorage beads={row} onPressBead={onPressBead} />
-              <View className="h-7" />
-            </View>
-          ))}
-        </ScrollView>
-
-        {/* Memo Modal */}
-        <Modal visible={open} transparent onRequestClose={close}>
-          <Pressable
-            onPress={close}
-            style={{
-              flex: 1,
-              backgroundColor: "rgba(0,0,0,0.35)",
-              alignItems: "center",
-              justifyContent: "center",
-              paddingHorizontal: 18,
+          {/* 친구에게 받은 기억 구슬 리스트 */}
+          <ScrollView
+            contentContainerStyle={{
+              paddingHorizontal: 24, // width * 0.06 대신 고정값 권장 (또는 'px-[6%]')
+              paddingTop: 8,
+              paddingBottom: 20,
             }}
+            showsVerticalScrollIndicator={false}
           >
-            {/* 바깥 클릭 방지 */}
-            <Pressable
-              onPress={() => {}}
-              style={{
-                width: "100%",
-                maxWidth: 360,
-              }}
-            >
-              {/* 카드 래퍼 */}
-              <View
-                style={{
-                  borderRadius: 18,
-                  overflow: "hidden",
-                  position: "relative",
-                }}
-              >
-                {/* Memo Card */}
-                {selected && (
-                  <MemoCard
-                    emotion={selected.emotion}
-                    content={selected.content}
-                    created_at={selected.created_at}
-                    photo_url={selected.photo_url}
-                    //className="rounded-[18px] overflow-hidden"
-                  />
-                )}
-
-                {/* X 버튼 */}
-                <TouchableOpacity
-                  onPress={close}
-                  activeOpacity={0.8}
-                  style={{
-                    position: "absolute",
-                    top: 14,
-                    right: 14,
-                    zIndex: 50,
-                    width: 34,
-                    height: 34,
-                    borderRadius: 17,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <Text style={{ fontSize: 28, color: "#252831" }}>✕</Text>
-                </TouchableOpacity>
-
-                {/* FROM */}
-                {selected?.fromName ? (
-                  <View
-                    style={{
-                      position: "absolute",
-                      right: 23,
-                      bottom: 18,
-                      zIndex: 50,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        fontSize: 15,
-                        fontWeight: "600",
-                        color: "#000000",
-                      }}
-                    >
-                      FROM. {selected.fromName}
-                    </Text>
-                  </View>
-                ) : null}
+            {rows.map((row, idx) => (
+              <View key={idx}>
+                <BeadStorage beads={row} onPressBead={handlePressBead} />
+                <View className="h-7" />
               </View>
-            </Pressable>
-          </Pressable>
-        </Modal>
-      </ImageBackground>
-    </View>
+            ))}
+
+            {/* 비어있을 때 안내 문구 */}
+            {rows.length === 0 && !loading && (
+              <View className="mt-10 items-center">
+                <Text className="text-gray-400 font-medium">
+                  아직 받은 구슬이 없어요.
+                </Text>
+              </View>
+            )}
+          </ScrollView>
+        </ImageBackground>
+      </View>
+
+      {/* ❌ 삭제된 긴 Modal 코드들... 이제 MemoPopup 스크린이 대신합니다! */}
+    </SafeAreaView>
   );
 }

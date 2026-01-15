@@ -308,7 +308,7 @@ export const AddPlanetIcon = React.memo(
   }
 );
 
-//삭제 ( 쓰레기통 )
+// 삭제 ( 쓰레기통 )
 export const TrashIcon = React.memo(
   ({ color = "#252831", size = 25, ...props }: IconProps) => {
     const ratio = 1;

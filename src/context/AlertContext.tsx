@@ -15,7 +15,7 @@ interface AlertOptions {
   confirmText?: string; // 확인 버튼 텍스트 (기본: 확인)
   cancelText?: string; // 취소 버튼 텍스트 (기본: 취소)
   hideCancel?: boolean; // 취소 버튼 숨김 여부
-  onConfirm?: () => void | Promise<void>; // 확인 버튼 클릭 시 실행할 함수
+  onConfirm?: () => void | Promise<void | boolean>; // 확인 버튼 클릭 시 실행할 함수
   closeOnConfirm?: boolean; // 확인 누르면 창 닫을지 여부 (연속 알림 시 false)
 }
 
@@ -46,8 +46,10 @@ export const AlertProvider = ({ children }: { children: ReactNode }) => {
 
   const handleConfirm = async () => {
     if (options.onConfirm) {
-      await options.onConfirm();
+      const result = await options.onConfirm();
+      if (result === false) return;
     }
+
     // closeOnConfirm이 true일 때만 닫기 (연속 알림을 위해)
     if (options.closeOnConfirm) {
       closeAlert();
