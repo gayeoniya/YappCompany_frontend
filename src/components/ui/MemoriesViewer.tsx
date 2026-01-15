@@ -85,7 +85,7 @@ export default function MemoriesViewer({
           offset: initialIndex * ITEM_SIZE,
           animated: true,
         });
-      }, 800);
+      }, 300);
 
       return () => clearTimeout(timer);
     }
