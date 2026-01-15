@@ -89,7 +89,9 @@ function RootStack() {
               name="Alarm"
               component={AlarmScreen}
               options={{
-                animation: "slide_from_left", // 왼쪽에서 오른쪽으로 슬라이드
+                headerShown: false,
+                gestureEnabled: false, // 왼쪽에서 오른쪽으로 슬라이드 금지!!!!!!!
+                animation: 'slide_from_left', // 왼쪽에서 나오거라.
               }}
             />
             <Stack.Screen name="PlanetDetail" component={PlanetDetailScreen} />
