@@ -15,8 +15,9 @@ import type { RootStackParamList } from "@/src/navigation/types";
 import { getSharedMemories } from "@/src/api/friend";
 import { getBubbleImage } from "@/src/constants/bubble";
 import CustomHeader from "@/src/components/ui/CustomHeader";
-import { LogoIcon } from "@/src/components/icons";
+import { BellIcon, LogoIcon } from "@/src/components/icons";
 import { useAlert } from "@/src/context/AlertContext";
+import HeaderAlarmButton from "@/src/components/ui/HeaderAlarmButton";
 
 const FRIEND = require("@/src/assets/img/friendIcon.png");
 const BG = require("@/src/assets/img/starball.png");
@@ -161,6 +162,11 @@ export default function FriendScreen() {
     <SafeAreaView edges={["top"]} className="flex-1 bg-white">
       {/* Header */}
       <CustomHeader
+        left={
+          <View className="ml-1">
+            <HeaderAlarmButton />
+          </View>
+        }
         title={<LogoIcon size={75} />}
         right={
           <Image source={FRIEND} className="w-7 h-7" resizeMode="contain" />

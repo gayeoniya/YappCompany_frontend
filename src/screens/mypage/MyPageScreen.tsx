@@ -10,6 +10,7 @@ import { useAuth } from "@/src/context/AuthProvider"; // 경로 수정 (useAuth 
 import CustomHeader from "../../components/ui/CustomHeader";
 import { LogoIcon, SettingIcon } from "../../components/icons";
 import EmotionBarChart from "@/src/components/ui/EmotionBarChart";
+import HeaderAlarmButton from "@/src/components/ui/HeaderAlarmButton";
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -57,6 +58,11 @@ export default function MyPageScreen() {
     <SafeAreaView className="flex-1 bg-white">
       {/* 커스텀 헤더 */}
       <CustomHeader
+        left={
+          <View className="ml-1">
+            <HeaderAlarmButton />
+          </View>
+        }
         title={<LogoIcon size={75} />}
         right={<SettingIcon size={27} />}
         onRightPress={() => navigation.navigate("SettingScreen")}
