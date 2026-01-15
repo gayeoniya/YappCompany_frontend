@@ -21,15 +21,15 @@ import "@/global.css";
 
 // ✅ 라이브러리 import
 import { KeyboardAwareScrollView } from "react-native-keyboard-aware-scroll-view";
-import Toast from "react-native-toast-message"; // Toast 추가
+import Toast from "react-native-toast-message"; // Toast 호출용
 
 // Components & Icons
 import CustomHeader from "../components/ui/CustomHeader";
-import ProfileImagePickerModal from "../components/ui/ProfileImagePickerModal"; // 분리된 모달 import
+import ProfileImagePickerModal from "../components/ui/ProfileImagePickerModal";
 import { LeftArrowIcon } from "../components/icons";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
-// ✅ Type Definition: 업로드할 이미지 파일 타입 정의
+// ✅ Type Definition
 interface UploadFile {
   uri: string;
   name: string;
@@ -138,7 +138,6 @@ export default function Register() {
         const match = /\.(\w+)$/.exec(filename || "");
         const type = match ? `image/${match[1]}` : `image/jpeg`;
 
-        // ✅ Type Safety: 타입 단언을 사용하여 안전하게 formData에 추가
         const fileData: UploadFile = {
           uri: profileImage,
           name: filename || "profile.jpg",
@@ -152,16 +151,15 @@ export default function Register() {
         transformRequest: (data) => data,
       });
 
-      // ✅ 성공 시 토스트 메시지
+      // ✅ 수정됨: 커스텀 토스트 호출
+      // App.tsx에 정의된 'customAlert' 디자인을 사용합니다.
       Toast.show({
-        type: "success",
-        text1: "회원가입 완료! 🎉",
-        text2: "환영합니다! 로그인을 진행해주세요.",
-        position: "bottom",
-        visibilityTime: 2000,
+        type: "customAlert", // 사용자 정의 타입
+        text1: "회원가입 성공!", // 메시지 내용
+        position: "bottom", // 상단 노출
       });
 
-      // 잠시 대기 후 이동
+      // 잠시 대기 후 로그인 처리
       setTimeout(async () => {
         await login(response.data.access_token);
       }, 1000);
@@ -169,9 +167,10 @@ export default function Register() {
       const errorData = error.response?.data;
       const errorMessage = errorData?.detail || "오류가 발생했습니다.";
 
-      // ✅ 에러 시 토스트 메시지
+      // 에러 발생 시에도 동일한 스타일을 원하시면 타입을 'customAlert'로,
+      // 아니면 기본 'error' 타입을 사용하셔도 됩니다.
       Toast.show({
-        type: "error",
+        type: "error", // 혹은 "customAlert"
         text1: "회원가입 실패",
         text2:
           typeof errorMessage === "string"
@@ -201,14 +200,12 @@ export default function Register() {
         }
       />
 
-      {/* ✅ Style Optimization: ScrollView 설정 개선 */}
       <KeyboardAwareScrollView
         className="flex-1"
-        contentContainerClassName="px-6 pb-10" // Padding 통일
+        contentContainerClassName="px-6 pb-10"
         enableOnAndroid={true}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
-        // extraScrollHeight 제거됨
       >
         <Pressable className="flex-1" onPress={Keyboard.dismiss}>
           {/* 프로필 이미지 */}
@@ -369,7 +366,7 @@ export default function Register() {
             </Text>
           </View>
 
-          {/* ✅ 버튼 위치 수정: mt-auto 제거 -> mt-4로 입력창 바로 아래 배치 */}
+          {/* 완료 버튼 */}
           <TouchableOpacity
             disabled={isDisabled}
             onPress={handleRegister}
@@ -386,7 +383,7 @@ export default function Register() {
         </Pressable>
       </KeyboardAwareScrollView>
 
-      {/* ✅ 분리된 모달 컴포넌트 사용 */}
+      {/* 분리된 모달 사용 */}
       <ProfileImagePickerModal
         visible={modalVisible}
         onClose={closeModal}
