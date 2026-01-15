@@ -24,6 +24,7 @@ export type RootStackParamList = {
     showPlanet?: boolean;
     showSend?: boolean;
     showTrash?: boolean;
+    footerText?: string;
   };
   Alarm: undefined;
   PlanetDetail: {
