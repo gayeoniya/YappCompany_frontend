@@ -110,8 +110,16 @@ export default function HomeScreen() {
 
   // ✅ 4. 구슬 클릭 핸들러 (타입을 HomeMemory로 수정)
   const handleBubblePress = (memo: HomeMemory) => {
-    const dateStr = new Date(memo.date).toISOString();
-    const targetDate = dateStr.split("T")[0];
+    // 현지 시간(한국) 기준으로 날짜 객체 생성
+    const dateObj = new Date(memo.date);
+
+    // 'ko-KR' 로케일을 사용하여 YYYY-MM-DD 형식 추출
+    // 년, 월, 일을 2자리 숫자로 강제하여 포맷팅
+    const year = dateObj.getFullYear();
+    const month = String(dateObj.getMonth() + 1).padStart(2, "0");
+    const day = String(dateObj.getDate()).padStart(2, "0");
+
+    const targetDate = `${year}-${month}-${day}`;
 
     navigation.navigate("DailyMemory", {
       date: targetDate,
