@@ -210,7 +210,7 @@ export default function UploadCompleteScreen({ route }: Props) {
         {/* 2. 메인 텍스트 */}
         <View className="items-center pt-14">
           <Text className="text-2xl font-bold text-[#4A5086] text-center">
-            이 찰나에서 느껴진 감정은{"\n"}
+            이 순간에서 느껴진 감정은{"\n"}
             <Text className="text-[#A29AE8]">{`'${emotionLabelText}'`}</Text>
             이에요.
           </Text>
