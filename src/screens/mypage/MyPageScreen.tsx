@@ -108,7 +108,7 @@ export default function MyPageScreen() {
           />
 
           {/* 말풍선 본체 */}
-          <View className="p-6 w-full bg-white border-2 border-gray-600 rounded-2xl">
+          <View className="p-6 w-full bg-white border-2 border-gray-600 rounded-3xl">
             <Text
               className={`text-[15px] font-bold leading-5 ${
                 intro ? "text-gray-700" : "text-gray-400"

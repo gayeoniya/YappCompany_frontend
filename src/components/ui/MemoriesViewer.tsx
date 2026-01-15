@@ -29,7 +29,7 @@ interface MemoriesViewerProps {
   initialIndex?: number;
   onIndexChange?: (index: number) => void;
 
-  // ✅ [추가] 기능 핸들러 (클릭된 메모 데이터를 인자로 넘겨줌)
+  // 기능 핸들러
   onHeartPress?: (item: MemoryData) => void;
   onPlanetPress?: (item: MemoryData) => void;
   onSendPress?: (item: MemoryData) => void;
@@ -66,25 +66,29 @@ export default function MemoriesViewer({
   }, [memories]);
 
   // ----------------------------------------------------------------
-  // 3. Effects
+  // 3. Effects (핵심 수정 부분)
   // ----------------------------------------------------------------
 
-  // ✅ initialIndex가 바뀌거나 데이터가 로드되면 해당 위치로 이동
+  // ✅ [수정] 진입 시 "촤르륵" 애니메이션 & 인덱스 변경 시 부드러운 이동
   useEffect(() => {
-    if (
-      flatListRef.current &&
-      initialIndex >= 0 &&
-      containerWidth > 0 &&
-      memories.length > 0
-    ) {
-      // 약간의 지연 후 이동해야 레이아웃 계산 후 정확히 이동됨
-      setTimeout(() => {
+    if (flatListRef.current && containerWidth > 0 && memories.length > 0) {
+      // 🚨 방어 로직: 목표가 0번(첫 번째)이라면 이미 거기에 있습니다.
+      // 굳이 스크롤 명령을 예약하지 않아야, 사용자가 미리 스크롤했을 때 튕기는 현상을 막습니다.
+      if (initialIndex === 0) {
+        setActiveIndex(0);
+        return;
+      }
+
+      // 목표가 0번이 아닐 때만 "촤르륵" 이동 예약
+      const timer = setTimeout(() => {
         flatListRef.current?.scrollToOffset({
           offset: initialIndex * ITEM_SIZE,
-          animated: false, // 초기 진입 시엔 애니메이션 없이 즉시 이동
+          animated: true,
         });
         setActiveIndex(initialIndex);
-      }, 100);
+      }, 800);
+
+      return () => clearTimeout(timer);
     }
   }, [initialIndex, containerWidth, memories]);
 
@@ -207,7 +211,10 @@ export default function MemoriesViewer({
     );
   }
 
-  const activeMemory = memories[activeIndex] || memories[0];
+  // ✅ [수정] 삭제 직후 배열 길이가 줄었을 때 안전하게 인덱스 접근
+  // 예: 5개 중 마지막 삭제 -> activeIndex가 4인데 memories 길이는 4(0~3)가 됨 -> 에러 방지
+  const safeIndex = Math.min(activeIndex, memories.length - 1);
+  const activeMemory = memories[safeIndex] || memories[0];
 
   return (
     <View
@@ -218,19 +225,21 @@ export default function MemoriesViewer({
     >
       {/* 1) 상단: 메모 카드 */}
       <View className="flex-1 justify-center items-center px-4 pb-2">
-        <MemoCard
-          emotion={activeMemory.emotion}
-          content={activeMemory.content}
-          photo_url={activeMemory.photo_url}
-          created_at={activeMemory.created_at}
-          isLiked={activeMemory.isFavorite}
-          // ✅ 핸들러 연결
-          onHeartPress={() => onHeartPress?.(activeMemory)}
-          onPlanetPress={() => onPlanetPress?.(activeMemory)}
-          onSendPress={() => onSendPress?.(activeMemory)}
-          onDeletePress={() => onDeletePress?.(activeMemory)}
-          className="w-full max-w-[350px]"
-        />
+        {/* activeMemory가 있을 때만 렌더링 */}
+        {activeMemory && (
+          <MemoCard
+            emotion={activeMemory.emotion}
+            content={activeMemory.content}
+            photo_url={activeMemory.photo_url}
+            created_at={activeMemory.created_at}
+            isLiked={activeMemory.isFavorite}
+            onHeartPress={() => onHeartPress?.(activeMemory)}
+            onPlanetPress={() => onPlanetPress?.(activeMemory)}
+            onSendPress={() => onSendPress?.(activeMemory)}
+            onDeletePress={() => onDeletePress?.(activeMemory)}
+            className="w-full max-w-[350px]"
+          />
+        )}
       </View>
 
       {/* 2) 중단: 화살표 */}

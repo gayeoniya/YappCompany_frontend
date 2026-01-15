@@ -190,7 +190,7 @@ export default function FriendDetailScreen() {
       />
 
       {/* Profile Section */}
-      <View className="w-full bg-[rgba(216,215,255,0.3)] pb-5 relative">
+      <View className="w-full bg-[rgba(216,215,255,0.3)] pb-6 relative">
         <View className="flex-row items-center pt-6 pl-6">
           {/* 프로필 이미지 */}
           <View className="w-24 h-24 rounded-full overflow-hidden bg-white">
@@ -212,7 +212,7 @@ export default function FriendDetailScreen() {
 
             <Text
               numberOfLines={1}
-              className="text-[15px] text-gray-500 mt-1 font-semibold"
+              className="text-[15px] text-gray-500 mt-2 font-semibold"
             >
               @{userId}
             </Text>
@@ -220,7 +220,7 @@ export default function FriendDetailScreen() {
         </View>
 
         {/* 소개글 말풍선 */}
-        <View className="mt-5 mx-5 bg-white border-2 border-[#252831] rounded-2xl px-5 py-6">
+        <View className="mt-7 mx-5 bg-white border-2 border-[#252831] rounded-3xl px-5 py-6">
           {/* 말풍선 꼬리 */}
           <View className="absolute left-[30px] -top-[14px] w-0 h-0 border-l-[10px] border-r-[10px] border-b-[14px] border-l-transparent border-r-transparent border-b-[#252831]" />
           <View className="absolute left-[31px] -top-[10px] w-0 h-0 border-l-[9px] border-r-[9px] border-b-[12px] border-l-transparent border-r-transparent border-b-white" />

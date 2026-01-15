@@ -128,7 +128,7 @@ export default function EditPlanetModal({
         className="w-full"
       >
         <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-          <View className="pb-5">
+          <View className="pb-2">
             {/* --- 섹션 1: 이름 입력 --- */}
             <Text className="text-lg font-bold mb-3 text-gray-600 ml-2">
               행성 이름을 수정해주세요

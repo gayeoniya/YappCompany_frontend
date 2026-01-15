@@ -3,19 +3,25 @@ import api from "@/src/api/api";
 import Toast from "react-native-toast-message";
 import { useAlert } from "@/src/context/AlertContext";
 
+// 메모리 아이템 타입 (필요에 따라 수정)
 export type MemoryItem = {
   id: number | string;
   isFavorite: boolean;
   content?: string;
 };
 
-export const useMemoryActions = (refreshCallback?: () => void) => {
+// 훅 정의
+export const useMemoryActions = (
+  refreshCallback?: () => void | Promise<void>
+) => {
   const { showAlert } = useAlert();
 
+  // --- [State] ---
   const [targetMemoryId, setTargetMemoryId] = useState<number | string | null>(
     null
   );
 
+  // 친구 공유 관련 상태
   const [isShareSheetOpen, setIsShareSheetOpen] = useState(false);
   const [isFriendsLoading, setIsFriendsLoading] = useState(false);
   const [friends, setFriends] = useState<any[]>([]);
@@ -26,14 +32,13 @@ export const useMemoryActions = (refreshCallback?: () => void) => {
     Array<number | string>
   >([]);
 
+  // 행성 담기 관련 상태
   const [isPlanetPickerOpen, setIsPlanetPickerOpen] = useState(false);
   const [candidatePlanets, setCandidatePlanets] = useState<any[]>([]);
   const [selectedPlanetIds, setSelectedPlanetIds] = useState<number[]>([]);
   const [initialPlanetIds, setInitialPlanetIds] = useState<number[]>([]);
 
-  // --- [내부 로직: 친구 관련 API 호출] ---
-
-  // 1. 전체 친구 목록 가져오기
+  // --- [Internal Logic: 친구 목록 조회] ---
   const fetchFriends = useCallback(async () => {
     try {
       const res = await api.get("/friend/list");
@@ -50,13 +55,11 @@ export const useMemoryActions = (refreshCallback?: () => void) => {
     }
   }, []);
 
-  // 2. 이미 이 기억을 받은 친구 목록 가져오기 (핵심 기능)
   const fetchFriendsSended = useCallback(async (memoryId: number | string) => {
     try {
       const res = await api.get("/friend/friends_sended", {
         params: { memory_id: String(memoryId) },
       });
-      // 백엔드 응답 구조에 따라 res.data 또는 res.data.friends 등으로 수정 필요할 수 있음
       const ids = res.data?.friends ?? res.data ?? [];
       setDisabledFriendIds(Array.isArray(ids) ? ids : []);
     } catch (e) {
@@ -64,15 +67,13 @@ export const useMemoryActions = (refreshCallback?: () => void) => {
     }
   }, []);
 
-  // --- [액션: 친구 공유] ---
-
+  // --- [Actions: 친구 공유] ---
   const openShare = async (memoryId: number | string) => {
     setTargetMemoryId(memoryId);
     setSelectedFriendIds([]);
 
     try {
       setIsFriendsLoading(true);
-      // ✅ 외부 훅 호출 대신 내부 함수를 직접 실행
       await Promise.all([fetchFriends(), fetchFriendsSended(memoryId)]);
       setIsShareSheetOpen(true);
     } catch (e) {
@@ -120,25 +121,22 @@ export const useMemoryActions = (refreshCallback?: () => void) => {
     }
   };
 
-  // --- [액션: 행성 담기 / 삭제 / 좋아요] ---
-  // (기존과 동일하므로 생략 없이 유지하세요)
-
+  // --- [Actions: 행성 담기] ---
   const openAddToPlanet = async (memoryId: number | string) => {
     setTargetMemoryId(memoryId);
     setSelectedPlanetIds([]);
     setCandidatePlanets([]);
-    setInitialPlanetIds([]); // 초기화
+    setInitialPlanetIds([]);
 
     try {
-      // 1. 내 모든 행성 목록 가져오기
+      // 1. 내 행성 목록
       const planetRes = await api.get("/planet/getMyPlanets");
       const pList =
         planetRes.data?.planets ??
         (Array.isArray(planetRes.data) ? planetRes.data : []);
       setCandidatePlanets(pList);
 
-      // 2. [핵심] 각 행성별로 해당 기억이 포함되어 있는지 전수 조사
-      // HomeScreen에서 구현하셨던 로직을 활용합니다.
+      // 2. 이미 담긴 행성 확인
       const planetIds: number[] = pList
         .map((p: any) => Number(p.id))
         .filter((id: number) => !isNaN(id));
@@ -148,7 +146,6 @@ export const useMemoryActions = (refreshCallback?: () => void) => {
           try {
             const res = await api.get(`/planet/getEachPlanet/${pid}`);
             const memories = res.data?.memories ?? [];
-            // 해당 행성의 메모리 리스트에 현재 memoryId가 있는지 확인
             return memories.some((m: any) => String(m.id) === String(memoryId))
               ? pid
               : null;
@@ -158,11 +155,9 @@ export const useMemoryActions = (refreshCallback?: () => void) => {
         })
       );
 
-      // 3. 이미 포함된 행성 ID들을 비활성화 목록에 저장
       const alreadyAddedIds = results.filter((x): x is number => x != null);
       setInitialPlanetIds(alreadyAddedIds);
 
-      // UI 시트 열기
       setIsPlanetPickerOpen(true);
     } catch (e) {
       console.error("행성 목록 조회 실패:", e);
@@ -182,6 +177,7 @@ export const useMemoryActions = (refreshCallback?: () => void) => {
     const newIds = selectedPlanetIds.filter(
       (id) => !initialPlanetIds.includes(id)
     );
+
     if (newIds.length === 0) {
       setIsPlanetPickerOpen(false);
       return;
@@ -196,7 +192,9 @@ export const useMemoryActions = (refreshCallback?: () => void) => {
         )
       );
       setIsPlanetPickerOpen(false);
-      if (refreshCallback) refreshCallback();
+
+      if (refreshCallback) await refreshCallback();
+
       Toast.show({
         type: "customAlert",
         text1: "기억을 행성에 담았어요!",
@@ -211,77 +209,77 @@ export const useMemoryActions = (refreshCallback?: () => void) => {
     }
   };
 
-  // useMemoryActions.ts 내 삭제 관련 로직 수정
-
+  // --- [Actions: 삭제 (핵심 수정)] ---
   const openDelete = (memoryId: number | string) => {
     setTargetMemoryId(memoryId);
 
     showAlert({
       title: "기억 삭제",
-      description: "정말로 이 기억을 삭제하시겠습니까?",
+      description: "정말로 이 기억을 삭제하시겠어요?",
       confirmText: "삭제",
-      // ✅ 중요: onConfirm을 async로 만들고 내부에서 처리가 끝날 때까지 대기
+      // ✅ [AlertContext 수정 대응] boolean 반환을 통해 닫힘 여부 제어
       onConfirm: async () => {
-        // 1. 실제 삭제 로직 실행
         const success = await confirmDelete(memoryId);
-        return success;
+        return success; // true면 모달 닫힘, false면 유지
       },
     });
   };
 
-  const confirmDelete = async (idOverride?: number | string) => {
+  const confirmDelete = async (
+    idOverride?: number | string
+  ): Promise<boolean> => {
     const idToDelete = idOverride || targetMemoryId;
 
+    // 1. ID 검증 (좀비 방지)
     if (!idToDelete) {
       console.error("삭제할 ID가 없습니다.");
       return false;
     }
 
     try {
-      // API 호출 전 로그 확인 (디버깅용)
-      console.log(`Deleting memory: ${idToDelete}`);
-
+      // 2. 서버 요청
       const response = await api.delete(`/memory/delete/${idToDelete}`);
 
-      // API 응답이 성공(200~299)인 경우만 다음 단계 진행
+      // 3. 성공 여부 엄격 체크 (200~299)
       if (response.status >= 200 && response.status < 300) {
-        // ✅ [좀비 기억 방지]
-        // 서버에서 삭제가 반영될 시간을 아주 잠깐(100ms)이라도 벌어주거나
-        // 즉시 갱신을 실행합니다.
-        if (refreshCallback) {
-          await refreshCallback();
-        }
+        // ✅ [UX 핵심] 모달을 즉시 닫기 위해, 후속 작업(토스트, 리프레시)을 다음 틱으로 미룹니다.
+        // 이렇게 하면 AlertContext는 true를 받아 모달을 바로 닫고,
+        // 화면 뒤에서 0.8초 딜레이 및 리프레시가 진행됩니다.
+        setTimeout(async () => {
+          Toast.show({
+            type: "customAlert",
+            text1: "기억이 삭제되었어요.",
+            position: "bottom",
+          });
 
-        Toast.show({
-          type: "customAlert",
-          text1: "기억이 삭제되었어요.",
-          position: "bottom",
-        });
+          if (refreshCallback) {
+            await refreshCallback();
+          }
+        }, 0);
 
-        return true; // 성공 반환
+        return true; // 성공 신호 (모달 닫기)
       }
-      throw new Error("Delete failed on server");
+
+      throw new Error(`Server status: ${response.status}`);
     } catch (e) {
       console.error("삭제 중 오류 발생:", e);
 
-      // ✅ [알람 깜빡임 방지]
-      // 이전 Alert가 완전히 닫힌 뒤에 새로운 Alert가 뜨도록 setTimeout을 활용합니다.
-      setTimeout(() => {
-        showAlert({
-          title: "오류",
-          description: "삭제에 실패했습니다. 다시 시도해주세요.",
-          hideCancel: true,
-        });
-      }, 500); // 0.5초 정도의 여유를 줍니다.
-
-      return false; // 실패 반환
+      // 실패 시 모달 유지하고 에러 알림
+      showAlert({
+        title: "오류",
+        description: "삭제에 실패했습니다. 다시 시도해주세요.",
+        hideCancel: true,
+      });
+      return false; // 실패 신호 (모달 유지)
     }
   };
 
+  // --- [Actions: 즐겨찾기] ---
   const toggleFavorite = async (memoryId: number | string) => {
     try {
       await api.patch(`/memory/setCoreMemory/${memoryId}`);
-      if (refreshCallback) refreshCallback();
+      // 즐겨찾기는 UI 즉시 반영이 중요하므로 바로 호출
+      if (refreshCallback) await refreshCallback();
     } catch (e) {
       console.error(e);
     }
