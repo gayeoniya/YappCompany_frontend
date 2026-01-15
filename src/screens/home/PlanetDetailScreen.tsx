@@ -29,20 +29,29 @@ import Toast from "react-native-toast-message";
 
 type Props = NativeStackScreenProps<RootStackParamList, "PlanetDetail">;
 
+// ✅ [1] 로컬 타입 정의
+// MemoData에는 'from'이 없지만, 이 화면에서는 닉네임을 알고 있어야
+// 나중에 footerText를 만들 수 있으므로 잠시 저장할 타입을 만듭니다.
+type PlanetBubbleItem = MemoData & {
+  originalFrom?: string; // API에서 온 from_nickname을 여기에 저장
+};
+
 // --- [Helper Functions] ---
 const chunkArray = (arr: any[], size: number) =>
   Array.from({ length: Math.ceil(arr.length / size) }, (_, i) =>
     arr.slice(i * size, i * size + size)
   );
 
-const toMemoData = (m: any): MemoData => ({
+// ✅ [2] 매핑 함수 수정 (from -> originalFrom)
+const toMemoData = (m: any): PlanetBubbleItem => ({
   id: m.id,
   date: m.created_at ?? m.createdAt ?? new Date().toISOString(),
   content: m.content ?? "",
   emotion: m.emotion != null ? Number(m.emotion) : 0,
   isFavorite: !!(m.is_core || m.isCore),
   diaryImage: m.photo_url ? { uri: m.photo_url } : null,
-  from: m.from_nickname,
+  // ❌ from: m.from_nickname (삭제됨)
+  originalFrom: m.from_nickname, // ✅ 여기에 임시 저장
 });
 
 // ✅ [Sub Component] 개별 구슬 슬롯
@@ -51,8 +60,8 @@ const BubbleSlot = React.memo(
     bubble,
     onPress,
   }: {
-    bubble: MemoData | undefined;
-    onPress: (item: MemoData) => void;
+    bubble: PlanetBubbleItem | undefined; // 타입 변경
+    onPress: (item: PlanetBubbleItem) => void;
   }) => {
     return (
       <View className="flex-1 items-center justify-center h-full">
@@ -99,7 +108,8 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
   const [currentPlanetName, setCurrentPlanetName] =
     useState<string>(planetName);
   const [currentTypeId, setCurrentTypeId] = useState<number>(typeId);
-  const [bubbles, setBubbles] = useState<MemoData[]>([]);
+  // ✅ State 타입도 로컬 타입(PlanetBubbleItem)으로 변경
+  const [bubbles, setBubbles] = useState<PlanetBubbleItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
@@ -182,7 +192,7 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
         text1: "행성이 삭제되었어요.",
         position: "bottom",
         visibilityTime: 1800,
-    });
+      });
 
       navigation.popToTop();
     } catch (error) {
@@ -291,18 +301,30 @@ export default function PlanetDetailScreen({ route, navigation }: Props) {
                       key={index}
                       bubble={rowItems[index]}
                       onPress={(b) => {
-                        // 1. Core(핵심) 행성: 좋아요(O), 행성담기(O), 보내기(O), 삭제(X)
-                        // 2. 일반 행성: 좋아요(O), 행성담기(X), 보내기(O), 삭제(O)
+                        // ✅ [3] MemoPopup으로 넘길 데이터 가공
+                        // MemoPopup의 data 타입(MemoData)에 맞게 cleanData 생성
+                        const cleanData: MemoData = {
+                          id: b.id,
+                          date: b.date,
+                          content: b.content,
+                          emotion: b.emotion,
+                          diaryImage: b.diaryImage,
+                          isFavorite: b.isFavorite,
+                        };
+
+                        // ✅ [4] footerText 생성 로직
+                        // originalFrom이 있으면 "FROM. 닉네임" 텍스트 생성
+                        const footerText = b.originalFrom
+                          ? `FROM. ${b.originalFrom}`
+                          : undefined;
 
                         navigation.navigate("MemoPopup", {
-                          data: b,
-                          showHeart: true, // 항상 보임
-                          showSend: true, // 항상 보임
+                          data: cleanData,
+                          footerText: footerText, // 여기로 텍스트 전달
 
-                          // Core면 행성담기 보이고, 아니면 숨김
+                          showHeart: true,
+                          showSend: true,
                           showPlanet: isCore,
-
-                          // Core면 삭제 숨기고, 아니면 보임
                           showTrash: !isCore,
                         });
                       }}
