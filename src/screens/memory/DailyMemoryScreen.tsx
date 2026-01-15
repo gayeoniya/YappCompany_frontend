@@ -4,7 +4,7 @@ import React, {
   useCallback,
   useEffect,
 } from "react";
-import { View, Text } from "react-native";
+import { View, Text, ActivityIndicator } from "react-native";
 import { useNavigation, useRoute, RouteProp } from "@react-navigation/native";
 import { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -48,8 +48,26 @@ export default function DailyMemoryScreen() {
     navigation.setOptions({ headerShown: false });
   }, [navigation]);
 
+  // ✅ [추가] 낙관적 업데이트를 위한 하트 토글 핸들러
+  // 서버 응답을 기다리지 않고 UI를 즉시 변경합니다.
+  const handleToggleHeart = useCallback((targetId: number | string) => {
+    const idStr = String(targetId);
+
+    // 1. UI 즉시 반영 (isFavorite 뒤집기)
+    setMemories((prev) =>
+      prev.map((item) =>
+        String(item.id) === idStr
+          ? { ...item, isFavorite: !item.isFavorite }
+          : item
+      )
+    );
+
+    // 2. 서버 요청 (결과 무관하게 전송)
+    // actions.toggleFavorite 내부에서 refreshCallback을 제거했으므로 화면이 깜빡이지 않습니다.
+    actions.toggleFavorite(targetId);
+  }, []); // actions는 useMemoryActions에서 오므로 deps에서 제외해도 무방하거나 포함
+
   // --- [데이터 로드 함수] ---
-  // indexOverride: 삭제 후 특정 위치로 이동해야 할 때 값이 들어옵니다.
   const fetchMemories = useCallback(
     async (indexOverride?: number) => {
       try {
@@ -59,10 +77,9 @@ export default function DailyMemoryScreen() {
         // 1. 데이터 조회
         const data = await getDateMemory(targetDate);
 
-        // 데이터가 없거나 실패 시 빈 배열 처리 (좀비 방지)
+        // 데이터가 없거나 실패 시 빈 배열 처리
         if (!data) {
           setMemories([]);
-          navigation.goBack();
           return;
         }
 
@@ -79,7 +96,7 @@ export default function DailyMemoryScreen() {
             : coreRes.data?.data ?? [];
           coreIdSet = new Set(coreList.map((m: any) => String(m.id)));
         } catch (e) {
-          // pass (즐겨찾기 조회 실패해도 메인 로직 진행)
+          // pass
         }
 
         // 3. 매핑
@@ -102,20 +119,15 @@ export default function DailyMemoryScreen() {
             new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
         );
 
-        // 리스트가 비었다면 뒤로가기
-        if (mappedMemories.length === 0) {
-          setMemories([]);
-          navigation.goBack();
-          return;
-        }
-
-        // ✅ 5. 인덱스 결정 로직 (UX 핵심)
+        // ✅ 5. 인덱스 결정 로직
         let targetIndex = 0;
 
         if (typeof indexOverride === "number") {
           // [Case A] 삭제 후 재계산된 위치로 이동
-          // 삭제 후 남은 개수보다 인덱스가 크면 안되므로 Math.min 사용
-          targetIndex = Math.min(indexOverride, mappedMemories.length - 1);
+          targetIndex = Math.min(
+            indexOverride,
+            Math.max(0, mappedMemories.length - 1)
+          );
         } else if (targetMemoryId) {
           // [Case B] 처음 진입 시 (타겟 ID가 있는 경우)
           const foundIndex = mappedMemories.findIndex(
@@ -127,26 +139,21 @@ export default function DailyMemoryScreen() {
         // 상태 업데이트
         setMemories(mappedMemories);
         setInitialIndex(targetIndex);
-        // -> MemoriesViewer의 useEffect가 이 값 변화를 감지하고
-        //    0.7초(설정한 딜레이) 뒤에 해당 위치로 촤르륵 이동합니다.
       } catch (error) {
         console.error("Daily fetch error:", error);
       } finally {
         setLoading(false);
       }
     },
-    [targetDate, targetMemoryId, navigation]
+    [targetDate, targetMemoryId]
   );
 
   // --- [UX: 삭제 후 지연 리프레시 로직] ---
   const onRefreshAfterDelete = useCallback(async () => {
     // 1. 0.8초 대기 (모달 닫힘 & 토스트 확인 시간 확보)
-    await new Promise((resolve) => setTimeout(resolve, 750));
+    await new Promise((resolve) => setTimeout(resolve, 800));
 
     // 2. 다음에 보여줄 인덱스 계산
-    // 현재 보고 있던 것이 '마지막 아이템'이었다면 -> 앞 칸(-1)으로 이동
-    // 중간 아이템이었다면 -> 인덱스 유지 (뒤에 있던 게 앞으로 오므로)
-    // * memories.length는 삭제 전 상태이므로 로직상 맞습니다.
     const isLastItem = activeIndex >= memories.length - 1;
     const nextIndex = isLastItem ? Math.max(0, activeIndex - 1) : activeIndex;
 
@@ -155,7 +162,6 @@ export default function DailyMemoryScreen() {
   }, [activeIndex, memories.length, fetchMemories]);
 
   // --- [액션 훅 연결] ---
-  // useMemoryActions에 우리가 만든 '지연 리프레시' 함수를 넘깁니다.
   const { state, actions, setters } = useMemoryActions(onRefreshAfterDelete);
 
   // 초기 진입 시 로드
@@ -177,17 +183,33 @@ export default function DailyMemoryScreen() {
         이 날의 기록을 기억 속에서 다시 꺼내봤어요.
       </Text>
 
-      {/* 뷰어 컴포넌트 */}
-      <DailyMemoryViewer
-        memories={memories}
-        initialIndex={initialIndex}
-        // ✅ [중요] 현재 보고 있는 인덱스를 부모가 알 수 있게 연결
-        onIndexChange={setActiveIndex}
-        onHeartPress={(item) => actions.toggleFavorite(item.id)}
-        onPlanetPress={(item) => actions.openAddToPlanet(item.id)}
-        onSendPress={(item) => actions.openShare(item.id)}
-        onDeletePress={(item) => actions.openDelete(item.id, item.isFavorite)}
-      />
+      {/* ✅ 화면 상태 분기 처리 */}
+      {loading ? (
+        // 1. 로딩 중
+        <View className="flex-1 justify-center items-center pb-20">
+          <ActivityIndicator size="large" color="#A29AE8" />
+        </View>
+      ) : memories.length > 0 ? (
+        // 2. 데이터 있음: 뷰어 컴포넌트
+        <DailyMemoryViewer
+          memories={memories}
+          initialIndex={initialIndex}
+          onIndexChange={setActiveIndex}
+          // ✅ [수정] 낙관적 업데이트 핸들러 연결
+          onHeartPress={(item) => handleToggleHeart(item.id)}
+          onPlanetPress={(item) => actions.openAddToPlanet(item.id)}
+          onSendPress={(item) => actions.openShare(item.id)}
+          // ✅ 핵심 기억 삭제 방지를 위해 isFavorite 전달
+          onDeletePress={(item) => actions.openDelete(item.id, item.isFavorite)}
+        />
+      ) : (
+        // 3. 데이터 없음: 안내 문구
+        <View className="flex-1 justify-center items-center pb-20">
+          <Text className="text-gray-300 text-lg font-bold">
+            이 날의 기억 구슬이 없어요.
+          </Text>
+        </View>
+      )}
 
       {/* 액션 매니저 */}
       <MemoryActionManager state={state} actions={actions} setters={setters} />

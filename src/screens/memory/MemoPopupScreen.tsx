@@ -38,22 +38,40 @@ export default function MemoPopupScreen() {
   const { state, actions, setters } = useMemoryActions();
 
   // --- [Local State] ---
+  // ✅ [추가] 낙관적 업데이트를 위한 로컬 상태
+  // 초기값은 props로 받은 데이터를 사용합니다.
+  const [isLocalFavorite, setIsLocalFavorite] = useState(
+    data?.isFavorite ?? false
+  );
+
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
 
-  // 에러 알림 모달
+  // 에러 알림 모달 상태
   const [isErrorOpen, setIsErrorOpen] = useState(false);
-  const [errorTitle, setErrorTitle] = useState("오류 발생"); // 제목 동적 변경
+  const [errorTitle, setErrorTitle] = useState("오류 발생");
   const [errorMessage, setErrorMessage] = useState("");
 
   const handleClose = () => {
     navigation.goBack();
   };
 
+  // ✅ [추가] 하트 토글 핸들러 (낙관적 업데이트)
+  const handleToggleHeart = () => {
+    if (!data) return;
+
+    // 1. UI 즉시 변경 (반응 속도 향상)
+    setIsLocalFavorite((prev) => !prev);
+
+    // 2. 서버 요청 (결과 무관하게 전송, 새로고침 없음)
+    actions.toggleFavorite(data.id);
+  };
+
   const handleTapDelete = () => {
     if (!data) return;
 
-    // ✅ [추가] 핵심 기억 삭제 방지 로직 (로컬 체크)
-    if (data.isFavorite) {
+    // ✅ [수정] 핵심 기억 삭제 방지 로직 (로컬 상태 기준 체크)
+    // 사용자가 방금 하트를 눌러 상태를 변경했을 수 있으므로 isLocalFavorite를 확인합니다.
+    if (isLocalFavorite) {
       setErrorTitle("기억 삭제 실패");
       setErrorMessage("핵심 기억은 삭제할 수 없어요.");
       setIsErrorOpen(true);
@@ -68,13 +86,13 @@ export default function MemoPopupScreen() {
 
     setIsDeleteConfirmOpen(false);
 
-    // Silent Mode로 삭제 시도
+    // Silent Mode로 삭제 시도 (전역 알림 없이 진행)
     const success = await actions.confirmDelete(data.id, false);
 
     if (success) {
       handleClose();
     } else {
-      // 서버 에러(행성 등) 발생 시
+      // 삭제 실패 시 에러 모달 표시
       setErrorTitle("오류 발생");
       setErrorMessage("기억을 삭제하지 못했어요.\n잠시 후 다시 시도해주세요.");
       setTimeout(() => setIsErrorOpen(true), 300);
@@ -118,9 +136,11 @@ export default function MemoPopupScreen() {
           content={data.content}
           photo_url={photoUrl}
           created_at={data.date}
-          isLiked={data.isFavorite}
+          // ✅ [수정] 로컬 상태 전달 (즉시 반응하도록)
+          isLiked={isLocalFavorite}
           className="shadow-2xl"
-          onHeartPress={() => actions.toggleFavorite(data.id)}
+          // ✅ [수정] 핸들러 교체
+          onHeartPress={handleToggleHeart}
           onPlanetPress={() => actions.openAddToPlanet(data.id)}
           onSendPress={() => actions.openShare(data.id)}
           onDeletePress={handleTapDelete}
@@ -144,7 +164,7 @@ export default function MemoPopupScreen() {
         confirmText="삭제"
       />
 
-      {/* 2. 에러 알림 모달 (핵심 기억 삭제 시도 포함) */}
+      {/* 2. 에러 알림 모달 */}
       <AlarmModal
         isVisible={isErrorOpen}
         onClose={() => setIsErrorOpen(false)}
