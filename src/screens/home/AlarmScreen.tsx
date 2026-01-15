@@ -9,6 +9,7 @@ import {
   Alert,
   Modal,
   Pressable,
+  RefreshControl
 } from "react-native";
 import { useNavigation, useFocusEffect } from "@react-navigation/native";
 import CustomHeader from "@/src/components/ui/CustomHeader";
@@ -57,7 +58,7 @@ type SelectedMemoryData = {
   content: string;
   created_at: string;
   photo_url?: string;
-  fromName: string; // "FROM. 누구" 띄우기 위해 추가
+  fromId: string;
 };
 
 export default function AlarmScreen() {
@@ -75,16 +76,18 @@ export default function AlarmScreen() {
     null
   );
 
-  /* 1. 알림 목록 조회 */
-  const fetchNotifications = useCallback(async () => {
-    try {
-      setIsLoading(true);
+  const [refreshing, setRefreshing] = useState(false);
 
-      // 알림 목록 조회
+  /* 1. 알림 목록 조회 */
+  const fetchNotifications = useCallback(async (isRefetching = false) => {
+    try {
+      if (!isRefetching) {
+        setIsLoading(true);
+      }
+
       const res = await api.get("/notification/list");
       const serverData = Array.isArray(res.data) ? res.data : [];
 
-      // sender_ID로 유저 정보 조회
       const senderIds = Array.from(
         new Set(
           serverData
@@ -93,7 +96,6 @@ export default function AlarmScreen() {
         )
       );
 
-      // sender_ID -> {user_name, profile_img} 매핑
       const senderInfoMap = new Map<
         string,
         { user_name: string; profile_img?: string }
@@ -154,7 +156,9 @@ export default function AlarmScreen() {
     } catch (error) {
       console.error("알림 목록 로딩 실패:", error);
     } finally {
-      setIsLoading(false);
+      if (!isRefetching) {
+        setIsLoading(false);
+      }
     }
   }, []);
 
@@ -163,6 +167,12 @@ export default function AlarmScreen() {
       fetchNotifications();
     }, [fetchNotifications])
   );
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await fetchNotifications(true);
+    setRefreshing(false);
+  }, [fetchNotifications]);
 
   /* 2. 알림 삭제  */
   const removeNotification = async (notificationId: number) => {
@@ -204,7 +214,6 @@ export default function AlarmScreen() {
 
   // 친구 요청 거절
   const denyFriendRequest = async (requestId: number) => {
-    // DELETE /friend/delete?request_id=...
     const res = await api.delete("/friend/delete", {
       params: { request_id: requestId },
     });
@@ -214,8 +223,6 @@ export default function AlarmScreen() {
   // 모달 닫기 함수
   const closeRequestModal = () => {
     setRequestModalVisible(false);
-
-    // fade 애니메이션(대략 150~200ms) 끝난 뒤 selectedRequest 초기화
     setTimeout(() => {
       setSelectedRequest(null);
     }, 200);
@@ -249,7 +256,7 @@ export default function AlarmScreen() {
     }
   };
 
-  /* 3. 알림 클릭 핸들러 (수정됨) */
+  /* 3. 알림 클릭 핸들러 */
   const handleAlarmClick = async (item: AlarmItem) => {
     setClickedId(item.id);
 
@@ -262,9 +269,9 @@ export default function AlarmScreen() {
         );
       }
 
-      // (2) 알림 종류에 따른 분기 처리
+      // (2) 알림 종류에 따른 분기
 
-      // [CASE 1] 친구한테 받은 구슬 알림 (올바른 코드!)
+      // [CASE 1] 친구한테 받은 구슬 알림
       if (item.notification_type === "shared_memory" && item.sharedmemory_id) {
         try {
           // 1. 친구가 보낸 전체 구슬 목록 가져오기
@@ -285,7 +292,7 @@ export default function AlarmScreen() {
               content: memoryData.content,
               created_at: memoryData.created_at,
               photo_url: memoryData.photo_url,
-              fromName: item.name,
+              fromId: item.sender_ID,
             });
             setMemoryModalVisible(true);
           } else {
@@ -304,7 +311,7 @@ export default function AlarmScreen() {
         }
       }
 
-      // [CASE 2] 친구 요청 알림 (기존 로직 유지)
+      // [CASE 2] 친구 요청 알림
       else if (
         item.notification_type === "friend_request" &&
         item.friend_request_id
@@ -359,9 +366,8 @@ export default function AlarmScreen() {
         <TouchableOpacity
           activeOpacity={0.9}
           onPress={() => handleAlarmClick(item)}
-          className={`flex-row items-center px-6 py-[18px] border-b border-[#F5F5F5] ${
-            isClicked ? "bg-[#E8EAF6]" : "bg-white"
-          }`}
+          className={`flex-row items-center px-6 py-[18px] border-b border-[#F5F5F5] ${isClicked ? "bg-[#E8EAF6]" : "bg-white"
+            }`}
         >
           <View className="w-12 h-12 rounded-full bg-[#EAEAEA] items-center justify-center overflow-hidden">
             <Image
@@ -376,9 +382,8 @@ export default function AlarmScreen() {
           </View>
           <View className="ml-4 flex-1 mr-4">
             <Text
-              className={`text-[15px] text-[#333333] leading-5 ${
-                !item.is_read ? "font-bold" : "font-normal"
-              }`}
+              className={`text-[15px] text-[#333333] leading-5 ${!item.is_read ? "font-bold" : "font-normal"
+                }`}
             >
               <Text className="text-[#A29AE8]">{item.name} </Text>
               {item.message}
@@ -420,7 +425,7 @@ export default function AlarmScreen() {
         >
           {/* 바깥 클릭 방지용 내부 Pressable */}
           <Pressable
-            onPress={() => {}}
+            onPress={() => { }}
             style={{
               width: "100%",
               maxWidth: 360,
@@ -439,6 +444,27 @@ export default function AlarmScreen() {
                   content={selectedMemory.content}
                   created_at={selectedMemory.created_at}
                   photo_url={selectedMemory.photo_url}
+                  customFooter={
+                    selectedMemory.fromId ? (
+                      <View
+                        style={{
+                          width: "100%",
+                          paddingRight: 24,
+                          alignItems: "flex-end",
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontSize: 15,
+                            fontWeight: "600",
+                            color: "#252831",
+                          }}
+                        >
+                          FROM. {selectedMemory.fromId}
+                        </Text>
+                      </View>
+                    ) : null
+                  }
                 />
               )}
 
@@ -459,27 +485,6 @@ export default function AlarmScreen() {
               >
                 <Text style={{ fontSize: 28, color: "#252831" }}>✕</Text>
               </TouchableOpacity>
-
-              {selectedMemory?.fromName ? (
-                <View
-                  style={{
-                    position: "absolute",
-                    right: 23,
-                    bottom: 18,
-                    zIndex: 50,
-                  }}
-                >
-                  <Text
-                    style={{
-                      fontSize: 15,
-                      fontWeight: "600",
-                      color: "#000000",
-                    }}
-                  >
-                    FROM. {selectedMemory.fromName}
-                  </Text>
-                </View>
-              ) : null}
             </View>
           </Pressable>
         </Pressable>
@@ -504,28 +509,41 @@ export default function AlarmScreen() {
         <View className="flex-1 justify-center">
           <ActivityIndicator size="large" color="#A29AE8" />
         </View>
-      ) : notifications.length > 0 ? (
+      ) : (
         <FlatList
           data={notifications}
           keyExtractor={(item) => item.id.toString()}
           renderItem={renderItem}
-          contentContainerStyle={{ paddingBottom: 20 }}
+
+          contentContainerStyle={{ flexGrow: 1, paddingBottom: 20 }}
+
+          ListEmptyComponent={
+            <View className="flex-1 items-center justify-center pb-[100px]">
+              <View className="w-[72px] h-[72px] bg-[#F5F6FA] rounded-full items-center justify-center mb-6">
+                <BellIcon color="#D1D5DB" />
+              </View>
+
+              <Text className="text-[18px] font-bold text-[#252831] mb-2">
+                확인할 알림이 없어요.
+              </Text>
+
+              <Text className="text-[14px] text-[#BFBFBF] text-center leading-[22px]">
+                새로운 친구 요청이나 기억 구슬이 도착하면{"\n"}
+                가장 먼저 알려드릴게요!
+              </Text>
+            </View>
+          }
+
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor="#A29AE8"
+              colors={["#A29AE8"]}
+              progressBackgroundColor="#ffffff"
+            />
+          }
         />
-      ) : (
-        <View className="flex-1 items-center justify-center pb-[100px]">
-          <View className="w-[72px] h-[72px] bg-[#F5F6FA] rounded-full items-center justify-center mb-6">
-            <BellIcon color="#D1D5DB" />
-          </View>
-
-          <Text className="text-[18px] font-bold text-[#252831] mb-2">
-            확인할 알림이 없어요.
-          </Text>
-
-          <Text className="text-[14px] text-[#BFBFBF] text-center leading-[22px]">
-            새로운 친구 요청이나 기억 구슬이 도착하면{"\n"}
-            가장 먼저 알려드릴게요!
-          </Text>
-        </View>
       )}
     </SafeAreaView>
   );
